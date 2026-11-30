@@ -1,3 +1,16 @@
+## 2026-11-30 — Reconciliación documental post-PR #425
+
+- Base verificada en GitHub: `main` = `6d74fa7930429564619fab0a6d48a756d018bd75`; PR #418–#425 MERGED; no se observaron PRs abiertas antes de iniciar esta rama documental.
+- Se detectó que el corte documental del 2026-11-25 ya no representaba el HEAD actual. Main avanzó mediante #419–#425, incluyendo migraciones 0031–0033, gestión de organización/equipo, cierre forzado auditado, administración global de plataforma y pulido UI v1.2.
+- La nota del checkpoint anterior que citaba PR #383 como OPEN/Draft y Neon main en 0025 es un snapshot histórico; no describe el estado vivo de PRs. Esta reconciliación no vuelve a verificar Neon ni afirma su versión remota actual.
+- Se actualizan 24 documentos operativos y técnicos: README, CURRENT_STATE, HANDOFF_NEXT_CHAT, PROJECT_PLAN, DATABASE_SCHEMA, API_INTEGRATION, USER_MANUAL, LOCAL_DEVELOPMENT, STATE_JOURNAL, CAPACITY_AND_LIMITS, COMPLIANCE_REQUIREMENTS, SECURITY_ROADMAP, BACKUP_AND_RECOVERY, PRODUCTION_SIGN_OFF_CHECKLIST, NEON_LEAST_PRIVILEGE_AUDIT_RUNBOOK, SCHEMA_REVIEW, ARCHITECTURE_EVOLUTION_PLAN, WORK_CHECKPOINT, TENANT_ISOLATION_TEST_PLAN, RESOURCE_REGISTRY, SAAS_ARCHITECTURE_DECISIONS, PUBLIC_RELEASE_SECURITY_CHECKLIST, DISASTER_RECOVERY_RUNBOOK y sdd/role-permission-decision-matrix. Se añade además la auditoría documental fechada.
+- Los snapshots históricos, ADRs y tareas ODD se conservan; no se reescriben para simular que fueron redactados contra el HEAD actual.
+- No se modifican `docs/PRODUCTION_READINESS.md`, `docs/progress/*`, código, paquetes, funciones, scripts, workflows, SQL/migraciones, Neon, Cloudflare, secretos, billing, producción ni despliegues.
+- La versión 0033 es la del árbol de GitHub; no se afirma que Neon `main` la tenga aplicada. Issue #53 permanece OPEN/P0; AC-6 OPEN; flags BCV false; PRODUCTION NOT READY; USD 0.
+- Rama documental creada desde el SHA base exacto: `docs/reconcile-all-current-docs-20261130`. No se ha fusionado ni se ha cambiado `main`. Los checks deben validarse sobre el HEAD final de esta rama/PR; no se heredan checks del SHA base.
+
+---
+
 ## Turno 62 — sincronización documental post-PR #417 (2026-11-25)
 
 - GitHub `main` verificado en `e7186ae3d86873c577ce4fc8f922c364e3298919`, merge commit de PR #417; búsqueda de PRs abiertas en `BTF14/Micro-app` devolvió cero.
@@ -3750,15 +3763,3 @@ Nota de continuidad: el SHA anterior indicado es el último HEAD completamente v
 - Playwright E2E run `44625740976` terminó SUCCESS en ambos jobs.
 - Esta última reconciliación documental produce un nuevo HEAD; su SHA debe verificarse de forma independiente con 22/22 check-runs completed / success. No reutilizar el resultado del padre.
 - PR #383 continúa OPEN / Draft, sin merge ni auto-merge. Issue #53 OPEN/P0. AC-6 OPEN; `FX_CONTINGENCY_ENABLED=false`; freeze v1.1; Neon `main` en 0025 sin acceso/cambios; `PRODUCTION: NOT READY`.
-
-
-## 2026-11-30 — Reconciliación documental post-PR #425
-
-- Base verificada en GitHub: `main` = `6d74fa7930429564619fab0a6d48a756d018bd75`; PR #418–#425 MERGED; no se observaron PRs abiertas antes de iniciar esta rama documental.
-- Se detectó que el corte documental del 2026-11-25 ya no representaba el HEAD actual. Main avanzó mediante #419–#425, incluyendo migraciones 0031–0033, gestión de organización/equipo, cierre forzado auditado, administración global de plataforma y pulido UI v1.2.
-- La nota del checkpoint anterior que citaba PR #383 como OPEN/Draft y Neon main en 0025 es un snapshot histórico; no describe el estado vivo de PRs. Esta reconciliación no vuelve a verificar Neon ni afirma su versión remota actual.
-- Se actualizan 24 documentos operativos y técnicos: README, CURRENT_STATE, HANDOFF_NEXT_CHAT, PROJECT_PLAN, DATABASE_SCHEMA, API_INTEGRATION, USER_MANUAL, LOCAL_DEVELOPMENT, STATE_JOURNAL, CAPACITY_AND_LIMITS, COMPLIANCE_REQUIREMENTS, SECURITY_ROADMAP, BACKUP_AND_RECOVERY, PRODUCTION_SIGN_OFF_CHECKLIST, NEON_LEAST_PRIVILEGE_AUDIT_RUNBOOK, SCHEMA_REVIEW, ARCHITECTURE_EVOLUTION_PLAN, WORK_CHECKPOINT, TENANT_ISOLATION_TEST_PLAN, RESOURCE_REGISTRY, SAAS_ARCHITECTURE_DECISIONS, PUBLIC_RELEASE_SECURITY_CHECKLIST, DISASTER_RECOVERY_RUNBOOK y sdd/role-permission-decision-matrix. Se añade además la auditoría documental fechada.
-- Los snapshots históricos, ADRs y tareas ODD se conservan; no se reescriben para simular que fueron redactados contra el HEAD actual.
-- No se modifican `docs/PRODUCTION_READINESS.md`, `docs/progress/*`, código, paquetes, funciones, scripts, workflows, SQL/migraciones, Neon, Cloudflare, secretos, billing, producción ni despliegues.
-- La versión 0033 es la del árbol de GitHub; no se afirma que Neon `main` la tenga aplicada. Issue #53 permanece OPEN/P0; AC-6 OPEN; flags BCV false; PRODUCTION NOT READY; USD 0.
-- Rama documental creada desde el SHA base exacto: `docs/reconcile-all-current-docs-20261130`. No se ha fusionado ni se ha cambiado `main`. Los checks deben validarse sobre el HEAD final de esta rama/PR; no se heredan checks del SHA base.

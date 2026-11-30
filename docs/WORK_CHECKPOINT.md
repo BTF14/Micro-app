@@ -9,8 +9,6 @@
 
 ---
 
----
-
 # Snapshot histórico — post-PR #375 y resolución v1.1 (2026-11-17)
 
 - `main`: `d6760bf3da0e0c080c2f4ead3d518ce4e30bc589`; PR #374 y #375 MERGED.

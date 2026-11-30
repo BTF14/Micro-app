@@ -18,7 +18,7 @@ Los bloques inferiores conservan el alcance de las fechas indicadas y no deben l
 **Fecha de revisión:** 2026-11-08 UTC.  
 **Rama base del snapshot histórico:** `main` en `96e2e2d9f76bc8fcc3bab2fa9503e480545c8869`.
 
-## Hallazgo de alcance actualizado
+## Hallazgo de alcance histórico — 2026-11-08
 
 Snapshot histórico del alcance API observado el 2026-11-08: auth/Google, catálogo, inventario y conteos. Las afirmaciones de ausencia de checkout, reportes o turnos quedaron supersedidas por la evolución posterior de main.
 

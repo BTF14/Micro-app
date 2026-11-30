@@ -1,3 +1,10 @@
+> **Corte de seguridad documental — 2026-11-30:** main verificada en `6d74fa7930429564619fab0a6d48a756d018bd75`; branch `main` protegida, seis contextos de checks requeridos. Este documento no registra un nuevo Gitleaks ejecutado en este SHA. El resultado histórico asociado a `d100a9eb01601b1f1961c156e3f0c42c53c126dc` no se transfiere a main actual ni a esta PR documental. Ejecutar/revisar el workflow de historial completo sobre el HEAD exacto de la PR antes de cualquier aprobación; revisar también findings, artefactos y ramas según el checklist.
+>
+> No cambiar visibilidad, protecciones, secretos, billing ni infraestructura en esta revisión. CI verde no certifica ausencia de secretos ni seguridad total.
+>
+
+---
+
 # Revisión de exposición y seguridad del repositorio
 
 **Estado:** repositorio público; tratar ramas e historial accesibles como contenido expuesto. Este documento no autoriza un cambio de visibilidad.

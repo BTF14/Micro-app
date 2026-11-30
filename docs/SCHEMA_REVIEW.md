@@ -1,4 +1,17 @@
-# Estado del repositorio — 2026-11-20
+# Revisión vigente del esquema — post-PR #425 — 2026-11-30
+
+**Corte GitHub main 2026-11-30:** `6d74fa7930429564619fab0a6d48a756d018bd75`. PR #419–#425 están integradas; el esquema versionado llega a 0033. Este dato es del repositorio, no prueba que Neon `main` tenga 0031–0033 aplicadas. No se consultó ni modificó Neon. Gates: Issue #53 OPEN/P0, AC-6 OPEN, `BCV_SYNC_ENABLED=false`, `FX_CONTINGENCY_ENABLED=false`, `PRODUCTION: NOT READY`, USD 0.
+
+- GitHub `main` contiene migraciones 0001–0033.
+- 0031: observaciones append-only de éxito BCV y selección de tasa confirmada.
+- 0032: invitaciones, renombrado de organización, gestión de miembros, cierre forzado auditado y retención de sesiones.
+- 0033: administradores de plataforma, auditoría global y aprovisionamiento de organizaciones.
+- No se afirma que el esquema remoto esté en 0033; la revisión es estática sobre GitHub y no sustituye la verificación autorizada del ledger remoto.
+- Las conclusiones del encabezado anterior (main 0001–0027 y PR #390 abierta) quedaron supersedidas: PR #390 está MERGED y el estado de main avanzó hasta #425.
+
+---
+
+# Snapshot histórico del repositorio — 2026-11-20
 
 - GitHub main verificado: `5b9bbec69b7fcd006dcbfa9dd4a9a7bd1ac80061`; PR #388 y #389 MERGED.
 - Migraciones versionadas en main: 0001–0027. PR #390 OPEN / Draft agrega únicamente en su rama la migración aditiva 0028 para `quantity_mode` y snapshots históricos de líneas de venta.

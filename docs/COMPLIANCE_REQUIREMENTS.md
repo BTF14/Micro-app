@@ -1,3 +1,18 @@
+# Reconciliación de implementación — 2026-11-30
+
+**Base de código revisada:** GitHub `main` = `6d74fa7930429564619fab0a6d48a756d018bd75`. Este documento conserva una matriz de requisitos histórica; las afirmaciones de implementación de sus snapshots anteriores no deben utilizarse como estado vivo.
+
+- Main contiene autenticación Google/allowlist y sesiones, rutas comerciales para catálogo, inventario, checkout, turnos y reportes, importación CSV, escáner, gestión cambiaria y administración de negocio/plataforma.
+- Las migraciones versionadas llegan a 0033. Esto acredita el repositorio, no la aplicación remota en Neon.
+- El comprobante de venta sigue identificado como control interno y no como factura fiscal. La presencia de POS o de exportaciones no constituye homologación fiscal.
+- La contingencia manual BCV permanece deshabilitada (`FX_CONTINGENCY_ENABLED=false`); AC-6 sigue OPEN y requiere validación humana legal/contable.
+- La aplicación no debe describirse como modo offline ni como operación comercial aprobada. Issue #53 permanece OPEN/P0 y **PRODUCTION: NOT READY**.
+- Los requisitos legales, fiscales, privacidad, términos, soporte y aprobación GO/NO-GO requieren revisión humana competente. Este documento no es asesoría legal ni certificación.
+
+La matriz inferior se conserva como registro de requisitos y estados de su fecha; para implementación actual prevalecen `README.md`, `CURRENT_STATE.md`, `DATABASE_SCHEMA.md` y `API_INTEGRATION.md`.
+
+---
+
 ## Snapshot histórico — Addendum de cumplimiento 2026-11-08 UTC
 
 La documentación sigue siendo un borrador de requisitos y **no constituye asesoría legal, certificación fiscal ni conformidad demostrada**.

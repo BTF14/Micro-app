@@ -1,4 +1,14 @@
-# Addendum vigente de firma — 2026-11-17
+# Estado de firma — corte documental post-PR #425 — 2026-11-30
+
+- **Base de código:** `main` = `6d74fa7930429564619fab0a6d48a756d018bd75`. PR #419–#425 integradas; las capacidades de negocio y administración de plataforma evolucionaron, y el código versiona migraciones 0001–0033.
+- Esta evolución **no cierra por sí sola ningún gate de producción** ni reemplaza evidencias de operación, restore, RPO/RTO, alertas, revisión legal/fiscal/contable o aceptación humana.
+- **Gates conservados:** AC-6 OPEN; AC-7 CLOSED solo para el alcance técnico de PR 1; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; freeze v1.1; **PRODUCTION: NOT READY**; presupuesto USD 0.
+- La versión 0033 es la del repositorio GitHub; no inferir que está aplicada en Neon `main`. Esta revisión no accedió ni modificó Neon.
+- Los addenda y resultados inferiores con fecha 2026-11-17 o anterior se conservan como evidencia histórica. No reutilizar sus SHA/mediciones como estado vivo.
+
+---
+
+# Snapshot histórico de firma — 2026-11-17
 
 - **Base:** `main` = `d6760bf3da0e0c080c2f4ead3d518ce4e30bc589`; PR #374 y #375 MERGED.
 - **Primera persistencia BCV:** run [BCV Node TLS sync #1](https://github.com/BTF14/Micro-app/actions/runs/43977544849), SUCCESS, `outcome=inserted`; observación API/panel del propietario a `2026-11-16T23:17:15Z`: `effectiveDate=2026-11-17`, `status=scheduled`. Cierra únicamente la primera inserción real, no estabilidad posterior.

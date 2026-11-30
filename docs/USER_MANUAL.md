@@ -20,6 +20,10 @@ Cada persona recibe un nivel de acceso según su responsabilidad:
 - **Inventario (inventory):** se concentra en existencias, recepción de mercancía, conteos y consulta de precios y reportes de inventario.
 - **Cajero (cashier):** trabaja con la caja, registra ventas y consulta la información de sus operaciones y cierres.
 
+### Acceso global: administrador de plataforma
+
+Además de los cuatro roles del negocio, existe un permiso global de **administrador de plataforma**. No es un quinto rol de empleado ni sustituye a Owner, Admin, Inventario o Cajero. Permite acceder a la vista **Plataforma** para crear o suspender organizaciones, administrar administradores de plataforma y consultar la auditoría global. Esta vista no muestra datos operativos de ventas. Una persona con este permiso puede no tener una organización asignada.
+
 ### Qué puede hacer cada rol en cada pantalla
 
 | Pantalla | Dueño | Administrador | Inventario | Cajero |
@@ -28,15 +32,19 @@ Cada persona recibe un nivel de acceso según su responsabilidad:
 | Productos | Consultar, crear y editar | Consultar, crear y editar | Consultar | Consultar |
 | Inventario | Consultar y operar | Consultar y operar | Consultar y operar | Consultar |
 | Consultar precio | Consultar | Consultar | Consultar | Consultar |
-| Caja y turnos | Abrir y cerrar | Abrir y cerrar | Sin acceso | Abrir y cerrar |
+| Caja y turnos | Consultar turnos y cierre forzado con motivo | Consultar turnos y cierre forzado con motivo | Sin acceso | Abrir/cerrar su turno |
 | Ventas | Registrar y consultar | Registrar y consultar | Sin acceso | Registrar y consultar |
 | Estructura | Administrar sucursales, almacenes, cajas y asignaciones | Sin acceso | Sin acceso | Sin acceso |
 | Gestión cambiaria | Administrar permisos y autorizaciones | Gestionar según permisos | Sin acceso | Sin acceso |
 | Reportes | Cierres, ventas e inventario; valoración disponible cuando está autorizada | Cierres, ventas e inventario | Inventario | Cierres y sus ventas |
 
-La pantalla **Reportes** adapta sus secciones al rol. El dueño puede ver valoración cuando el sistema la habilita; el cajero consulta sus ventas; Inventario se enfoca en existencias. Si no aparece una opción, pide al administrador que revise tu rol y la asignación a la sucursal.
+La pantalla **Reportes** adapta sus secciones al rol. El dueño puede ver valoración cuando el sistema la habilita; el cajero consulta sus ventas; Inventario se enfoca en existencias. La vista global **Plataforma** no forma parte de esta matriz: solo aparece para administradores de plataforma activos. Si no aparece una opción, pide al administrador que revise tu rol y la asignación a la sucursal.
 
-## 3. Las nueve pantallas
+## 3. Las nueve pantallas del negocio y la vista global Plataforma
+
+### Vista global. Plataforma (solo administrador de plataforma)
+
+Esta vista aparece únicamente para una cuenta con permiso global de administrador de plataforma. Permite crear organizaciones, activar o suspender organizaciones existentes, conceder o revocar administradores de plataforma y revisar eventos de auditoría. No es una pantalla de ventas ni concede automáticamente un rol dentro de cada negocio.
 
 ### 1. Resumen
 
@@ -64,7 +72,7 @@ Es la consulta rápida para atender a una persona sin preparar una venta. Selecc
 
 ### 5. Caja y turnos
 
-Antes de registrar ventas, el cajero debe abrir un turno en la caja asignada. Selecciona la sucursal y la caja, revisa los importes iniciales y pulsa **Abrir turno**. Al terminar, introduce el efectivo contado en USD y VES, pulsa **Revisar cierre** y luego **Confirmar cierre**.
+El cajero abre su propio turno en la caja asignada. Selecciona la sucursal y la caja, revisa los importes iniciales y pulsa **Abrir turno**. Al terminar, introduce el efectivo contado en USD y VES, pulsa **Revisar cierre** y luego **Confirmar cierre**. Owner y Admin pueden consultar los turnos abiertos de su ámbito y, solo en situaciones excepcionales, ejecutar un cierre forzado con motivo obligatorio y auditado. No uses el cierre forzado como sustituto del cierre habitual del cajero.
 
 **Tiendas 100 % digitales:** si solo cobras por tarjeta, transferencia o Pago móvil y no guardas efectivo en caja, puedes abrir y cerrar con **$ 0,00** y **Bs. 0,00**. Si recibes efectivo, registra el conteo físico real. El efectivo esperado y las diferencias se consultan después en **Reportes → Cierres de caja**.
 
@@ -72,11 +80,11 @@ Antes de registrar ventas, el cajero debe abrir un turno en la caja asignada. Se
 
 Con un turno abierto, busca productos y agrégalos al carrito. En Ventas, el escáner se abre desde el buscador integrado **Consultar precio** (`QuickProductLookup`): pulsa su botón **Escanear**, selecciona el producto leído y luego agrégalo al carrito. Revisa cantidades y total. El modo de cantidad de cada producto determina si admite unidades enteras o fraccionarias. Si sales de la pantalla, el borrador de la venta se conserva para que puedas recuperarlo al volver. Elige la moneda de cobro (USD o VES), el método de pago y completa el importe exacto. La venta requiere una tasa BCV vigente y validada. La contingencia manual está deshabilitada actualmente (`FX_CONTINGENCY_ENABLED=false`); no cuentes con ella como alternativa de cobro.
 
-**Una moneda por ticket en v1.1:** cada venta se cobra en USD o en VES, no combinando ambas monedas dentro del mismo ticket. Si necesitas cambiar la moneda, revisa el total y los importes antes de cobrar.
+**Una moneda por ticket:** cada venta se cobra en USD o en VES, no combinando ambas monedas dentro del mismo ticket. Si necesitas cambiar la moneda, revisa el total y los importes antes de cobrar.
 
 ### 7. Estructura
 
-Esta pantalla está reservada al dueño. Permite crear sucursales, agregar almacenes y cajas, y asignar miembros a cada sucursal. Mantén las asignaciones actualizadas para que cada persona trabaje únicamente en los lugares que le corresponden.
+Esta pantalla está reservada al Owner. Permite actualizar el nombre y código del negocio, invitar miembros por correo con rol de Admin, Cajero o Inventario, cambiar el rol o activar/desactivar miembros, revocar invitaciones pendientes, crear sucursales, agregar almacenes y cajas y administrar las asignaciones de cada miembro por sucursal. Mantén las asignaciones actualizadas para que cada persona trabaje únicamente en los lugares que le corresponden. El acceso inicial de una persona invitada depende de completar el flujo de inicio de sesión con Google verificado.
 
 ### 8. Gestión cambiaria
 

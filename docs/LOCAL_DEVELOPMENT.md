@@ -44,7 +44,7 @@ pnpm test    # Vitest web/API (sin suites integration/manual) y typecheck API
 
 ### Pruebas adicionales en CI / entorno con PostgreSQL 18 y Chromium
 
-- **Validación de migraciones (`0001–0025`):** `scripts/db/migrate.sh` (requiere `MIGRATION_DATABASE_URL` apuntando a PostgreSQL desechable con roles `microapp_migrator` y `microapp_runtime`).
+- **Validación de migraciones (`0001–0033`):** `scripts/db/migrate.sh` (requiere `MIGRATION_DATABASE_URL` apuntando a PostgreSQL desechable con roles `microapp_migrator` y `microapp_runtime`). Los perfiles de restauración versionados incluyen `bcv-0033`; esto no implica que Neon `main` esté migrada a 0033.
 - **Pruebas de integración SQL:** archivos `apps/api/src/*.integration.test.ts`, ejecutados contra PostgreSQL 18 efímero en CI.
 - **Pruebas E2E de navegador:** suite Playwright en `apps/web/e2e/` (`.github/workflows/playwright-e2e.yml`).
 - **Validación documental ODD/gobernanza:** `python3 tools/validate-agent-docs.py` y `python3 -m unittest discover -s tools/tests -p 'test_validate_agent_docs.py' -v`.

@@ -49,7 +49,7 @@ No afirmar “soporta N empresas” hasta medirlo con una carga representativa, 
 - La restauración técnica del backup remoto concreto se verificó en run [40955935124](https://github.com/BTF14/Micro-app/actions/runs/40955935124), en PostgreSQL 18 efímero. Esto no demuestra integridad de todos los datos comerciales ni mide capacidad.
 - El número de organizaciones/sucursales soportables está **sin determinar**.
 - No hay evidencia de una prueba de carga representativa que permita declarar una capacidad de producción.
-- La arquitectura documentada es React/Vite/TypeScript, Cloudflare Pages, Cloudflare Workers + Hono, Neon PostgreSQL y Drizzle; debe confirmarse contra HEAD antes de ejecutar cambios.
+La arquitectura verificada en GitHub main `6d74fa7930429564619fab0a6d48a756d018bd75` es React/Vite/TypeScript, Cloudflare Pages + Pages Functions, Cloudflare Workers + Hono, Neon PostgreSQL mediante `@neondatabase/serverless` y la librería monetaria `@micro-app/money`. La documentación y el código vigentes no describen Drizzle como ORM activo. Este dato arquitectónico no constituye una medición de capacidad.
 
 
 ## Snapshot de cuenta Neon consultado en vivo (solo lectura, 2026-10-29 UTC)

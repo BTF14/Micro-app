@@ -1,8 +1,20 @@
+# Estado de implementación reconciliado — post-PR #425 — 2026-11-30
+
+- **Matriz:** sigue APROBADA (2026-10-31) como contrato de permisos por operación para los cuatro roles del negocio: `owner`, `admin`, `cashier`, `inventory`.
+- **Rol global adicional:** `is_platform_admin` es un permiso global separado, no un quinto rol de `organization_members`. Su panel/contratos están en `PlatformAdminPanel.tsx`, `platform-admin.ts` y migración 0033.
+- **Rutas actuales en main:** auth/sesiones, catálogo, inventario/recepciones/conteos, checkout/detalle de ventas, turnos/cierres, reportes, estructura organizacional, FX/BCV y administración de plataforma.
+- **Administración de miembros:** PR #422 / migración 0032 incorpora renombrado de organización, invitaciones, actualización de roles/activación y revocación de invitaciones pendientes, bajo autorización Owner.
+- **Cierre de caja:** la regla inicial de cierre normal por el propio cajero se conserva. PR #422 / migración 0032 añade una excepción explícita de cierre forzado por Owner/Admin con motivo obligatorio y auditoría. Esta excepción supersede únicamente la afirmación histórica de que no existe cierre por supervisor; no habilita reabrir ni editar turnos ya cerrados.
+- **Cobertura no equivalente a matriz completa:** la existencia de rutas/handlers no demuestra que todas las operaciones de la matriz estén implementadas. No inferir transferencias entre sucursales, devoluciones ni reservas operativas solo por estar descritas en la matriz; confirmar cada una contra código y pruebas antes de documentarla como disponible.
+- **Estado de evidencia:** GitHub main `6d74fa7930429564619fab0a6d48a756d018bd75`; migraciones 0001–0033 en el repositorio. No se consultó Neon y no se afirma que Neon main esté migrada a 0033. Issue #53 OPEN/P0; AC-6 OPEN; `PRODUCTION: NOT READY`.
+
+---
+
 # Matriz de decisión de permisos comerciales — APROBADA
 
 **Estado: APROBADA (2026-10-31).** El propietario definió explícitamente las decisiones de ventas, devoluciones y gestión de miembros, y delegó explícitamente en la IA ("elige la mejor opción o inspírate en las demás SaaS parecidas... hacerlo con criterio y fundamentos") el resto de las celdas, con el mandato de aplicar criterio técnico fundamentado. Esta matriz documenta ambas fuentes por separado para trazabilidad. La implementación de autorización ya existe parcialmente en `authorization.ts` y se usa en catálogo e inventario; todavía no cubre todos los handlers de la matriz ni se ha validado contra Neon autorizado.
 
-## Estado de implementación — 2026-11-08
+## Snapshot histórico de implementación — 2026-11-08
 
 - `authorization.ts` contiene el mapa `ROLE_OPERATIONS`, `authorizeTenantOperation` y `authorizeBranchOperation`.
 - `catalog.ts` y `catalog-write.ts` usan contexto tenant y permisos por operación.

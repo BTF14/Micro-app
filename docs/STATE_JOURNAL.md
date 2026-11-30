@@ -3750,3 +3750,14 @@ Nota de continuidad: el SHA anterior indicado es el último HEAD completamente v
 - Playwright E2E run `44625740976` terminó SUCCESS en ambos jobs.
 - Esta última reconciliación documental produce un nuevo HEAD; su SHA debe verificarse de forma independiente con 22/22 check-runs completed / success. No reutilizar el resultado del padre.
 - PR #383 continúa OPEN / Draft, sin merge ni auto-merge. Issue #53 OPEN/P0. AC-6 OPEN; `FX_CONTINGENCY_ENABLED=false`; freeze v1.1; Neon `main` en 0025 sin acceso/cambios; `PRODUCTION: NOT READY`.
+
+
+## 2026-11-30 — Reconciliación documental post-PR #425
+
+- Base verificada en GitHub: `main` = `6d74fa7930429564619fab0a6d48a756d018bd75`; PR #418–#425 MERGED; no se observaron PRs abiertas antes de iniciar esta rama documental.
+- Se detectó que el corte documental del 2026-11-25 ya no representaba el HEAD actual. Main avanzó mediante #419–#425, incluyendo migraciones 0031–0033, gestión de organización/equipo, cierre forzado auditado, administración global de plataforma y pulido UI v1.2.
+- Se actualizan los documentos operativos vigentes: README, CURRENT_STATE, HANDOFF_NEXT_CHAT, PROJECT_PLAN, DATABASE_SCHEMA, API_INTEGRATION, USER_MANUAL, LOCAL_DEVELOPMENT, CAPACITY_AND_LIMITS, COMPLIANCE_REQUIREMENTS, SECURITY_ROADMAP, BACKUP_AND_RECOVERY y PRODUCTION_SIGN_OFF_CHECKLIST. Se añade auditoría documental fechada.
+- Los snapshots históricos, ADRs y tareas ODD se conservan; no se reescriben para simular que fueron redactados contra el HEAD actual.
+- No se modifican `docs/PRODUCTION_READINESS.md`, `docs/progress/*`, código, paquetes, funciones, scripts, workflows, SQL/migraciones, Neon, Cloudflare, secretos, billing, producción ni despliegues.
+- La versión 0033 es la del árbol de GitHub; no se afirma que Neon `main` la tenga aplicada. Issue #53 permanece OPEN/P0; AC-6 OPEN; flags BCV false; PRODUCTION NOT READY; USD 0.
+- Rama documental creada desde el SHA base exacto: `docs/reconcile-all-current-docs-20261130`. No se ha fusionado ni se ha cambiado `main`. Los checks deben validarse sobre el HEAD final de esta rama/PR; no se heredan checks del SHA base.

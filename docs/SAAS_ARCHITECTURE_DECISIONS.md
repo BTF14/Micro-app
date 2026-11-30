@@ -1,3 +1,10 @@
+> **Reconciliación de arquitectura — 2026-11-30 — GitHub main `6d74fa7930429564619fab0a6d48a756d018bd75`.** PR #419–#425 están integradas. El esquema versionado llega a 0033. La plataforma conserva cuatro roles de miembro por organización (`owner`, `admin`, `cashier`, `inventory`) y añade un permiso global independiente de administrador de plataforma; este no sustituye ni hereda un rol de negocio. #422 integra gestión Owner de nombre/invitaciones/miembros y cierre forzado Owner/Admin con motivo auditado; #423 integra aprovisionamiento y administración global de organizaciones.
+>
+> Las notas del 2026-11-14 sobre ausencia de endpoints comerciales quedan supersedidas por el código actual, pero las propuestas arquitectónicas y límites no aprobados de este documento no se consideran automáticamente implementados. No inferir que Neon `main` está migrada a 0033. Issue #53 OPEN/P0; AC-6 OPEN; flags BCV false; PRODUCTION NOT READY; USD 0.
+>
+
+---
+
 # Arquitectura SaaS de Micro app — decisiones y criterios de evolución
 
 **Fecha:** 2026-10-30  

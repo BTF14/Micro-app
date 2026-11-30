@@ -1,3 +1,14 @@
+# Addendum de continuidad — estado versionado post-PR #425 — 2026-11-30
+
+- **GitHub main:** `6d74fa7930429564619fab0a6d48a756d018bd75`; el repositorio versiona migraciones 0001–0033.
+- Los scripts de restauración y validación incluyen el perfil `bcv-0033` y las assertions de 0031–0033. Los workflows de CI/migration runner validan los contratos versionados de esas migraciones en PostgreSQL efímero.
+- **Límite:** esto demuestra soporte en el código y en los contratos de CI versionados; no demuestra que Neon `main` esté migrada a 0033 ni que se haya ejecutado un restore remoto con un artefacto que contenga 0033. Esta revisión no accedió ni modificó Neon.
+- Los snapshots inferiores que indican Neon `main` en 0025/0026 corresponden a noviembre 18 y son históricos; no deben reutilizarse como estado remoto actual.
+- **Gates:** Issue #53 OPEN/P0; AC-6 OPEN; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; `PRODUCTION: NOT READY`; presupuesto USD 0. No se ha declarado RPO/RTO operacional certificado ni GO de producción.
+- Antes de cualquier afirmación sobre versión remota, backup natural, restore real, RPO/RTO o coste, obtener evidencia exacta y autorización conforme a la Constitución. No usar Neon `main` como laboratorio.
+
+---
+
 ## Turno 59 — restore real cifrado de hoy y smoke poblado 0025/0026 (2026-11-18)
 
 - Base de referencia: main = 25dbf6e40a99e011c951ab55338de6d4b98332ad; Neon main permanece en 0025. No se ejecutó DDL/DML remoto ni se conectó a Neon en este turno.

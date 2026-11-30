@@ -1,4 +1,17 @@
-# Plan vigente — cierre v1.1 integrado en main — 2026-11-25
+# Plan vigente — reconciliación documental post-PR #425 — 2026-11-30
+
+- **Base verificada:** `main` = `6d74fa7930429564619fab0a6d48a756d018bd75`, merge commit de PR #425.
+- **Producto integrado:** PR #419–#425 MERGED. El código de main contiene migraciones 0001–0033, nueve vistas de negocio y una vista global Plataforma; incluye preservación de evidencia BCV, idempotencia/locks de inventario, administración de organización/equipo, cierre forzado auditado y administración de plataforma.
+- **Trabajo actual:** actualización de documentación operativa vigente y guía interna; los snapshots históricos se preservan. No hay una nueva implementación funcional autorizada en este plan.
+- **Siguiente secuencia:** (1) cerrar revisión y checks exact-SHA de la PR documental; (2) continuar Pre-prod Audit; (3) revisión `ve-fx-compliance-review`; (4) decisión humana AC-6; (5) cierre del Issue #53 solo cuando exista evidencia y aprobación completas.
+- **Gates:** AC-6 OPEN; AC-7 CLOSED para el alcance técnico PR 1; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; freeze v1.1; **PRODUCTION: NOT READY**; presupuesto USD 0.
+- **Límite:** la versión de esquema 0033 es la de GitHub `main`; no afirmar aplicación en Neon. No se modifican código, SQL, workflows, infraestructura, secretos ni producción.
+
+Los planes inferiores son snapshots históricos; prevalece este corte y GitHub vivo.
+
+---
+
+# Snapshot histórico — cierre v1.1 integrado en main — 2026-11-25
 
 - **Base auditada:** `main` = `e7186ae3d86873c577ce4fc8f922c364e3298919`, post-merge PR #417.
 - **Integrado:** los bloques v1.1/UI hasta #417, incluidas las nueve vistas, importador CSV, escáner móvil, cierres/Reportes/exportación CSV, `quantity_mode`, paginación `sort=name` y persistencia/recuperación de borrador de Ventas.

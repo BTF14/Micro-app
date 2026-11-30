@@ -8,11 +8,13 @@ Sistema **POS e inventario multi-sucursal** independiente para comercios en Vene
 
 ---
 
-## Alcance v1.1 integrado en `main`
+## Alcance integrado en `main` — base funcional y evolución de interfaz v1.2
 
-El importador CSV, el escáner móvil, los cierres de caja, Reportes y la exportación CSV ya están integrados en `main`. También están integrados `quantity_mode` (incluidos sus snapshots en ventas), las mejoras de paginación alfabética y la persistencia/recuperación del borrador de Ventas. La interfaz expone nueve vistas: Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas, Estructura organizacional, Gestión cambiaria y Reportes.
+El importador CSV, el escáner móvil, los cierres de caja, Reportes y la exportación CSV están integrados en `main`. También están integrados `quantity_mode` (incluidos sus snapshots en ventas), la paginación alfabética, la persistencia/recuperación del borrador de Ventas y las mejoras de interfaz v1.2. El workspace expone diez vistas: nueve de negocio —Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas, Estructura organizacional, Gestión cambiaria y Reportes— y **Plataforma**, exclusiva de administradores de plataforma.
 
-La Contingencia Manual BCV está implementada en código y **AC-7 ya está cerrado para el alcance técnico de PR 1** tras la revisión independiente de seguridad. Su habilitación permanece bloqueada únicamente por **AC-6 abierto**: `FX_CONTINGENCY_ENABLED=false` se mantiene hasta recibir la validación escrita legal/contable del comprobante. Esto es independiente de los gates globales de producción: Pre-prod Audit, `ve-fx-compliance-review`, AC-6 e Issue #53. No equivale a una capacidad habilitada para operación comercial.
+La administración de negocio incorporada en #422 permite al Owner renombrar la organización, invitar y administrar miembros y revocar invitaciones pendientes; Owner/Admin pueden ejecutar cierres forzados de turnos con motivo auditado. #423 añade una vista global de Plataforma para crear/suspender organizaciones, gestionar administradores de plataforma y consultar auditoría, sin exponer datos de ventas. El administrador de plataforma es un permiso global separado de los cuatro roles del negocio.
+
+La Contingencia Manual BCV está implementada en código y **AC-7 está cerrado para el alcance técnico de PR 1** tras la revisión independiente de seguridad. Su habilitación permanece bloqueada por **AC-6 OPEN**: `FX_CONTINGENCY_ENABLED=false` se mantiene hasta recibir la validación escrita legal/contable del comprobante. Esto es independiente de los gates globales de producción: Pre-prod Audit, `ve-fx-compliance-review`, AC-6 e Issue #53. No equivale a una capacidad habilitada para operación comercial.
 
 El freeze comercial sigue activo; AC-6 OPEN; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `PRODUCTION: NOT READY`; presupuesto `$0`.
 
@@ -34,7 +36,7 @@ Cloudflare Worker API (apps/api — Hono + TypeScript)
    ├─────────────────────────────────────────────┐
    ▼                                             ▼
 PostgreSQL 18 (Neon)                    Worker BCV aislado (pausado)
-Migraciones SQL 0001–0030               (apps/api/wrangler.bcv.toml)
+Migraciones SQL 0001–0033               (apps/api/wrangler.bcv.toml)
 Roles: migrator / runtime /             Triggers conservados; BCV_SYNC_ENABLED=false
        bcv_sync / backup
 
@@ -50,9 +52,9 @@ packages/money → aritmética decimal exacta con bigint, compartida entre Web y
 
 | Ruta | Responsabilidad |
 |---|---|
-| `apps/web/` | SPA en React 19, Vite 7 y TypeScript. Nueve vistas: Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas POS, Estructura organizacional, Gestión cambiaria y Reportes. Incluye importador CSV, escáner móvil, calculadora de vuelto, paginación alfabética de 25 elementos y recuperación del borrador de Ventas. |
+| `apps/web/` | SPA en React 19, Vite 7 y TypeScript. Diez vistas (nueve de negocio y Plataforma, solo para administradores de plataforma): Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas POS, Estructura organizacional, Gestión cambiaria y Reportes. Incluye importador CSV, escáner móvil, calculadora de vuelto, paginación alfabética de 25 elementos y recuperación del borrador de Ventas. |
 | `functions/api/[[path]].ts` | Proxy same-origin de Cloudflare Pages Functions hacia el Worker mediante Service Binding `API`; conserva `CF-Connecting-IP`, reescribe el `Path` de cookies PKCE y bloquea previews con `503`. |
-| `apps/api/` | API HTTP en Hono sobre Cloudflare Workers; migraciones SQL `0001–0030` y aserciones rollback-safe. Incluye `wrangler.toml` (API + limpieza horaria de metadatos de autenticación) y `wrangler.bcv.toml` (Worker Cron BCV aislado). |
+| `apps/api/` | API HTTP en Hono sobre Cloudflare Workers; migraciones SQL `0001–0033` y aserciones rollback-safe. Incluye `wrangler.toml` (API + limpieza horaria de metadatos de autenticación) y `wrangler.bcv.toml` (Worker Cron BCV aislado). |
 | `packages/money/` | Librería compartida `@micro-app/money` con aritmética decimal fija sobre `bigint`; evita punto flotante binario para dinero y cantidades. |
 | `scripts/` | Runner fail-closed de migraciones (`scripts/db/migrate.sh`), adopción de baseline, verificación/restauración cifrada con `age`, auditoría de privilegios PostgreSQL y pruebas de contrato. |
 | `docs/` y `odd/` | Constitución operativa, ADRs (`docs/decisions/`), especificaciones de dominio (`docs/sdd/`), continuidad, runbooks de DR/Neon y tareas ODD. |
@@ -72,9 +74,12 @@ La autorización es **server-side**: cada operación valida tenant, sucursal, pe
 | **Consultar precio** | Búsqueda rápida de mostrador con escáner móvil, precio USD/VES y disponibilidad por sucursal/almacén. | `owner`, `admin`, `inventory`, `cashier`. |
 | **Caja y turnos** | Selección de sucursal/caja, apertura/cierre del turno propio, resumen de cierre y saldos inicial/esperado/contado con validación de pertenencia. | `owner`, `admin`, `cashier`; operaciones limitadas al turno propio. |
 | **Ventas (POS)** | Carrito con cantidades según `quantity_mode` (fraccionarias o enteras), escáner móvil desde el buscador integrado **Consultar precio** (`QuickProductLookup`, botón **Escanear**), calculadora de vuelto, recuperación del borrador, validación de existencias por almacén, total USD/VES, idempotencia y recibo. Admite hasta 10 líneas de pago en **una sola moneda de liquidación** (USD o VES). | `owner`, `admin`, `cashier`; requiere turno propio abierto. |
-| **Estructura organizacional** | Administración de sucursales, almacenes, cajas registradoras y asignaciones de miembros a sucursales. | Exclusivo `owner`. |
+| **Estructura organizacional** | Administración de sucursales, almacenes y cajas; renombrado del negocio; invitaciones, roles, activación/desactivación de miembros y revocación de invitaciones pendientes; asignaciones por sucursal. | Exclusivo `owner`. |
 | **Gestión cambiaria** | Estado de sincronización BCV, delegaciones y contingencia manual implementada en código pero deshabilitada por gate (`FX_CONTINGENCY_ENABLED=false`). | `owner` y administradores con permiso; sin habilitación comercial. |
+| **Plataforma** | Creación/suspensión de organizaciones, administración de administradores de plataforma y consulta de auditoría global; no expone ventas ni datos operativos del negocio. | Administradores de plataforma activos; permiso global separado de los roles de negocio. |
 | **Reportes** | Cierres de caja, ventas e inventario; filtros y exportación CSV, con alcance por rol y sucursal. | Según permisos de reportes; valoración restringida. |
+
+**Importante sobre roles:** `owner`, `admin`, `cashier` e `inventory` son roles del negocio. El permiso de administrador de plataforma es global y separado; no concede por sí solo un rol de negocio ni acceso a datos de ventas.
 
 **Importante sobre pagos:** una venta puede dividirse entre varios medios de pago, pero todas las líneas deben usar la misma moneda de liquidación (USD o VES). No se admite mezclar líneas USD y VES dentro de una misma venta.
 
@@ -129,7 +134,7 @@ Los cambios se verifican mediante workflows dedicados en `.github/workflows/`. E
 | Área | Workflows | Propósito |
 |---|---|---|
 | **Calidad e integración** | [CI](.github/workflows/ci.yml), [Playwright E2E](.github/workflows/playwright-e2e.yml) | Build, post-build, unit tests, suites PostgreSQL 18 con roles mínimos, lifecycle de cajero y smoke E2E Chromium. |
-| **Base de datos y Neon** | [Migration check](.github/workflows/migration-check.yml), [Migration runner](.github/workflows/migration-runner.yml), [Neon main migrations](.github/workflows/neon-main-migrations.yml) | Validación limpia `0001–0030`, aserciones de permisos/ownership, runner idempotente con checksums SHA-256 y despacho protegido para Neon `main`. |
+| **Base de datos y Neon** | [Migration check](.github/workflows/migration-check.yml), [Migration runner](.github/workflows/migration-runner.yml), [Neon main migrations](.github/workflows/neon-main-migrations.yml) | Validación limpia `0001–0033`, aserciones de permisos/ownership, runner idempotente con checksums SHA-256 y despacho protegido para Neon `main`. |
 | **Backup y DR** | [Backup](.github/workflows/backup.yml), [Restore real](.github/workflows/backup-real-restore.yml), [Restore smoke](.github/workflows/backup-restore-smoke.yml) | Respaldo cifrado con `age` + sidecar SHA-256, verificación de restauración aislada en PostgreSQL 18 y pruebas de contrato. |
 | **Seguridad y dependencias** | [Semgrep](.github/workflows/semgrep.yml), [Security scan](.github/workflows/security-scan.yml), [Secret history](.github/workflows/secret-history-scan.yml), [Dependency review](.github/workflows/dependency-review.yml), [Daily dependency watch](.github/workflows/daily-dependency-watch.yml) | SAST, Trivy, detección de secretos en historia Git y vigilancia diaria de solo lectura. |
 

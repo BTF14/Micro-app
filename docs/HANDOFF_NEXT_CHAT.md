@@ -1,4 +1,19 @@
-# Handoff vigente — sincronización post-PR #417 — 2026-11-25
+# Handoff vigente — reconciliación documental post-PR #425 — 2026-11-30
+
+- **Repositorio/base:** `BTF14/Micro-app`; `main` = `6d74fa7930429564619fab0a6d48a756d018bd75` (post-merge PR #425).
+- **PRs integradas:** #418–#425 MERGED. No se observaron PRs abiertas al consultar GitHub antes de crear esta rama documental.
+- **Trabajo actual:** reconciliar los documentos operativos con el estado de `main` posterior a #425. Rama documental: `docs/reconcile-all-current-docs-20261130`, creada desde el SHA exacto indicado arriba.
+- **Estado técnico versionado:** migraciones 0001–0033; vistas de negocio más vista global Plataforma; administración de negocio, invitaciones y cierre forzado auditado; administración global de organizaciones y administradores de plataforma.
+- **No inferir estado remoto:** la presencia de migraciones 0031–0033 en GitHub no demuestra que Neon `main` las tenga aplicadas. No acceder ni modificar Neon en esta tarea.
+- **Siguiente paso:** revisar el diff documental completo, ejecutar los checks de la PR sobre su HEAD exacto y mantenerla Draft hasta revisión. No fusionar esta PR en esta tarea.
+- **Gates invariables:** AC-6 OPEN; AC-7 CLOSED para alcance técnico PR 1; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; freeze v1.1; `PRODUCTION: NOT READY`; USD 0.
+- **Restricciones:** no modificar `apps/**`, `packages/**`, `functions/**`, `scripts/**`, `.github/workflows/**`, SQL/migraciones, `docs/PRODUCTION_READINESS.md` ni `docs/progress/*`; sin Neon, Cloudflare, secretos, billing, producción o deploy manual.
+
+Los handoffs inferiores se conservan como historial y no describen el estado vivo.
+
+---
+
+# Handoff histórico — sincronización post-PR #417 — 2026-11-25
 
 Fuente única del estado operativo y del SHA vivo: **[docs/CURRENT_STATE.md](CURRENT_STATE.md)**. Consultarlo primero y verificar el HEAD actual de `main`, PRs y checks en GitHub antes de actuar. El README describe la visión pública/arquitectura; no duplicar aquí sus tablas ni el registro histórico de [STATE_JOURNAL.md](STATE_JOURNAL.md).
 

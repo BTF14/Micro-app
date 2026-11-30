@@ -1,12 +1,26 @@
+# Reconciliación de alcance y pruebas — 2026-11-30
+
+- **Base actual:** GitHub `main` = `6d74fa7930429564619fab0a6d48a756d018bd75`, post-PR #425.
+- La API actual registra autenticación Google/sesiones, catálogo, inventario/recepciones/conteos, checkout/detalle de ventas, turnos/cierres, reportes, estructura organizacional, FX/BCV y administración de plataforma.
+- La matriz de permisos comerciales está APROBADA (2026-10-31), pero su aprobación no demuestra cobertura completa de todos los handlers, pruebas cross-tenant/cross-branch ni estado remoto de grants.
+- Las rutas incorporadas posteriormente deben añadirse a la matriz de pruebas por operación: checkout, lectura/detalle de ventas, turnos/cierre forzado, invitaciones/miembros, estructura y administración global de plataforma.
+- Issue #53 continúa OPEN/P0. Mantener el plan como gate hasta demostrar la cobertura restante con pruebas exactas y evidencias. No inferir seguridad total por el mero montaje de una ruta o por CI verde.
+- Migraciones versionadas en GitHub 0001–0033; esto no acredita aplicación en Neon. Esta revisión no accedió ni modificó Neon.
+- No ejecutar pruebas mutativas sobre datos reales; usar PostgreSQL 18 efímero y fixtures sintéticos.
+
+Los bloques inferiores conservan el alcance de las fechas indicadas y no deben leerse como inventario vivo.
+
+---
+
 # Matriz de pruebas de autorización y aislamiento multiempresa
 
 **Estado:** implementación parcial con pruebas de integración existentes; este plan conserva los gates de aceptación que faltan.  
 **Fecha de revisión:** 2026-11-08 UTC.  
-**Rama base revisada:** `main` en `96e2e2d9f76bc8fcc3bab2fa9503e480545c8869`.
+**Rama base del snapshot histórico:** `main` en `96e2e2d9f76bc8fcc3bab2fa9503e480545c8869`.
 
 ## Hallazgo de alcance actualizado
 
-La API registrada expone auth/Google, catálogo read/write, lectura de inventario y conteos. Los handlers de inventario usan `authorizeBranchOperation`, contexto tenant/sucursal y locks. La matriz de permisos fue aprobada el 2026-10-31. Hay pruebas HTTP reales de aislamiento de catálogo, contexto de sucursal y conteos; no hay todavía handlers integrados de checkout/pagos, transferencias ni operaciones de caja/turnos. El plan sigue siendo un gate porque no todas las operaciones de la matriz tienen handlers/pruebas y las migraciones no están aplicadas en Neon.
+Snapshot histórico del alcance API observado el 2026-11-08: auth/Google, catálogo, inventario y conteos. Las afirmaciones de ausencia de checkout, reportes o turnos quedaron supersedidas por la evolución posterior de main.
 
 ## Reglas de seguridad para las pruebas
 

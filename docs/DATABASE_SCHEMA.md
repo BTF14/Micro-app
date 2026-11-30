@@ -1,13 +1,17 @@
-# Estado vigente del esquema — corte post-PR #417 — 2026-11-25
+# Estado vigente del esquema — corte post-PR #425 — 2026-11-30
 
-- **GitHub main:** `e7186ae3d86873c577ce4fc8f922c364e3298919`; migraciones versionadas `0001–0030` en `apps/api/migrations/` (DDL y assertions). Incluyen `0028` para `products.quantity_mode` y snapshots de venta, `0029` para lotes de importación de catálogo y `0030` para la corrección de transición de expiración FX.
-- **Fuente de verdad remota:** este encabezado acredita el código/migraciones versionados en GitHub, no la aplicación en Neon `main`. Verificar el ledger remoto por procedimiento autorizado antes de afirmar su versión; esta tarea no consulta ni modifica Neon.
-- **Modelo vigente:** catálogo con modo de cantidad; ventas con snapshots; inventario por almacén mediante ledger append-only y balances proyectados; sucursales, cajas/turnos, recepciones, tasas BCV, contingencia FX y lotes de importación.
-- **API:** las rutas y contratos montados se describen en [API_INTEGRATION.md](API_INTEGRATION.md); estado de PRs y siguiente paso solo en [CURRENT_STATE.md](CURRENT_STATE.md).
-- **Gates:** AC-6 OPEN; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; `PRODUCTION: NOT READY`; presupuesto `$0`.
+- **GitHub main:** `6d74fa7930429564619fab0a6d48a756d018bd75`; el árbol versionado contiene migraciones SQL 0001–0033 y sus assertions cuando aplican.
+- **0031 — BCV:** preserva la selección de tasa diaria confirmada mediante observaciones append-only, independiente de intentos posteriores fallidos/en ejecución; mantiene fail-closed cuando no existe evidencia válida aplicable.
+- **0032 — organización y turnos:** añade invitaciones de organización, soporte para renombrado del negocio, actualización de miembros, campos de cierre forzado y motivo auditado en turnos, además de limpieza acotada de sesiones expiradas/revocadas.
+- **0033 — plataforma:** añade `platform_admins`, `platform_audit_logs`, aprovisionamiento de organizaciones y controles asociados; amplía los roles admitidos en invitaciones para incluir Owner inicial.
+- **Modelo vigente:** catálogo y quantity_mode con snapshots de venta; inventario por almacén mediante ledger y balances proyectados; recepciones/conteos; turnos/cierres; tasas BCV y observaciones de éxito; contingencia FX; lotes CSV; invitaciones/miembros; auditoría y administración de plataforma.
+- **Fuente de verdad remota:** este encabezado acredita el código/migraciones versionados en GitHub. **No acredita que Neon `main` tenga aplicadas las migraciones 0031–0033**. Esta reconciliación no consulta ni modifica Neon; verificar el ledger remoto únicamente mediante procedimiento autorizado.
+- **API y contratos:** consultar [API_INTEGRATION.md](API_INTEGRATION.md). El estado vivo de GitHub/PRs y el siguiente paso están en [CURRENT_STATE.md](CURRENT_STATE.md).
+- **Gates:** AC-6 OPEN; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; `PRODUCTION: NOT READY`; presupuesto USD 0.
 
 Los snapshots fechados inferiores son históricos; no reutilizar SHA ni inferir aplicación remota sin revalidación.
 
+---
 ---
 
 ## Snapshot histórico — 2026-11-08 UTC

@@ -1,4 +1,17 @@
-# Checkpoint vigente — post-PR #375 y resolución v1.1 (2026-11-17)
+# Checkpoint vigente — post-PR #425 — 2026-11-30
+
+- `main` = `6d74fa7930429564619fab0a6d48a756d018bd75`; PR #418–#425 MERGED; no se observaron PRs abiertas en el corte.
+- Main versiona migraciones 0001–0033. #420 preserva evidencia durable de éxito BCV; #421 mejora idempotencia/lecturas de inventario y espera acotada de locks; #422 integra renombrado/invitaciones/miembros/cierre forzado auditado; #423 integra administración de plataforma; #424–#425 pulen UI.
+- El workspace contiene nueve vistas de negocio y la vista global Plataforma, solo para administradores de plataforma. Este permiso global no sustituye los cuatro roles del negocio.
+- No se consultó Neon ni se verificó aplicación remota de 0031–0033. No reutilizar snapshots antiguos de restore/Neon como estado actual.
+- Gates: AC-6 OPEN; AC-7 CLOSED solo para alcance técnico PR 1; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; freeze v1.1; **PRODUCTION NOT READY**; USD 0.
+- Esta rama es exclusivamente documental. No se modifican código, SQL, workflows, infraestructura, secretos, datos reales ni producción.
+
+---
+
+---
+
+# Snapshot histórico — post-PR #375 y resolución v1.1 (2026-11-17)
 
 - `main`: `d6760bf3da0e0c080c2f4ead3d518ce4e30bc589`; PR #374 y #375 MERGED.
 - Productor BCV activo temporal: GitHub Actions `.github/workflows/bcv-sync.yml`, Node 24.22.2 + TLS estricto; Worker `micro-app-bcv-sync` pausado con `BCV_SYNC_ENABLED=false`, triggers conservados.

@@ -1,3 +1,13 @@
+# Addendum de estado — 2026-11-30
+
+**Corte GitHub main 2026-11-30:** `6d74fa7930429564619fab0a6d48a756d018bd75`. PR #419–#425 están integradas; el esquema versionado llega a 0033. Este dato es del repositorio, no prueba que Neon `main` tenga 0031–0033 aplicadas. No se consultó ni modificó Neon. Gates: Issue #53 OPEN/P0, AC-6 OPEN, `BCV_SYNC_ENABLED=false`, `FX_CONTINGENCY_ENABLED=false`, `PRODUCTION: NOT READY`, USD 0.
+
+La auditoría remota de Neon descrita en el Turno 37 (2026-11-13) es evidencia histórica de ese día. No extrapolar sus conteos de tablas, migraciones, ACL o principal efectivo a la fecha actual. Las assertions versionadas de migración 0033 comprueban ACL de `platform_admins` y `platform_audit_logs` en PostgreSQL de prueba; no son auditoría remota de Neon.
+
+No ejecutar cambios ni consultas remotas con este addendum. Cualquier auditoría actual requiere autorización específica, procedimiento read-only y registro de evidencia.
+
+---
+
 # Runbook operativo — auditoría y aprovisionamiento Neon least-privilege
 
 - **Estado:** Fase 3B ejecutada en Neon main el 2026-11-13; ver evidencia de este turno abajo.

@@ -1,3 +1,14 @@
+# Addendum operativo — estado versionado post-PR #425 — 2026-11-30
+
+- GitHub `main` = `6d74fa7930429564619fab0a6d48a756d018bd75`; migraciones versionadas 0001–0033.
+- Los scripts versionados incorporan el perfil `bcv-0033` y assertions para las migraciones recientes; esto permite validar un restore sintético en PostgreSQL aislado.
+- No se afirma que Neon `main` tenga 0031–0033 aplicadas ni que exista un restore remoto real con un artefacto post-0033. La revisión no accedió ni modificó Neon.
+- Las evidencias de restore de noviembre 13/18 conservan su fecha, artefacto y perfil; no reutilizar los conteos 0023/0025/0026 como estado remoto actual.
+- Issue #53 OPEN/P0; AC-6 OPEN; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; `PRODUCTION: NOT READY`; USD 0.
+- Este runbook sigue siendo procedimiento preproducción, no evidencia de un DR drill completo ni autorización para ejecutar cambios remotos.
+
+---
+
 # Disaster Recovery Runbook — Micro-app
 
 **Status:** operator procedure / pre-production. This document is not evidence of a completed DR drill.  

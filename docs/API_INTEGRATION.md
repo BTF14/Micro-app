@@ -1,24 +1,27 @@
-# Addendum API vivo — corte post-PR #417 — 2026-11-25
+# Addendum API vigente — corte post-PR #425 — 2026-11-30
 
-**GitHub main:** `e7186ae3d86873c577ce4fc8f922c364e3298919`. El registro de rutas en `apps/api/src/index.ts` monta auth/Google; sucursales; catálogo y escritura; conteos, lectura y recepciones de inventario; importador CSV; checkout y detalle branch-scoped de ventas; turnos/cierres; reportes; estructura organizacional; contingencia FX; exchange rates/estado BCV; y `/health`.
+**GitHub main:** `6d74fa7930429564619fab0a6d48a756d018bd75`. `apps/api/src/index.ts` registra rutas de autenticación Google/sesiones, sucursales, catálogo y escritura, inventario/recepciones/conteos, importador CSV, checkout/detalle de ventas, turnos/cierres, reportes, estructura organizacional, FX/BCV y administración de plataforma.
 
-Rutas verificadas en los módulos montados:
-- Catálogo: `GET /api/orgs/:organizationId/catalog` (incluye cursor `sort=name`); `POST` y `PATCH` para escritura.
-- Importador: `POST /api/orgs/:organizationId/catalog/imports/preview` y `POST /api/orgs/:organizationId/catalog/imports/apply` (migración 0029).
-- Inventario: lectura y movimientos por sucursal/almacén; conteos y recepciones.
-- Ventas: `POST /api/orgs/:organizationId/branches/:branchId/checkout`; `GET .../sales/:saleId`. Checkout aplica `quantity_mode` y snapshots.
-- Turnos/cierres: `GET /api/orgs/:organizationId/register-shifts`, vistas current y registers, creación y cierre de turno, además de `GET /api/orgs/:organizationId/branches/:branchId/register-shifts/:shiftId/closure-summary`.
-- Reportes: `GET /api/orgs/:organizationId/reports/sales`, `sales.csv`, `inventory` e `inventory.csv`.
-- FX/BCV: sync-state, historial/latest de exchange rates, delegaciones y endpoints de contingencia.
+## Contratos y rutas relevantes
 
-Main versiona migraciones `0001–0030`. `quantity_mode`, importación CSV y la paginación alfabética están integrados en el código de main; la contingencia manual continúa implementada pero deshabilitada por `FX_CONTINGENCY_ENABLED=false`. Las rutas y sus permisos se mantienen sujetas a autorización server-side.
+- **Sesión:** `GET /auth/me` devuelve la identidad, organizaciones y `is_platform_admin`. Una cuenta de administrador de plataforma activa puede iniciar sesión aunque no tenga membresía en una organización.
+- **Organización:** `GET /api/orgs/:organizationId/structure`; `PATCH /api/orgs/:organizationId` renombra el negocio; `POST /api/orgs/:organizationId/members/invite` crea invitaciones para roles de negocio; `PATCH /api/orgs/:organizationId/members/:userId` actualiza rol/activación; `POST /api/orgs/:organizationId/invitations/:invitationId/revoke` revoca invitaciones pendientes.
+- **Estructura por sucursal:** creación de sucursales, almacenes y cajas; asignaciones de miembros a sucursales mediante rutas branch-scoped. La administración de estructura y miembros está restringida al Owner según los contratos de autorización.
+- **Turnos:** apertura/cierre normal del turno propio y resumen de cierre. `GET /api/orgs/:organizationId/branches/:branchId/register-shifts/open` permite a Owner/Admin consultar turnos abiertos de su ámbito. `POST /api/orgs/:organizationId/branches/:branchId/register-shifts/:shiftId/force-close` permite cierre forzado Owner/Admin con motivo auditado; no sustituye el cierre normal del cajero.
+- **Administración de plataforma:** `GET /api/platform/overview` devuelve organizaciones, administradores y hasta 50 eventos recientes de auditoría; `POST /api/platform/organizations` crea una organización y tramita el Owner inicial; `PATCH /api/platform/organizations/:organizationId` activa/suspende una organización; `POST /api/platform/admins` concede o revoca acceso de administrador de plataforma mediante el estado solicitado.
+- **BCV:** la migración 0031 preserva evidencia append-only de éxito diario; los endpoints de selección/latest continúan fail-closed sin evidencia válida. La contingencia manual sigue deshabilitada por `FX_CONTINGENCY_ENABLED=false`.
 
-El estado de PRs, gates y próximo paso se mantiene exclusivamente en [CURRENT_STATE.md](CURRENT_STATE.md). No inferir que Neon main está migrada a 0030 ni que producción está lista: `PRODUCTION: NOT READY`.
+## Migraciones y límites de evidencia
+
+Main versiona migraciones 0001–0033. La 0031 corresponde a evidencia durable de éxito BCV; 0032 a invitaciones/administración del negocio/cierre forzado/retención de sesiones; 0033 a administración de plataforma y aprovisionamiento de tenants.
+
+La administración de plataforma es global y separada de los cuatro roles de negocio (`owner`, `admin`, `cashier`, `inventory`). Su panel no expone datos operativos de ventas.
+
+El estado de PRs, gates y siguiente paso se mantiene en [CURRENT_STATE.md](CURRENT_STATE.md). No inferir que Neon `main` está migrada a 0033 ni que producción está lista: **`PRODUCTION: NOT READY`**. Esta reconciliación no consulta ni modifica Neon.
 
 Los addenda y snapshots inferiores se conservan como historia y no prevalecen sobre este corte.
 
----
-> **Archivo histórico — no usar como estado operativo.** Las entradas siguientes se conservan por trazabilidad y describen estados de su fecha. GitHub en vivo y el checkpoint superior prevalecen.
+> **Archivo histórico — no usar como estado operativo.** Las entradas siguientes se conservan por trazabilidad y describen estados de su fecha. GitHub en vivo y el checkpoint superior prevalecen. Las entradas siguientes se conservan por trazabilidad y describen estados de su fecha. GitHub en vivo y el checkpoint superior prevalecen.
 
 
 > **Archivo histórico — no usar como estado operativo.** Las notas siguientes se preservan para trazabilidad y pueden contener SHA o límites correspondientes a sesiones anteriores. Usar el checkpoint superior y verificar GitHub en vivo.

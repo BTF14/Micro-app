@@ -1,3 +1,8 @@
+> **Reconciliación arquitectónica — 2026-11-30:** base GitHub `6d74fa7930429564619fab0a6d48a756d018bd75`, post-PR #425. El producto mantiene frontend React/Vite, Pages/Pages Functions, API Hono en Workers, Neon PostgreSQL, driver `@neondatabase/serverless`, SQL versionado 0001–0033 y `@micro-app/money`. Se integraron administración de organización/equipo y administración global de plataforma. No iniciar reescritura, microservicios ni migración de ORM por esta actualización documental. La presencia de 0033 en Git no demuestra su aplicación remota; Issue #53 OPEN/P0 y PRODUCTION NOT READY.
+>
+
+---
+
 # Plan de evolución de arquitectura — Micro app
 
 **Estado:** propuesta de trabajo; no es una auditoría técnica completada ni autoriza una migración.  
@@ -5,7 +10,7 @@
 
 ## Decisión de criterio sénior
 
-No iniciar una reescritura ni introducir microservicios por anticipado. Mantener la arquitectura actual mientras siga siendo suficiente y mejorarla de forma incremental, guiados por el código existente, pruebas y mediciones. La arquitectura descrita en la documentación del proyecto es React/Vite/TypeScript, API con Cloudflare Workers y Hono, PostgreSQL en Neon y Drizzle; cada componente, versión y configuración deberá confirmarse contra el HEAD actual antes de decidir cambios.
+No iniciar una reescritura ni introducir microservicios por anticipado. Mantener la arquitectura actual mientras siga siendo suficiente y mejorarla de forma incremental, guiados por el código existente, pruebas y mediciones. La arquitectura verificada en main `6d74fa7930429564619fab0a6d48a756d018bd75` es React/Vite/TypeScript, API con Cloudflare Workers + Hono, PostgreSQL en Neon mediante `@neondatabase/serverless` y migraciones SQL versionadas; la capa monetaria compartida está en `@micro-app/money`. No se identifica Drizzle como ORM activo en la ruta de datos vigente.
 
 ## Secuencia de trabajo
 
@@ -21,7 +26,7 @@ No iniciar una reescritura ni introducir microservicios por anticipado. Mantener
 **Puerta de salida:** la restauración técnica de la copia remota exacta está verificada. El gate de recuperación operativa completa sigue abierto hasta demostrar integridad de datos, RPO/RTO, alertas y coste.
 
 ### Fase 1 — Auditoría de arquitectura existente (en curso; lectura y diagnóstico)
-- [ ] Confirmar el HEAD, estructura real, límites entre frontend/API/DB, rutas, servicios, esquema Drizzle, migraciones y flujos de autenticación/autorización.
+- [ ] Confirmar el HEAD, estructura real, límites entre frontend/API/DB, rutas, servicios, esquema PostgreSQL, migraciones SQL y flujos de autenticación/autorización.
 - [ ] Trazar un flujo representativo completo: sesión → resolución de organización/sucursal → endpoint → consulta/escritura de DB → auditoría.
 - [ ] Inventariar entidades y relaciones que deben pertenecer a una organización, cómo se determina el tenant en cada petición y si algún identificador enviado por el cliente se confía indebidamente.
 - [ ] Revisar constraints, índices, transacciones, idempotencia, concurrencia y riesgos de consultas N+1.

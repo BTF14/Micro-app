@@ -1,4 +1,22 @@
-# Estado vigente — corte post-PR #417 — 2026-11-25
+# Estado vigente — reconciliación post-PR #425 — 2026-11-30
+
+- **Repositorio:** `BTF14/Micro-app`; rama base `main`; HEAD verificado: `6d74fa7930429564619fab0a6d48a756d018bd75` (merge de PR #425, 2026-11-28).
+- **Integración:** PR #418–#425 están MERGED. La búsqueda de PRs abiertas no devolvió resultados en el momento de esta revisión. `main` aparece protegida y con seis contextos de checks requeridos; esto no sustituye la revisión de los checks de cada SHA.
+- **Cambios posteriores al corte anterior:** #419 actualizó dependencias; #420 integró la preservación de evidencia BCV diaria y migración 0031; #421 reforzó idempotencia/lecturas de inventario y límites de espera de locks; #422 integró renombrado del negocio, invitaciones, gestión de miembros, cierre forzado auditado y limpieza acotada de sesiones (0032); #423 integró administración de plataforma y aprovisionamiento de organizaciones (0033); #424–#425 integraron pulido responsive, auditoría y UI.
+- **Estado del código versionado:** `apps/api/migrations/` contiene migraciones 0001–0033. Las migraciones 0031, 0032 y 0033 añaden respectivamente evidencia durable de éxito BCV, administración de organización/invitaciones/cierre forzado y administración de plataforma. Esto describe GitHub `main`; **no demuestra que Neon `main` tenga aplicadas las migraciones 0031–0033**. Esta revisión no consultó ni modificó Neon.
+- **Vistas:** diez vistas en el workspace: nueve de negocio (Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas, Reportes, Estructura organizacional y Gestión cambiaria) y Plataforma, exclusiva de administradores de plataforma.
+- **Roles:** se mantienen los cuatro roles de negocio `owner`, `admin`, `cashier` e `inventory`. El administrador de plataforma es un permiso global separado; no es un quinto rol de miembro del negocio.
+- **Administración de negocio:** Owner puede renombrar el negocio, invitar miembros, gestionar roles/activación, revocar invitaciones pendientes y administrar estructura. Owner/Admin pueden ejecutar cierre forzado de turnos con motivo auditado; no sustituye el cierre habitual del cajero.
+- **Administración de plataforma:** usuarios con acceso global pueden crear/suspender organizaciones, conceder/revocar administradores de plataforma y consultar auditoría global. La vista no expone datos operativos de ventas.
+- **Gates preservados:** AC-6 OPEN; AC-7 CLOSED para el alcance técnico de PR 1; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; freeze comercial v1.1; **`PRODUCTION: NOT READY`**; presupuesto **USD 0**.
+- **Límite de esta reconciliación:** solo documentación. No se modifican aplicación, paquetes, funciones, scripts, workflows, SQL/migraciones, Neon, Cloudflare, secretos, billing, producción ni despliegues.
+- **Siguiente paso:** completar y validar la PR documental de reconciliación; después continuar únicamente con los gates independientes de producción. CI verde no cierra AC-6 ni Issue #53.
+
+Los bloques inferiores son snapshots históricos. Este encabezado y los datos vivos de GitHub prevalecen.
+
+---
+
+# Snapshot histórico — corte post-PR #417 — 2026-11-25
 
 - **Repositorio/base exacta:** `BTF14/Micro-app`; `main` = `e7186ae3d86873c577ce4fc8f922c364e3298919` (merge commit de PR #417, verificado en GitHub).
 - **Integración:** PR #417 MERGED. No hay PRs funcionales abiertas en el repositorio al momento de este corte; el trabajo integrado de producto/UI v1.1 está en `main`.

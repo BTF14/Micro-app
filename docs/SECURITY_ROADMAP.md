@@ -1,3 +1,11 @@
+> **Reconciliación de main — 2026-11-30 — SHA `6d74fa7930429564619fab0a6d48a756d018bd75`.** PR #419–#425 están integradas. El esquema versionado en GitHub llega a 0033: 0031 preserva observaciones de éxito BCV; 0032 añade invitaciones, administración de miembros, renombrado del negocio, cierre forzado auditado y retención de sesiones; 0033 añade administradores/auditoría de plataforma y aprovisionamiento de organizaciones. La validación de código/CI no acredita que Neon `main` tenga 0031–0033 aplicadas ni certifica permisos efectivos remotos.
+>
+> **Gates sin cambios:** AC-6 OPEN; AC-7 CLOSED solo para el alcance técnico PR 1; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; freeze v1.1; **PRODUCTION: NOT READY**; presupuesto USD 0. No se consultó ni modificó Neon, secretos, Cloudflare ni producción en esta reconciliación.
+>
+> **Nota de lectura:** los bloques de estado fechados debajo son snapshots históricos; no reutilizar SHA, perfiles de restore ni resultados de CI como evidencia viva. Consultar `CURRENT_STATE.md` y GitHub para el estado actual.
+
+---
+
 > **Estado reconciliado — Paso 3A, 2026-11-18 — base exacta main 25dbf6e40a99e011c951ab55338de6d4b98332ad (post-merge PR #381).**
 >
 > **Nivel 1: CERRADO / RECONCILIADO para desbloquear Paso 3B (implementación 0027).** Evidencia viva: main protected=true y seis checks obligatorios; backup cifrado diario y restore real cifrado de hoy; smoke PostgreSQL 18 sintético poblado 0001–0026 con recibos 0025 y tablas 0026 round-trip; canary de fallo controlado + correo y ACK explícito confirmado por el propietario; CORS Worker y bundle Pages verificados hoy; propietario confirma GitHub, Cloudflare y Neon en Free ($0), sin tarjeta, R2 ni billing activo.

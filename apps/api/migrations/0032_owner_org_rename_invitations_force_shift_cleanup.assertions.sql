@@ -86,20 +86,28 @@ BEGIN
      ) THEN
     RAISE EXCEPTION '0032_RUNTIME_DIRECT_DML_PRIVILEGE_PRESENT';
   END IF;
-  IF NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','organization_id','INSERT')
-     OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','user_id','INSERT')
-     OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','role','INSERT')
-     OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','is_active','INSERT')
-     OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','updated_at','INSERT')
-     OR EXISTS (
-       SELECT 1 FROM pg_catalog.pg_attribute a
-        WHERE a.attrelid='public.organization_members'::regclass
-          AND a.attnum>0 AND NOT a.attisdropped
-          AND ((a.attname NOT IN ('organization_id','user_id','role')
-                AND pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'INSERT'))
-            OR pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'UPDATE'))
-     ) THEN
-    RAISE EXCEPTION '0032_BOOTSTRAP_ONLY_MEMBER_INSERT_COLUMNS_INVALID';
+  IF pg_catalog.to_regprocedure('public.list_user_pending_invitations(uuid)') IS NOT NULL THEN
+    IF EXISTS (
+      SELECT 1 FROM pg_catalog.pg_attribute a
+       WHERE a.attrelid='public.organization_members'::regclass
+         AND a.attnum>0 AND NOT a.attisdropped
+         AND (pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'INSERT')
+           OR pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'UPDATE'))
+    ) THEN RAISE EXCEPTION '0034_RUNTIME_MEMBER_COLUMN_DML_NOT_REVOKED'; END IF;
+  ELSE
+    IF NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','organization_id','INSERT')
+       OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','user_id','INSERT')
+       OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','role','INSERT')
+       OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','is_active','INSERT')
+       OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','updated_at','INSERT')
+       OR EXISTS (
+         SELECT 1 FROM pg_catalog.pg_attribute a
+          WHERE a.attrelid='public.organization_members'::regclass
+            AND a.attnum>0 AND NOT a.attisdropped
+            AND ((a.attname NOT IN ('organization_id','user_id','role')
+                  AND pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'INSERT'))
+              OR pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'UPDATE'))
+       ) THEN RAISE EXCEPTION '0032_BOOTSTRAP_ONLY_MEMBER_INSERT_COLUMNS_INVALID'; END IF;
   END IF;
   IF NOT pg_catalog.has_table_privilege('microapp_runtime','public.organization_invitations','SELECT')
      OR pg_catalog.has_table_privilege('microapp_runtime','public.organization_invitations','INSERT')
@@ -128,7 +136,7 @@ DECLARE
   cashier1 uuid; cashier2 uuid; cashier3 uuid; unlinked uuid; invited uuid;
   branch1 uuid; reg1 uuid; reg2 uuid; reg3 uuid;
   shift1 uuid; shift2 uuid; shift3 uuid; invitation1 uuid; invitation2 uuid;
-  bootstrap_user uuid; bootstrap_org uuid; result_status text;
+  bootstrap_user uuid; bootstrap_org uuid; result_status text; returned_user uuid;
   failed boolean; deleted_count integer; audit_seq_last bigint; audit_seq_called boolean; token_a text:=repeat('a',64);
   token_b text:=repeat('b',64); token_c text:=repeat('c',64);
 BEGIN
@@ -170,22 +178,24 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '22023' THEN failed:=true; END;
   IF NOT failed THEN RAISE EXCEPTION '0032_NULL_MEMBER_ROLE_WAS_NOT_REJECTED'; END IF;
 
-  -- D7: an existing account without google_sub is never linked or invited.
-  failed:=false;
-  BEGIN PERFORM * FROM public.invite_organization_member(org1,owner1,'legacy-0032@example.test','cashier',NULL);
-  EXCEPTION WHEN SQLSTATE '23514' THEN failed:=true; END;
-  IF NOT failed OR (SELECT google_sub FROM public.app_users WHERE id=unlinked) IS NOT NULL THEN
-    RAISE EXCEPTION '0032_D7_EXISTING_UNLINKED_ACCOUNT_WAS_LINKED';
+  -- 0034 supersedes the former account-existence oracle: return pending with no user id.
+  SELECT invitation_id,user_id,status INTO invitation2,returned_user,result_status
+    FROM public.invite_organization_member(org1,owner1,'legacy-0032@example.test','cashier',NULL);
+  IF invitation2 IS NULL OR returned_user IS NOT NULL OR result_status<>'pending'
+     OR (SELECT google_sub FROM public.app_users WHERE id=unlinked) IS NOT NULL
+     OR EXISTS(SELECT 1 FROM public.organization_members WHERE organization_id=org1 AND user_id=unlinked) THEN
+    RAISE EXCEPTION '0032_D7_GENERIC_PENDING_INVITATION_FAILED';
   END IF;
 
   -- Pending invitation is unique per organization/email and can be consumed
   -- only after a verified Google identity reaches the definer RPC.
   SELECT invitation_id INTO invitation1
     FROM public.invite_organization_member(org1,owner1,'invited-0032@example.test','cashier','first invite');
-  failed:=false;
-  BEGIN PERFORM * FROM public.invite_organization_member(org1,owner1,'INVITED-0032@example.test','admin',NULL);
-  EXCEPTION WHEN SQLSTATE '23505' THEN failed:=true; END;
-  IF NOT failed THEN RAISE EXCEPTION '0032_DUPLICATE_PENDING_INVITATION_WAS_ALLOWED'; END IF;
+  SELECT invitation_id,user_id,status INTO invitation2,returned_user,result_status
+    FROM public.invite_organization_member(org1,owner1,'INVITED-0032@example.test','admin',NULL);
+  IF invitation2 IS DISTINCT FROM invitation1 OR returned_user IS NOT NULL OR result_status<>'pending' THEN
+    RAISE EXCEPTION '0032_PENDING_INVITATION_REFRESH_FAILED';
+  END IF;
   SELECT user_id INTO invited FROM public.consume_google_login_invitation(
     'invited-0032@example.test','google-invited-0032','Invited User');
   IF invited IS NULL OR NOT EXISTS(SELECT 1 FROM public.organization_members

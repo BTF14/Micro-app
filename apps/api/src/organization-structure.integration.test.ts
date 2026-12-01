@@ -61,7 +61,10 @@ describe.skipIf(!adminUrl || !runtimeUrl)("owner-only organization structure API
         await admin.query("ALTER TABLE public.register_shifts ENABLE TRIGGER USER");
       }
       if (allowlistEmails.length) await admin.query("DELETE FROM auth_allowlist WHERE lower(email)=ANY($1::text[])", [allowlistEmails.map((email) => email.toLowerCase())]);
-      if (userIds.length) await admin.query("DELETE FROM app_users WHERE id = ANY($1::uuid[])", [userIds]);
+      if (userIds.length) {
+        await admin.query("DELETE FROM auth_sessions WHERE user_id = ANY($1::uuid[])", [userIds]);
+        await admin.query("DELETE FROM app_users WHERE id = ANY($1::uuid[])", [userIds]);
+      }
       await admin.end();
     }
   });
@@ -96,11 +99,12 @@ describe.skipIf(!adminUrl || !runtimeUrl)("owner-only organization structure API
     return { organizationId, users };
   }
 
-  function request(f: Fixture, role: Role, method: string, path: string, body?: unknown, origin = frontendOrigin) {
+  function request(f: Fixture, role: Role | UserFixture, method: string, path: string, body?: unknown, origin = frontendOrigin) {
+    const user = typeof role === "string" ? f.users[role] : role;
     return app.fetch(new Request("https://api.example" + path, {
       method,
       headers: {
-        Cookie: "microapp_session=" + f.users[role].token,
+        Cookie: "microapp_session=" + user.token,
         "CF-Connecting-IP": `198.51.100.${syntheticIpCounter++}`,
         ...(method === "GET" ? {} : { Origin: origin, "Content-Type": "application/json" }),
       },
@@ -271,9 +275,13 @@ describe.skipIf(!adminUrl || !runtimeUrl)("owner-only organization structure API
     expect(await structure.json()).toMatchObject({
       invitations: expect.arrayContaining([expect.objectContaining({ id: invitation.invitation_id, email: pendingEmail, role: "cashier" })]),
     });
-    expect((await request(f, "owner", "POST", root + "/members/invite", {
+    const duplicatePending = await request(f, "owner", "POST", root + "/members/invite", {
       email: pendingEmail, role: "cashier",
-    })).status).toBe(409);
+    });
+    expect(duplicatePending.status).toBe(201);
+    expect(await duplicatePending.json()).toMatchObject({
+      invitation_id: invitation.invitation_id, user_id: null, status: "pending",
+    });
     expect((await request(f, "admin", "POST", root + "/members/invite", {
       email: "denied-" + suffix + "@example.test", role: "cashier",
     })).status).toBe(403);
@@ -291,10 +299,31 @@ describe.skipIf(!adminUrl || !runtimeUrl)("owner-only organization structure API
       [linkedEmail, "Linked User", "google-sub-" + suffix],
     );
     userIds.push(linked.rows[0]!.id);
+    const linkedToken = "structure-linked-session-" + crypto.randomUUID();
+    await admin.query(
+      "INSERT INTO auth_sessions (user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '1 day')",
+      [linked.rows[0]!.id,await sha256Hex(linkedToken)],
+    );
+    const linkedSession: UserFixture = { id: linked.rows[0]!.id, token: linkedToken };
     const added = await request(f, "owner", "POST", root + "/members/invite", {
       email: linkedEmail, role: "inventory",
     });
     expect(added.status).toBe(201);
+    const linkedInvitation = await added.json() as { invitation_id: string; user_id: string | null; status: string };
+    expect(linkedInvitation).toMatchObject({ user_id: null, status: "pending" });
+    const linkedMembershipBeforeAccept = await admin.query(
+      "SELECT 1 FROM organization_members WHERE organization_id=$1 AND user_id=$2",
+      [f.organizationId, linked.rows[0]!.id],
+    );
+    expect(linkedMembershipBeforeAccept.rows).toEqual([]);
+    const linkedPending = await request(f, linkedSession, "GET", "/api/auth/invitations");
+    expect(linkedPending.status).toBe(200);
+    expect(await linkedPending.json()).toMatchObject({
+      invitations: expect.arrayContaining([expect.objectContaining({ id: linkedInvitation.invitation_id, role: "inventory" })]),
+    });
+    const accepted = await request(f, linkedSession, "POST", "/api/auth/invitations/" + linkedInvitation.invitation_id + "/respond", { accept: true });
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toMatchObject({ responded: true, accepted: true });
     const addedMember = await admin.query<{ role: string; is_active: boolean }>(
       "SELECT role,is_active FROM organization_members WHERE organization_id=$1 AND user_id=$2",
       [f.organizationId, linked.rows[0]!.id],
@@ -314,6 +343,35 @@ describe.skipIf(!adminUrl || !runtimeUrl)("owner-only organization structure API
     );
     expect(disabledAllowlist.rows).toEqual([{ is_active: false }]);
 
+    const declineEmail = "decline-" + suffix + "@example.test";
+    allowlistEmails.push(declineEmail);
+    const declineUser = await admin.query<{ id: string }>(
+      "INSERT INTO app_users (email,display_name,google_sub,email_verified_at) VALUES ($1,$2,$3,now()) RETURNING id",
+      [declineEmail, "Decline User", "google-decline-" + suffix],
+    );
+    userIds.push(declineUser.rows[0]!.id);
+    const declineToken = "structure-decline-session-" + crypto.randomUUID();
+    await admin.query(
+      "INSERT INTO auth_sessions (user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '1 day')",
+      [declineUser.rows[0]!.id,await sha256Hex(declineToken)],
+    );
+    const declineSession: UserFixture = { id: declineUser.rows[0]!.id, token: declineToken };
+    const declineInvite = await request(f, "owner", "POST", root + "/members/invite", { email: declineEmail, role: "cashier" });
+    expect(declineInvite.status).toBe(201);
+    const declineInvitation = await declineInvite.json() as { invitation_id: string };
+    const declined = await request(f, declineSession, "POST", "/api/auth/invitations/" + declineInvitation.invitation_id + "/respond", { accept: false });
+    expect(declined.status).toBe(200);
+    expect(await declined.json()).toMatchObject({ responded: true, accepted: false });
+    const declinedRow = await admin.query<{ status: string }>(
+      "SELECT status FROM organization_invitations WHERE id=$1", [declineInvitation.invitation_id],
+    );
+    expect(declinedRow.rows).toEqual([{ status: "declined" }]);
+    const declineMembership = await admin.query(
+      "SELECT 1 FROM organization_members WHERE organization_id=$1 AND user_id=$2",
+      [f.organizationId, declineUser.rows[0]!.id],
+    );
+    expect(declineMembership.rows).toEqual([]);
+
     const unlinkedEmail = "unlinked-" + suffix + "@example.test";
     allowlistEmails.push(unlinkedEmail);
     const unlinked = await admin.query<{ id: string }>(
@@ -324,8 +382,13 @@ describe.skipIf(!adminUrl || !runtimeUrl)("owner-only organization structure API
     const d7 = await request(f, "owner", "POST", root + "/members/invite", {
       email: unlinkedEmail, role: "cashier",
     });
-    expect(d7.status).toBe(409);
-    expect(await d7.json()).toMatchObject({ error: "STRUCTURE_CONFLICT" });
+    expect(d7.status).toBe(201);
+    expect(await d7.json()).toMatchObject({ invitation_id: expect.any(String), user_id: null, status: "pending" });
+    const unlinkedMembership = await admin.query(
+      "SELECT 1 FROM organization_members WHERE organization_id=$1 AND user_id=$2",
+      [f.organizationId, unlinked.rows[0]!.id],
+    );
+    expect(unlinkedMembership.rows).toEqual([]);
   });
 
   it("blocks organization-member deactivation while a cashier shift is open, then revokes access", async () => {

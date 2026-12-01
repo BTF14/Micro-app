@@ -48,6 +48,7 @@ function token(c: Context<{ Bindings: Bindings }>): string | null {
 
 export function organizationStructureConstraintMessage(code:string,message:string):string|null {
   if(code!=="23514")return null;
+  if(message.includes("REGISTER_SHIFT_OPEN_OWNER_ROLE_CANNOT_BE_DOWNGRADED"))return "No se puede cambiar el rol a Inventario mientras exista un turno de caja abierto. Cierra el turno o conserva un rol operativo.";
   if(message.includes("ORGANIZATION_MEMBER_HAS_OPEN_REGISTER_SHIFT"))return "No se puede desactivar o cambiar el rol porque este cajero tiene un turno de caja abierto.";
   if(message.includes("INVITED_USER_REQUIRES_GOOGLE_LINK"))return "Esta cuenta ya existe sin vinculación con Google y requiere recuperación segura.";
   return "No se puede completar el cambio por una regla de seguridad.";
@@ -257,6 +258,51 @@ export function registerOrganizationStructureRoutes(app: Hono<{ Bindings: Bindin
       const a=await authorizeTenantOperation(tx,session,organizationId,"members.manage",false);if(!a.allowed)return {kind:a.reason==="operation_denied"?"forbidden" as const:"unauthenticated" as const};
       await tx.query("SELECT public.revoke_organization_invitation($1::uuid,$2::uuid,$3::uuid)",[a.context.organizationId,a.context.userId,invitationId]);return {kind:"ok" as const};
     }));if(r.kind==="unauthenticated")return c.json({error:"UNAUTHENTICATED"},401);if(r.kind==="forbidden")return c.json({error:"FORBIDDEN"},403);return c.json({revoked:true});}catch(e){return dbFailure(c,e);}
+  });
+
+
+  const invitationSessionUser = async (session: string) => {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(session));
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    return hash;
+  };
+  app.get("/api/auth/invitations",async c=>{
+    c.header("Cache-Control","private, no-store");
+    const session=token(c);if(!session){clearSessionCookie(c);return c.json({error:"UNAUTHENTICATED"},401);}
+    try{
+      const hash=await invitationSessionUser(session);
+      const result=await withDatabaseClient(c.env.DATABASE_URL,async client=>{
+        const user=await client.query<{user_id:string}>(`SELECT s.user_id FROM public.auth_sessions s JOIN public.app_users u ON u.id=s.user_id
+          WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>pg_catalog.clock_timestamp() AND u.is_active LIMIT 1`,[hash]);
+        if(!user.rows[0])return null;
+        const rows=await client.query("SELECT * FROM public.list_user_pending_invitations($1::uuid)",[user.rows[0].user_id]);
+        return rows.rows;
+      });
+      if(result===null){clearSessionCookie(c);return c.json({error:"UNAUTHENTICATED"},401);}
+      return c.json({invitations:result});
+    }catch(error){return dbFailure(c,error);}
+  });
+  app.post("/api/auth/invitations/:invitationId/respond",async c=>{
+    c.header("Cache-Control","private, no-store");
+    const invitationId=c.req.param("invitationId");
+    if(!UUID.test(invitationId))return c.json({error:"INVALID_INVITATION_ID"},400);
+    const guard=mutationGuard(c);if(guard)return guard;
+    const session=token(c);if(!session){clearSessionCookie(c);return c.json({error:"UNAUTHENTICATED"},401);}
+    const limited=await enforceRuntimeWriteRateLimit(c,"auth:invitation:respond",10);if(limited)return limited;
+    const parsed=await readJson(c.req.raw);if(parsed.kind!=="ok")return c.json({error:parsed.kind==="large"?"PAYLOAD_TOO_LARGE":"INVALID_JSON"},parsed.kind==="large"?413:400);
+    const body=parseObject(parsed.value,["accept"]);if(!body||typeof body.accept!=="boolean")return c.json({error:"INVALID_INVITATION_RESPONSE"},400);
+    try{
+      const hash=await invitationSessionUser(session);
+      const result=await withDatabaseClient(c.env.DATABASE_URL,client=>withDatabaseTransaction(client,async tx=>{
+        const user=await tx.query<{user_id:string}>(`SELECT s.user_id FROM public.auth_sessions s JOIN public.app_users u ON u.id=s.user_id
+          WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>pg_catalog.clock_timestamp() AND u.is_active LIMIT 1`,[hash]);
+        if(!user.rows[0])return false;
+        await tx.query("SELECT public.respond_organization_invitation($1::uuid,$2::uuid,$3::boolean)",[user.rows[0].user_id,invitationId,body.accept]);
+        return true;
+      }));
+      if(!result){clearSessionCookie(c);return c.json({error:"UNAUTHENTICATED"},401);}
+      return c.json({responded:true,accepted:body.accept});
+    }catch(error){return dbFailure(c,error);}
   });
 
 }

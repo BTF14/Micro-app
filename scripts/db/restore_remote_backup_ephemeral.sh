@@ -123,6 +123,8 @@ SELECT CASE
        AND count(DISTINCT version) = 31 AND bool_and(state = 'applied') THEN 'bcv-0031'
   WHEN count(*) = 33 AND min(version) = '0001' AND max(version) = '0033'
        AND count(DISTINCT version) = 33 AND bool_and(state = 'applied') THEN 'bcv-0033'
+  WHEN count(*) = 34 AND min(version) = '0001' AND max(version) = '0034'
+       AND count(DISTINCT version) = 34 AND bool_and(state = 'applied') THEN 'bcv-0034'
   WHEN count(*) = 32 AND min(version) = '0001' AND max(version) = '0032'
        AND count(DISTINCT version) = 32 AND bool_and(state = 'applied') THEN 'bcv-0032'
   ELSE 'unsupported'
@@ -141,7 +143,8 @@ case "$ledger_profile" in
   bcv-0031) expected=31 ;;
   bcv-0032) expected=32 ;;
   bcv-0033) expected=33 ;;
-  *) echo "Backup migration ledger is not a complete supported 16-, 23-, 24-, 25-, 26-, 27- or 28-, 29- or 30-, 31-, 32- or 33-migration profile; refusing ACL reconstruction." >&2; exit 1 ;;
+  bcv-0034) expected=34 ;;
+  *) echo "Backup migration ledger is not a complete supported 16-, 23-, 24-, 25-, 26-, 27- or 28-, 29- or 30-, 31-, 32- or 33- or 34-migration profile; refusing ACL reconstruction." >&2; exit 1 ;;
 esac
 
 tmpdir="$(mktemp -d)"
@@ -193,35 +196,38 @@ if [[ "$ledger_profile" == "main" ]]; then
 else
   psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0022_bcv_dedicated_producer_role.assertions.sql"
   psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0023_register_shift_runtime_operations.assertions.sql"
-  if [[ "$ledger_profile" == "bcv-0024" || "$ledger_profile" == "bcv-0025" || "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0024" || "$ledger_profile" == "bcv-0025" || "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0024_organization_structure_admin_operations.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0025" || "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0025" || "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0025_inventory_receipts.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0026_fx_contingency_management.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0027_bcv_nonbusiness_day_effective_date.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0028_carril_b1_quantity_mode_and_sale_snapshots.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0029_catalog_import_batches.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0030_fx_expiration_transition_fix.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0031_bcv_preserve_confirmed_daily_rate.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0032_owner_org_rename_invitations_force_shift_cleanup.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0033" ]]; then
+  if [[ "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0033_platform_admins_and_tenant_provisioning.assertions.sql"
+  fi
+  if [[ "$ledger_profile" == "bcv-0034" ]]; then
+    psql "$RESTORE_ADMIN_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0034_security_hardening_tenant_bcv_shifts.assertions.sql"
   fi
 fi
 
@@ -280,9 +286,9 @@ producer_identity="$(psql "$RESTORE_PRODUCER_URL" -X -v ON_ERROR_STOP=1 -Atqc "S
 [[ "$producer_identity" == "microapp_bcv_sync:microapp_bcv_sync" ]] || { echo "BCV producer LOGIN verification failed." >&2; exit 1; }
 
 if [[ "$ledger_profile" != "main" ]]; then
-  # Exercise the dedicated producer's real column-level write contract only
-  # inside a transaction that is always rolled back. The unique source prevents
-  # collisions with fixture/production-shaped synthetic rows in this disposable DB.
+  # Exercise the dedicated producer's actual BCV-only INSERT and valid->stale
+  # UPDATE contract inside a transaction that is always rolled back. Select an
+  # unused effective date and a rate matching the latest valid baseline.
   sync_state_rows="$(psql "$RESTORE_PRODUCER_URL" -X -v ON_ERROR_STOP=1 -Atqc "SELECT count(*) FROM public.bcv_sync_state WHERE singleton=true")"
   [[ "$sync_state_rows" == "1" ]] || { echo "BCV producer cannot read the expected singleton sync-state row." >&2; exit 1; }
   psql "$RESTORE_PRODUCER_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
@@ -291,11 +297,24 @@ UPDATE public.bcv_sync_state
    SET attempt_id=gen_random_uuid(), last_attempt_at=clock_timestamp(),
        last_outcome='running', updated_at=clock_timestamp()
  WHERE singleton=true;
+WITH caracas_today AS (
+  SELECT (clock_timestamp() AT TIME ZONE 'America/Caracas')::date AS day
+), candidate AS (
+  SELECT days.day::date AS effective_date
+    FROM caracas_today
+    CROSS JOIN LATERAL generate_series(caracas_today.day - 7, caracas_today.day + 5, interval '1 day') AS days(day)
+   WHERE NOT EXISTS (
+     SELECT 1 FROM public.exchange_rates r
+      WHERE r.source='BCV_OFFICIAL_HTML_V1' AND r.effective_date=days.day::date
+   )
+   ORDER BY days.day DESC
+   LIMIT 1
+)
 INSERT INTO public.exchange_rates
   (base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
-VALUES
-  ('USD','VES',1,'RESTORE_ROLE_SMOKE_' || gen_random_uuid()::text,
-   CURRENT_DATE,clock_timestamp(),'valid')
+SELECT 'USD','VES',COALESCE(public.get_recent_bcv_rate_baseline(candidate.effective_date),1),
+       'BCV_OFFICIAL_HTML_V1',candidate.effective_date,clock_timestamp(),'valid'
+  FROM candidate
 RETURNING id AS restore_smoke_rate_id \gset
 UPDATE public.exchange_rates
    SET validation_status='stale'

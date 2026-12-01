@@ -49,10 +49,20 @@ normalized_codes="$(psql "$RUNTIME_DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atqc "SE
 [[ "$normalized_codes" == "main-warehouse:main-register" ]] || { echo "Warehouse/register code normalization failed." >&2; exit 1; }
 
 psql "$RUNTIME_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT * FROM public.set_branch_membership_active('$org_a','$branch_id','$cashier','$owner',true)" >/dev/null
-# Preserve only the legacy OAuth bootstrap's column-scoped initial membership INSERT.
-psql "$RUNTIME_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "INSERT INTO public.organization_members (organization_id,user_id,role) VALUES ('$org_a','$bootstrap_user','owner')" >/dev/null
+# 0034 removes all direct runtime member INSERT grants. Prove the LOGIN is
+# denied, then seed the fixture through the separate admin connection.
+if runtime_insert_output="$(psql "$RUNTIME_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "INSERT INTO public.organization_members (organization_id,user_id,role) VALUES ('$org_a','$bootstrap_user','owner')" 2>&1)"; then
+  echo "Runtime LOGIN unexpectedly inserted an organization member after 0034." >&2
+  exit 1
+fi
+printf '%s\n' "$runtime_insert_output" | grep -F "permission denied for table organization_members" >/dev/null || {
+  printf '%s\n' "$runtime_insert_output" >&2
+  echo "Runtime member INSERT failed for an unexpected reason." >&2
+  exit 1
+}
+psql "$ADMIN_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "INSERT INTO public.organization_members (organization_id,user_id,role) VALUES ('$org_a','$bootstrap_user','owner')" >/dev/null
 bootstrap_probe="$(psql "$RUNTIME_DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atqc "SELECT count(*)=1 FROM public.organization_members WHERE organization_id='$org_a' AND user_id='$bootstrap_user' AND role='owner'")"
-[[ "$bootstrap_probe" == "t" ]] || { echo "Column-scoped OAuth bootstrap membership INSERT failed." >&2; exit 1; }
+[[ "$bootstrap_probe" == "t" ]] || { echo "Admin-seeded membership read probe failed." >&2; exit 1; }
 read_probe="$(psql "$RUNTIME_DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atqc "SELECT (SELECT count(*)=1 FROM public.branches WHERE organization_id='$org_a' AND id='$branch_id') AND (SELECT count(*)=1 FROM public.warehouses WHERE organization_id='$org_a' AND id='$warehouse_id') AND (SELECT count(*)=1 FROM public.registers WHERE organization_id='$org_a' AND branch_id='$branch_id' AND id='$register_id') AND EXISTS (SELECT 1 FROM public.branch_memberships WHERE organization_id='$org_a' AND branch_id='$branch_id' AND user_id='$owner' AND is_active)")"
 [[ "$read_probe" == "t" ]] || { echo "Runtime read probe failed." >&2; exit 1; }
 

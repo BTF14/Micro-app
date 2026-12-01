@@ -625,8 +625,6 @@ export default function App() {
   return (
     <>
     <main className="app-shell">
-      {!isOnline && <div className="connection-status" role="status">Sin conexión a internet: no se pueden consultar tasas ni registrar ventas hasta recuperar la conexión.</div>}
-      {installPrompt && <div className="install-app-row"><button type="button" className="install-app-button" onClick={() => { void promptInstall(); }}>Instalar app</button></div>}
       <aside className="sidebar" aria-label="Navegación principal">
         <a className="brand" href="#resumen" aria-label="Micro app, inicio">
           <span className="brand-mark" aria-hidden="true">m</span>
@@ -675,6 +673,8 @@ export default function App() {
         </div>
       </aside>
       <section className="main-panel" id="inicio">
+        {!isOnline && <div className="connection-status" role="status">Sin conexión a internet: no se pueden consultar tasas ni registrar ventas hasta recuperar la conexión.</div>}
+        {installPrompt && <div className="install-app-row"><button type="button" className="install-app-button" onClick={() => { void promptInstall(); }}>Instalar app</button></div>}
         <header className="topbar">
           <div className="breadcrumb">{organization?.name ?? (session.is_platform_admin ? "Administración de plataforma" : "Mi negocio")} <span>/</span> {renderedView === "platform-admin" ? "Plataforma" : renderedView === "catalog" ? "Productos" : renderedView === "inventory" ? "Inventario" : renderedView === "quick-lookup" ? "Consultar precio" : renderedView === "register-shifts" ? "Caja y turnos" : renderedView === "sales" ? "Ventas" : renderedView === "organization-structure" ? "Estructura organizacional" : renderedView === "fx-contingency" ? "Gestión cambiaria" : renderedView === "reports" ? "Reportes" : "Resumen"}</div>
           <div className="topbar-end">

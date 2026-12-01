@@ -66,6 +66,7 @@ describe("organization structure route guards", () => {
     expect(write.status).toBe(401);
   });
   it("maps distinct 23514 organization constraints to actionable Spanish messages",()=>{
+    expect(organizationStructureConstraintMessage("23514","REGISTER_SHIFT_OPEN_OWNER_ROLE_CANNOT_BE_DOWNGRADED")).toContain("turno de caja abierto");
     expect(organizationStructureConstraintMessage("23514","ORGANIZATION_MEMBER_HAS_OPEN_REGISTER_SHIFT")).toBe("No se puede desactivar o cambiar el rol porque este cajero tiene un turno de caja abierto.");
     expect(organizationStructureConstraintMessage("23514","INVITED_USER_REQUIRES_GOOGLE_LINK")).toBe("Esta cuenta ya existe sin vinculación con Google y requiere recuperación segura.");
     expect(organizationStructureConstraintMessage("23514","OTHER_CONSTRAINT")).toBe("No se puede completar el cambio por una regla de seguridad.");

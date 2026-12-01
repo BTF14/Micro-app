@@ -136,9 +136,13 @@ BEGIN
 
   INSERT INTO public.organization_invitations(organization_id,email,role,note,invited_by_user_id)
   VALUES(p_organization_id,v_email,p_role,p_note,p_actor_user_id)
-  ON CONFLICT (organization_id,lower(email)) WHERE status='pending'
-  DO UPDATE SET updated_at=pg_catalog.clock_timestamp()
+  ON CONFLICT DO NOTHING
   RETURNING id INTO v_inv;
+  IF v_inv IS NULL THEN
+    SELECT i.id INTO v_inv FROM public.organization_invitations i
+     WHERE i.organization_id=p_organization_id AND lower(i.email)=v_email AND i.status='pending'
+     FOR UPDATE;
+  END IF;
 
   INSERT INTO public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
   VALUES(p_organization_id,p_actor_user_id,'organization_invitation.created_or_refreshed',

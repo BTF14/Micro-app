@@ -74,4 +74,89 @@ BEGIN
  THEN RAISE EXCEPTION '0034_INVITATION_DECLINE_FAILED'; END IF;
 END;
 $invitation_flow$;
+
+-- Producer-role integration: SECURITY INVOKER observes current_user after SET ROLE.
+DO $bcv_producer_integration$
+DECLARE
+  v_today date := (pg_catalog.clock_timestamp() AT TIME ZONE 'America/Caracas')::date;
+  v_stale uuid;
+  v_failed boolean;
+BEGIN
+  INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+  VALUES('USD','VES',100,'BCV_OFFICIAL_HTML_V1',v_today-1,pg_catalog.clock_timestamp(),'valid');
+  INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+  VALUES('USD','VES',100,'BCV_OFFICIAL_HTML_V1',v_today-2,pg_catalog.clock_timestamp(),'stale')
+  RETURNING id INTO v_stale;
+  SET LOCAL ROLE microapp_bcv_sync;
+  v_failed:=false;
+  BEGIN
+    INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+    VALUES('USD','VES',136,'BCV_OFFICIAL_HTML_V1',v_today,pg_catalog.clock_timestamp(),'valid');
+  EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_RATE_OUTSIDE_35_PERCENT_ACCEPTED'; END IF;
+  v_failed:=false;
+  BEGIN
+    INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+    VALUES('USD','VES',101,'UNTRUSTED_SOURCE',v_today,pg_catalog.clock_timestamp(),'valid');
+  EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_INVALID_SOURCE_ACCEPTED'; END IF;
+  v_failed:=false;
+  BEGIN
+    INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+    VALUES('USD','VES',101,'BCV_OFFICIAL_HTML_V1',v_today-8,pg_catalog.clock_timestamp(),'valid');
+  EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_INVALID_EFFECTIVE_DATE_ACCEPTED'; END IF;
+  v_failed:=false;
+  BEGIN
+    UPDATE public.exchange_rates SET validation_status='valid' WHERE id=v_stale;
+  EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_STALE_TO_VALID_ACCEPTED'; END IF;
+END;
+$bcv_producer_integration$;
+RESET ROLE;
+
+DO $shift_and_suspension_integration$
+DECLARE
+  org_id uuid; other_org uuid; owner_id uuid; cashier_id uuid; shared_id uuid;
+  branch_id uuid; register_id uuid; shift_id uuid; orphan_session uuid;
+  shared_session uuid; platform_session uuid; failed boolean;
+BEGIN
+  INSERT INTO public.organizations(name,slug) VALUES('0034 Shift Guard','test-0034-shift-guard') RETURNING id INTO org_id;
+  INSERT INTO public.organizations(name,slug) VALUES('0034 Shared Tenant','test-0034-shared-tenant') RETURNING id INTO other_org;
+  INSERT INTO public.app_users(email,display_name,google_sub) VALUES('platform-0034@test.invalid','Platform Admin','g-platform-0034') RETURNING id INTO owner_id;
+  INSERT INTO public.app_users(email,display_name,google_sub) VALUES('cashier-0034@test.invalid','Cashier','g-cashier-0034') RETURNING id INTO cashier_id;
+  INSERT INTO public.app_users(email,display_name,google_sub) VALUES('shared-0034@test.invalid','Shared Member','g-shared-0034') RETURNING id INTO shared_id;
+  INSERT INTO public.organization_members(organization_id,user_id,role) VALUES
+    (org_id,owner_id,'owner'),(org_id,cashier_id,'cashier'),(org_id,shared_id,'inventory'),(other_org,shared_id,'inventory');
+  INSERT INTO public.platform_admins(user_id,is_active,note,granted_by_user_id) VALUES(owner_id,true,'0034 test',owner_id);
+  INSERT INTO public.branches(organization_id,name,slug) VALUES(org_id,'0034 Branch','test-0034-branch') RETURNING id INTO branch_id;
+  INSERT INTO public.branch_memberships(organization_id,branch_id,user_id) VALUES(org_id,branch_id,cashier_id);
+  INSERT INTO public.registers(organization_id,branch_id,name,code) VALUES(org_id,branch_id,'0034 Register','test-0034-register') RETURNING id INTO register_id;
+  INSERT INTO public.register_shifts(organization_id,branch_id,register_id,cashier_user_id)
+  VALUES(org_id,branch_id,register_id,cashier_id) RETURNING id INTO shift_id;
+  INSERT INTO public.auth_sessions(user_id,token_hash,expires_at)
+  VALUES(cashier_id,repeat('a',64),pg_catalog.clock_timestamp()+interval '1 day') RETURNING id INTO orphan_session;
+  INSERT INTO public.auth_sessions(user_id,token_hash,expires_at)
+  VALUES(shared_id,repeat('b',64),pg_catalog.clock_timestamp()+interval '1 day') RETURNING id INTO shared_session;
+  INSERT INTO public.auth_sessions(user_id,token_hash,expires_at)
+  VALUES(owner_id,repeat('c',64),pg_catalog.clock_timestamp()+interval '1 day') RETURNING id INTO platform_session;
+
+  PERFORM public.set_organization_member_access(org_id,owner_id,cashier_id,'admin',true);
+  failed:=false;
+  BEGIN
+    PERFORM public.set_organization_member_access(org_id,owner_id,cashier_id,'inventory',true);
+  EXCEPTION WHEN SQLSTATE '23514' THEN failed:=true; END;
+  IF NOT failed THEN RAISE EXCEPTION '0034_ADMIN_TO_INVENTORY_WITH_OPEN_SHIFT_ACCEPTED'; END IF;
+  PERFORM public.set_organization_member_access(org_id,owner_id,cashier_id,'cashier',true);
+
+  PERFORM public.platform_set_organization_active(owner_id,org_id,false,'0034 integration test');
+  IF (SELECT is_active FROM public.organizations WHERE id=org_id)
+     OR NOT EXISTS(SELECT 1 FROM public.register_shifts WHERE id=shift_id AND closed_at IS NULL)
+     OR NOT EXISTS(SELECT 1 FROM public.auth_sessions WHERE id=orphan_session AND revoked_at IS NOT NULL)
+     OR NOT EXISTS(SELECT 1 FROM public.auth_sessions WHERE id=shared_session AND revoked_at IS NULL)
+     OR NOT EXISTS(SELECT 1 FROM public.auth_sessions WHERE id=platform_session AND revoked_at IS NULL)
+  THEN RAISE EXCEPTION '0034_PLATFORM_SUSPENSION_OR_SESSION_REVOCATION_FAILED'; END IF;
+END;
+$shift_and_suspension_integration$;
+
 ROLLBACK;

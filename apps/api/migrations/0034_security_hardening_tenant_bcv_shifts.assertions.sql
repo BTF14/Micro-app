@@ -114,7 +114,7 @@ BEGIN
          LIMIT 2
       ) available_days;
 
-    IF pg_catalog.coalesce(pg_catalog.cardinality(v_free_dates), 0) < 2 THEN
+    IF COALESCE(pg_catalog.cardinality(v_free_dates), 0) < 2 THEN
       RAISE EXCEPTION '0034_BCV_ASSERTION_REQUIRES_TWO_FREE_DATES';
     END IF;
 

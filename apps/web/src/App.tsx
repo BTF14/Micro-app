@@ -665,7 +665,7 @@ export default function App() {
           </div>
         </header>
         <div className="page-content">
-          <PendingInvitations />
+          {session && <PendingInvitations />}
           {error && (
             <div className="form-alert error-alert dashboard-alert" role="alert">
               {error}{" "}

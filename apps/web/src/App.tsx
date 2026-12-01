@@ -385,6 +385,24 @@ export default function App() {
   const [bcvRate, setBcvRate] = useState<BcvRateResponse | null>(null);
   const [bcvLoading, setBcvLoading] = useState(false);
   const [bcvError, setBcvError] = useState("");
+  const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
+  const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }) | null>(null);
+  useEffect(() => {
+    const online = () => setIsOnline(true), offline = () => setIsOnline(false);
+    window.addEventListener("online", online); window.addEventListener("offline", offline);
+    return () => { window.removeEventListener("online", online); window.removeEventListener("offline", offline); };
+  }, []);
+  useEffect(() => {
+    const beforeInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }); };
+    const installed = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", beforeInstall); window.addEventListener("appinstalled", installed);
+    return () => { window.removeEventListener("beforeinstallprompt", beforeInstall); window.removeEventListener("appinstalled", installed); };
+  }, []);
+  async function promptInstall() {
+    if (!installPrompt) return;
+    try { await installPrompt.prompt(); await installPrompt.userChoice; } catch { /* Browser controls installation. */ }
+    setInstallPrompt(null);
+  }
 
   useEffect(() => {
     if (!session) return;
@@ -607,6 +625,8 @@ export default function App() {
   return (
     <>
     <main className="app-shell">
+      {!isOnline && <div className="connection-status" role="status">Sin conexión a internet: no se pueden consultar tasas ni registrar ventas hasta recuperar la conexión.</div>}
+      {installPrompt && <div className="install-app-row"><button type="button" className="install-app-button" onClick={() => { void promptInstall(); }}>Instalar app</button></div>}
       <aside className="sidebar" aria-label="Navegación principal">
         <a className="brand" href="#resumen" aria-label="Micro app, inicio">
           <span className="brand-mark" aria-hidden="true">m</span>
@@ -699,7 +719,7 @@ export default function App() {
           <footer className="main-footer">
             <div className="main-footer-row">
               <span>Micro app · Punto de venta e inventario</span>
-              <span>Sin servicios de pago obligatorios</span>
+              <span>Control interno comercial</span>
             </div>
             <HelpLinks onOpen={setHelpModal} />
           </footer>

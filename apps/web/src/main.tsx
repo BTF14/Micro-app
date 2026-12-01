@@ -15,3 +15,11 @@ createRoot(root).render(
     <ErrorBoundary><App /></ErrorBoundary>
   </React.StrictMode>,
 );
+
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator && !__MICRO_APP_IS_PREVIEW__) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js").catch(() => {
+      // PWA registration is progressive enhancement; never block application startup.
+    });
+  }, { once: true });
+}

@@ -632,7 +632,7 @@ export default function SalesPanel({
         <div className="sales-receipt-lines">{receipt.lines.map((line, index) => <div key={`${line.sku_snapshot}-${index}`}><div><strong>{line.product_name_snapshot}</strong><small>{line.sku_snapshot} · {line.unit_snapshot} · {formatLocalizedDecimal(line.quantity, 14, 3, 0)} × {usd(line.unit_price_usd)}</small></div><span>{usd(line.line_total_usd)}<small>{ves(line.line_total_ves)}</small></span></div>)}</div>
         <div className="sales-receipt-payments"><h3>Pagos recibidos</h3>{receipt.payments.map((payment, index) => <div key={index}><span>{PAYMENT_METHODS.find((method) => method.value === payment.method)?.label ?? payment.method}{payment.reference ? ` · Ref. ${payment.reference}` : ""}</span><strong>{payment.currency === "USD" ? usd(payment.amount) : ves(payment.amount)}</strong></div>)}</div>
         <div className="sales-receipt-totals"><div><span>Total USD</span><strong>{usd(receipt.total_usd)}</strong></div><div><span>Total VES</span><strong>{ves(receipt.total_ves)}</strong></div></div>
-        <button type="button" className="sales-primary-button" onClick={newSale}>Nueva venta</button>
+        <div className="sales-receipt-actions"><button type="button" className="sales-secondary-button" onClick={() => window.print()}>Imprimir comprobante</button><button type="button" className="sales-primary-button" onClick={newSale}>Nueva venta</button></div>
       </section>}
     </section>
   );

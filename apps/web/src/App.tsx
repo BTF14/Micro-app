@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import PendingInvitations from "./PendingInvitations";
 import { apiRequest, ApiError, googleLoginUrl, type AuthResponse } from "./auth";
 import { formatLocalizedDecimal } from "./decimal";
 import "./auth.css";
@@ -664,6 +665,7 @@ export default function App() {
           </div>
         </header>
         <div className="page-content">
+          <PendingInvitations />
           {error && (
             <div className="form-alert error-alert dashboard-alert" role="alert">
               {error}{" "}

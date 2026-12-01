@@ -23,6 +23,7 @@ concurrency:
 jobs:
   sync:
     if: github.ref == 'refs/heads/main'
+    environment: production-bcv-sync
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -70,3 +71,13 @@ jobs:
             exit 1
           fi
           pnpm --filter @micro-app/api exec vitest run src/bcv-node-runner.manual.test.ts
+      - name: Summarize failed BCV sync without credentials
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## Error: BCV synchronization failed"
+            echo
+            echo "- Review the failing step annotations; credentials and DSN are intentionally omitted."
+            echo "- Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } >> "$GITHUB_STEP_SUMMARY"

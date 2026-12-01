@@ -29,7 +29,7 @@ function readDecimal(value: unknown, allowZero: boolean, maxFractionDigits = 3, 
   return raw.includes(".") ? raw : raw + ".0";
 }
 
-function parseCountBody(value: unknown): { reason: string; lines: CountLineInput[] } | null {
+export function parseCountBody(value: unknown): { reason: string; lines: CountLineInput[] } | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
   if (Object.keys(body).some((key) => !["reason", "lines"].includes(key))) return null;
@@ -43,13 +43,15 @@ function parseCountBody(value: unknown): { reason: string; lines: CountLineInput
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const line = raw as Record<string, unknown>;
     if (Object.keys(line).some((key) => !["product_id", "counted_quantity", "unit_cost_usd"].includes(key))) return null;
-    if (typeof line.product_id !== "string" || !UUID_PATTERN.test(line.product_id) || seen.has(line.product_id)) return null;
+    if (typeof line.product_id !== "string" || !UUID_PATTERN.test(line.product_id)) return null;
+    const productId = line.product_id.toLowerCase();
+    if (seen.has(productId)) return null;
     const quantity = readDecimal(line.counted_quantity, true);
     const unitCost = line.unit_cost_usd === undefined || line.unit_cost_usd === null
       ? null : readDecimal(line.unit_cost_usd, true, 4, 10);
     if (quantity === null || (line.unit_cost_usd !== undefined && line.unit_cost_usd !== null && unitCost === null)) return null;
-    seen.add(line.product_id);
-    lines.push({ productId: line.product_id, quantity, unitCost });
+    seen.add(productId);
+    lines.push({ productId, quantity, unitCost });
   }
   return { reason: body.reason.trim(), lines };
 }

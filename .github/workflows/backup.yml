@@ -41,6 +41,8 @@ concurrency:
 
 jobs:
   backup:
+    if: github.ref == 'refs/heads/main'
+    environment: production-backup
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -80,7 +82,6 @@ jobs:
           DATABASE_URL_BACKUP_RO: ${{ secrets.DATABASE_URL_BACKUP_RO }}
 
       - name: Diagnóstico no sensible de identidad y privilegios efectivos del backup
-        continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL_BACKUP_RO }}
         shell: bash
@@ -88,8 +89,8 @@ jobs:
           set -euo pipefail
           diagnostic=""
           if [[ -z "${DATABASE_URL:-}" ]]; then
-            echo "::warning::No se pudo verificar el principal efectivo del backup: DATABASE_URL no está disponible; el gate P0 sigue abierto."
-            exit 0
+            echo "::error::No se pudo verificar el principal efectivo del backup: DATABASE_URL no está disponible."
+            exit 1
           fi
           if diagnostic="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atq -F '|' 2>/dev/null <<'SQL'
           SELECT
@@ -167,12 +168,12 @@ jobs:
           )"; then
             :
           else
-            echo "::warning::No se pudo verificar el principal efectivo del backup; el backup continuará, pero el gate P0 sigue abierto."
-            exit 0
+            echo "::error::No se pudo verificar el principal efectivo del backup; psql falló."
+            exit 1
           fi
           if [[ ! "$diagnostic" =~ ^[tf]\|[tf]\|[tf]\|[tf]\|[tf]\|[tf]$ ]]; then
-            echo "::warning::El diagnóstico del principal de backup devolvió un formato inesperado; el gate P0 sigue abierto."
-            exit 0
+            echo "::error::El diagnóstico del principal de backup devolvió un formato inesperado."
+            exit 1
           fi
           IFS='|' read -r identity_ok role_safe has_membership table_writes sequence_writes create_privilege <<< "$diagnostic"
           {
@@ -188,7 +189,8 @@ jobs:
             echo "Este diagnóstico no imprime DSN, usuario real, credenciales ni datos. No bloquea la generación de la copia; cualquier resultado distinto al esperado mantiene abierto el gate P0."
           } >> "$GITHUB_STEP_SUMMARY"
           if [[ "$identity_ok" != "t" || "$role_safe" != "t" || "$has_membership" != "f" || "$table_writes" != "f" || "$sequence_writes" != "f" || "$create_privilege" != "f" ]]; then
-            echo "::warning::El contrato least-privilege del principal de backup no está demostrado; revisar issue #53 sin cambiar roles desde este workflow."
+            echo "::error::El contrato least-privilege del principal de backup no está demostrado; revisar issue #53 sin cambiar roles desde este workflow."
+            exit 1
           fi
 
       - name: Generar el volcado

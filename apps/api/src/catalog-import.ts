@@ -329,6 +329,22 @@ export function registerCatalogImportRoutes(app: Hono<{ Bindings: Bindings }>): 
         clearSessionCookie(c);
         return c.json({ error: "UNAUTHENTICATED", message: "Inicia sesión para continuar." }, 401);
       }
+      const preflight = await withDatabaseClient(c.env.DATABASE_URL, (client) =>
+        withDatabaseTransaction(client, async (tx) => {
+          const authorization = await authorizeTenantOperation(tx, sessionToken, organizationId, "catalog.product.manage");
+          if (authorization.allowed) return "ok" as const;
+          if (authorization.reason === "operation_denied") return "forbidden" as const;
+          const outside = await hasValidMembershipOutsideOrganization(tx, sessionToken, organizationId);
+          return outside ? "not_found" as const : "unauthenticated" as const;
+        }),
+      );
+      if (preflight === "forbidden") return c.json({ error: "FORBIDDEN", message: "No tienes permiso para importar el catálogo." }, 403);
+      if (preflight === "not_found") return c.json({ error: "NOT_FOUND", message: "La organización no está disponible." }, 404);
+      if (preflight === "unauthenticated") {
+        clearSessionCookie(c);
+        return c.json({ error: "UNAUTHENTICATED", message: "Inicia sesión para continuar." }, 401);
+      }
+
       const bounded = await readBodyWithinLimit(c.req.raw.body, MAX_BODY_BYTES);
       if (bounded.kind === "too_large") return c.json({ error: "PAYLOAD_TOO_LARGE", message: "El cuerpo de la solicitud excede el límite." }, 413);
       if (bounded.kind === "invalid") return c.json({ error: "INVALID_IMPORT_PAYLOAD", message: "El cuerpo JSON no es válido." }, 400);

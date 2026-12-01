@@ -3,6 +3,11 @@ DO $runtime_login_smoke$
 DECLARE
   v_org uuid;
   v_user uuid;
+  v_bootstrap_org uuid;
+  v_bootstrap_user uuid;
+  v_bootstrap_status text;
+  v_bootstrap_handle_hash text := pg_catalog.repeat('f',64);
+  v_bootstrap_state_hash text := pg_catalog.repeat('e',64);
   v_product uuid;
   v_count uuid;
   v_sale uuid;
@@ -20,20 +25,31 @@ BEGIN
     RAISE EXCEPTION 'SMOKE_MUST_USE_ACTUAL_RUNTIME_LOGIN';
   END IF;
 
-  -- Runtime principal can create the first-organization bootstrap records.
-  INSERT INTO public.organizations(name,slug)
-  VALUES ('Runtime Created Org','runtime-created-org') RETURNING id INTO v_org;
-  INSERT INTO public.app_users(email,display_name)
-  VALUES ('runtime-created@example.invalid','Runtime Created User') RETURNING id INTO v_user;
-  INSERT INTO public.organization_members(organization_id,user_id,role)
-  VALUES (v_org,v_user,'owner');
+  -- First-organization bootstrap is now performed by its SECURITY DEFINER RPC,
+  -- never by direct runtime INSERT into organization_members.
+  SELECT status,user_id,organization_id
+    INTO v_bootstrap_status,v_bootstrap_user,v_bootstrap_org
+    FROM public.consume_auth_bootstrap(
+      v_bootstrap_handle_hash,v_bootstrap_state_hash,
+      'runtime-bootstrap-new@example.invalid','runtime-bootstrap-google-sub','Runtime Bootstrap Owner'
+    );
+  IF v_bootstrap_status IS DISTINCT FROM 'created' OR v_bootstrap_user IS NULL OR v_bootstrap_org IS NULL
+     OR NOT EXISTS(SELECT 1 FROM public.organization_members
+       WHERE organization_id=v_bootstrap_org AND user_id=v_bootstrap_user AND role='owner' AND is_active) THEN
+    RAISE EXCEPTION 'SECURITY_DEFINER_AUTH_BOOTSTRAP_FAILED';
+  END IF;
+  v_org:=v_bootstrap_org;
+  v_user:=v_bootstrap_user;
 
-  UPDATE public.auth_bootstrap
-     SET consumed_at=pg_catalog.now(), consumed_by_email='runtime-created@example.invalid',
-         created_organization_id=v_org
-   WHERE id=true AND consumed_at IS NULL;
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
-  IF v_rows <> 1 THEN RAISE EXCEPTION 'BOOTSTRAP_SENTINEL_UPDATE_FAILED'; END IF;
+  -- Direct runtime membership INSERT is forbidden even when the target user
+  -- already exists; the bootstrap RPC above is the only supported path here.
+  BEGIN
+    INSERT INTO public.organization_members(organization_id,user_id,role)
+    VALUES('11111111-1111-4111-8111-111111111111','77777777-7777-4777-8777-777777777777','inventory');
+    RAISE EXCEPTION 'RUNTIME_INSERTED_ORGANIZATION_MEMBER_DIRECTLY';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 
   -- Session creation, definer-based tenant locks, and revocation.
   INSERT INTO public.auth_sessions(user_id,token_hash,expires_at)

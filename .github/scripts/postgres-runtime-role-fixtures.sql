@@ -7,6 +7,13 @@ INSERT INTO public.organization_members (organization_id,user_id,role)
 VALUES ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','cashier');
 INSERT INTO public.app_users (id,email,display_name)
 VALUES ('66666666-6666-4666-8666-666666666666','runtime-inventory@example.invalid','Runtime Inventory Fixture');
+INSERT INTO public.app_users (id,email,display_name)
+VALUES ('77777777-7777-4777-8777-777777777777','runtime-no-member@example.invalid','Runtime No-Member Fixture');
+INSERT INTO public.auth_allowlist (email,added_by,note)
+VALUES ('runtime-bootstrap-new@example.invalid','ci-runtime-harness','bootstrap RPC fixture');
+INSERT INTO public.auth_bootstrap_attempts
+  (handle_hash,state_hash,organization_name,organization_slug,expires_at)
+VALUES (repeat('f',64),repeat('e',64),'Runtime Bootstrap Org','runtime-bootstrap-org',now()+interval '10 minutes');
 INSERT INTO public.organization_members (organization_id,user_id,role)
 VALUES ('11111111-1111-4111-8111-111111111111','66666666-6666-4666-8666-666666666666','inventory');
 INSERT INTO public.branches (id,organization_id,name,slug)

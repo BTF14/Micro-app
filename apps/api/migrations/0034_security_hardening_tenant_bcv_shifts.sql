@@ -250,7 +250,12 @@ BEGIN
    WHERE m.organization_id=p_organization_id AND m.user_id=p_target_user_id FOR UPDATE OF u,m;
   IF NOT FOUND THEN RAISE EXCEPTION 'ORGANIZATION_MEMBER_NOT_FOUND' USING ERRCODE='P0002'; END IF;
   IF v_old_role='owner' THEN RAISE EXCEPTION 'ORGANIZATION_OWNER_ROLE_IMMUTABLE' USING ERRCODE='42501'; END IF;
-  IF (NOT p_is_active OR (v_old_role IN ('owner','admin','cashier') AND p_role NOT IN ('owner','admin','cashier')))
+  IF NOT p_is_active
+     AND EXISTS(SELECT 1 FROM public.register_shifts s WHERE s.organization_id=p_organization_id
+       AND s.cashier_user_id=p_target_user_id AND s.closed_at IS NULL) THEN
+    RAISE EXCEPTION 'ORGANIZATION_MEMBER_HAS_OPEN_REGISTER_SHIFT' USING ERRCODE='23514';
+  END IF;
+  IF v_old_role IN ('owner','admin','cashier') AND p_role NOT IN ('owner','admin','cashier')
      AND EXISTS(SELECT 1 FROM public.register_shifts s WHERE s.organization_id=p_organization_id
        AND s.cashier_user_id=p_target_user_id AND s.closed_at IS NULL) THEN
     RAISE EXCEPTION 'REGISTER_SHIFT_OPEN_OWNER_ROLE_CANNOT_BE_DOWNGRADED' USING ERRCODE='23514';

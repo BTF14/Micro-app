@@ -87,49 +87,76 @@ BEGIN
 END;
 $invitation_flow$;
 
--- Seed producer fixtures as migrator, then exercise the invoker trigger under SET ROLE.
-DO $bcv_producer_fixtures$
-DECLARE v_today date := (pg_catalog.clock_timestamp() AT TIME ZONE 'America/Caracas')::date;
-BEGIN
-  INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
-  VALUES('USD','VES',100,'BCV_OFFICIAL_HTML_V1',v_today-1,pg_catalog.clock_timestamp(),'valid');
-  INSERT INTO public.exchange_rates(id,base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
-  VALUES('34000000-0000-4000-8000-000000000001','USD','VES',100,'BCV_OFFICIAL_HTML_V1',v_today-2,pg_catalog.clock_timestamp(),'stale');
-END;
-$bcv_producer_fixtures$;
-SET LOCAL ROLE microapp_bcv_sync;
+-- Exercise the invoker trigger only when the current session may SET ROLE.
+-- This keeps the assertion usable by microapp_migrator, which intentionally has
+-- no membership in the BCV producer role, while privileged CI still tests it.
 DO $bcv_producer_integration$
 DECLARE
   v_today date := (pg_catalog.clock_timestamp() AT TIME ZONE 'America/Caracas')::date;
+  v_free_dates date[];
+  v_baseline_date date;
+  v_stale_date date;
   v_failed boolean;
 BEGIN
-  v_failed:=false;
-  BEGIN
+  IF pg_catalog.pg_has_role(current_user, 'microapp_bcv_sync', 'SET') THEN
+    SELECT pg_catalog.array_agg(free_day ORDER BY free_day)
+      INTO v_free_dates
+      FROM (
+        SELECT candidate_day::date AS free_day
+          FROM pg_catalog.generate_series(v_today - 6, v_today + 4, interval '1 day') AS days(candidate_day)
+         WHERE NOT EXISTS (
+           SELECT 1
+             FROM public.exchange_rates er
+            WHERE er.source = 'BCV_OFFICIAL_HTML_V1'
+              AND er.effective_date = candidate_day::date
+         )
+         ORDER BY candidate_day
+         LIMIT 2
+      ) available_days;
+
+    IF COALESCE(pg_catalog.cardinality(v_free_dates), 0) < 2 THEN
+      RAISE EXCEPTION '0034_BCV_ASSERTION_REQUIRES_TWO_FREE_DATES';
+    END IF;
+
+    v_baseline_date := v_free_dates[1];
+    v_stale_date := v_free_dates[2];
+
     INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
-    VALUES('USD','VES',136,'BCV_OFFICIAL_HTML_V1',v_today,pg_catalog.clock_timestamp(),'valid');
-  EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
-  IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_RATE_OUTSIDE_35_PERCENT_ACCEPTED'; END IF;
-  v_failed:=false;
-  BEGIN
-    INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
-    VALUES('USD','VES',101,'UNTRUSTED_SOURCE',v_today,pg_catalog.clock_timestamp(),'valid');
-  EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
-  IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_INVALID_SOURCE_ACCEPTED'; END IF;
-  v_failed:=false;
-  BEGIN
-    INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
-    VALUES('USD','VES',101,'BCV_OFFICIAL_HTML_V1',v_today-8,pg_catalog.clock_timestamp(),'valid');
-  EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
-  IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_INVALID_EFFECTIVE_DATE_ACCEPTED'; END IF;
-  v_failed:=false;
-  BEGIN
-    UPDATE public.exchange_rates SET validation_status='valid'
-     WHERE id='34000000-0000-4000-8000-000000000001';
-  EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
-  IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_STALE_TO_VALID_ACCEPTED'; END IF;
+    VALUES('USD','VES',100,'BCV_OFFICIAL_HTML_V1',v_baseline_date,pg_catalog.clock_timestamp(),'valid');
+    INSERT INTO public.exchange_rates(id,base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+    VALUES('34000000-0000-4000-8000-000000000001','USD','VES',100,'BCV_OFFICIAL_HTML_V1',v_stale_date,pg_catalog.clock_timestamp(),'stale');
+
+    EXECUTE 'SET LOCAL ROLE microapp_bcv_sync';
+
+    v_failed:=false;
+    BEGIN
+      INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+      VALUES('USD','VES',136,'BCV_OFFICIAL_HTML_V1',v_stale_date,pg_catalog.clock_timestamp(),'valid');
+    EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
+    IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_RATE_OUTSIDE_35_PERCENT_ACCEPTED'; END IF;
+    v_failed:=false;
+    BEGIN
+      INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+      VALUES('USD','VES',101,'UNTRUSTED_SOURCE',v_stale_date,pg_catalog.clock_timestamp(),'valid');
+    EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
+    IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_INVALID_SOURCE_ACCEPTED'; END IF;
+    v_failed:=false;
+    BEGIN
+      INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+      VALUES('USD','VES',101,'BCV_OFFICIAL_HTML_V1',v_today-8,pg_catalog.clock_timestamp(),'valid');
+    EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
+    IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_INVALID_EFFECTIVE_DATE_ACCEPTED'; END IF;
+    v_failed:=false;
+    BEGIN
+      UPDATE public.exchange_rates SET validation_status='valid'
+       WHERE id='34000000-0000-4000-8000-000000000001';
+    EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
+    IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_STALE_TO_VALID_ACCEPTED'; END IF;
+
+    EXECUTE 'RESET ROLE';
+  END IF;
 END;
 $bcv_producer_integration$;
-RESET ROLE;
 
 DO $shift_and_suspension_integration$
 DECLARE

@@ -1044,7 +1044,7 @@ describe.skipIf(!isDisposableCheckoutDatabase || !isDisposableBcvProducerDatabas
     }
   });
 
-  it("recovers checkout only after an identical official confirmation restores a stale row", async () => {
+  it("keeps checkout blocked after an identical producer confirmation leaves a stale row unchanged", async () => {
     await seedBalance("2.000");
     const blockedKey = "sync-recovery-blocked-" + crypto.randomUUID();
     const acceptedKey = "sync-recovery-accepted-" + crypto.randomUUID();
@@ -1072,16 +1072,22 @@ describe.skipIf(!isDisposableCheckoutDatabase || !isDisposableBcvProducerDatabas
         "SELECT validation_status FROM public.exchange_rates WHERE id=$1",
         [rateId],
       );
-      expect(recoveredRate.rows[0]?.validation_status).toBe("valid");
+      expect(recoveredRate.rows[0]?.validation_status).toBe("stale");
 
       await setBcvSyncState("unchanged");
       await client.query(
         "UPDATE public.bcv_sync_state SET last_success_at=now(),last_outcome='unchanged',last_effective_date=$1::date WHERE singleton=true",
         [rateDate],
       );
-      const accepted = await request(checkoutBody("1.000", "23.8500"), acceptedKey);
-      expect(accepted.status).toBe(201);
-      expect((await readBalance()).on_hand_quantity).toBe("1.000");
+      const stillBlocked = await request(checkoutBody("1.000", "23.8500"), acceptedKey);
+      expect(stillBlocked.status).toBe(409);
+      expect((await stillBlocked.json() as { error: string }).error).toBe("BCV_RATE_NOT_CURRENT");
+      expect((await readBalance()).on_hand_quantity).toBe("2.000");
+      const sales = await client.query(
+        "SELECT count(*)::int AS count FROM public.sales WHERE organization_id=$1 AND idempotency_key=$2",
+        [organizationId, acceptedKey],
+      );
+      expect(sales.rows[0].count).toBe(0);
     } finally {
       await client.query(
         "UPDATE public.exchange_rates SET validation_status='valid' WHERE id=$1",

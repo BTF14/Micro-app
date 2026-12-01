@@ -515,3 +515,8 @@ h1 { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.6rem); font-weight: 550; lette
 .platform-admin .platform-muted { color:var(--muted); font-size:.78rem; }
 .platform-admin .platform-alert { color:#8b3b2f; }
 @media(max-width:640px){.platform-admin-form{grid-template-columns:1fr;}}
+
+
+.connection-status{margin:0 0 1rem;padding:.8rem 1rem;border:1px solid #e7c6bd;border-radius:.7rem;background:#fff4f0;color:#873c30;font-size:.78rem;line-height:1.5}
+.install-app-row{display:flex;justify-content:flex-end;margin:0 0 .65rem}
+.install-app-button{min-height:2.2rem;padding:.4rem .75rem;border:1px solid #d5e0d8;border-radius:.6rem;background:#fff;color:#31594c;font:inherit;font-size:.72rem;font-weight:700;cursor:pointer}

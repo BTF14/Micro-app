@@ -608,4 +608,14 @@ describe("platform administration workspace", () => {
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
+
+  it("shows an offline status only while the browser has no connection", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(authResponse)).mockResolvedValueOnce(jsonResponse(bcvSyncStateResponse)).mockResolvedValueOnce(jsonResponse(bcvRateResponse));
+    await renderApp(); await settle();
+    expect(container.querySelector('[role="status"]')?.textContent ?? "").not.toContain("Sin conexión a internet");
+    await act(async () => { window.dispatchEvent(new Event("offline")); });
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Sin conexión a internet: no se pueden consultar tasas ni registrar ventas hasta recuperar la conexión.");
+    await act(async () => { window.dispatchEvent(new Event("online")); });
+    expect(container.querySelector('[role="status"]')?.textContent ?? "").not.toContain("Sin conexión a internet");
+  });
 });

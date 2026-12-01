@@ -336,15 +336,20 @@ export function registerCatalogImportRoutes(app: Hono<{ Bindings: Bindings }>): 
       );
       if (rateLimitError) return rateLimitError;
 
-      const preflight = await withDatabaseClient(c.env.DATABASE_URL, (client) =>
-        withDatabaseTransaction(client, async (tx) => {
-          const authorization = await authorizeTenantOperation(tx, sessionToken, organizationId, "catalog.product.manage");
-          if (authorization.allowed) return "ok" as const;
-          if (authorization.reason === "operation_denied") return "forbidden" as const;
-          const outside = await hasValidMembershipOutsideOrganization(tx, sessionToken, organizationId);
-          return outside ? "not_found" as const : "unauthenticated" as const;
-        }),
-      );
+      let preflight: "ok" | "forbidden" | "not_found" | "unauthenticated";
+      try {
+        preflight = await withDatabaseClient(c.env.DATABASE_URL, (client) =>
+          withDatabaseTransaction(client, async (tx) => {
+            const authorization = await authorizeTenantOperation(tx, sessionToken, organizationId, "catalog.product.manage");
+            if (authorization.allowed) return "ok" as const;
+            if (authorization.reason === "operation_denied") return "forbidden" as const;
+            const outside = await hasValidMembershipOutsideOrganization(tx, sessionToken, organizationId);
+            return outside ? "not_found" as const : "unauthenticated" as const;
+          }),
+        );
+      } catch {
+        return c.json({ error: "CATALOG_IMPORT_FAILED", message: "No se pudo verificar los permisos de importación." }, 500);
+      }
       if (preflight === "forbidden") return c.json({ error: "FORBIDDEN", message: "No tienes permiso para importar el catálogo." }, 403);
       if (preflight === "not_found") return c.json({ error: "NOT_FOUND", message: "La organización no está disponible." }, 404);
       if (preflight === "unauthenticated") {

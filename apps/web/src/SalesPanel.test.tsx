@@ -173,9 +173,13 @@ describe("SalesPanel", () => {
     expect(container.textContent).toContain("2 × US$ 0,0002");
     expect(container.textContent).not.toContain("2.000 ×");
     expect(container.querySelector(".sales-receipt-disclaimer")?.textContent).toBe("COMPROBANTE DE CONTROL INTERNO — NO ES FACTURA FISCAL");
+    expect(container.querySelector(".sales-receipt-actions")?.textContent).toContain("Imprimir comprobante");
+    expect(container.querySelector(".sales-receipt-actions")?.textContent).toContain("Nueva venta");
     expect(container.textContent).not.toContain("cost_usd");
     expect(container.textContent).not.toContain("unit_cost");
     expect(container.querySelector(".sales-workspace")).toBeNull();
+    const printSpy = vi.fn(); Object.defineProperty(window, "print", { configurable: true, value: printSpy });
+    await act(async () => { click("Imprimir comprobante"); }); expect(printSpy).toHaveBeenCalledTimes(1);
     await act(async () => { click("Nueva venta"); });
     expect(container.querySelector(".sales-receipt")).toBeNull();
     expect(container.querySelector(".sales-workspace")).not.toBeNull();

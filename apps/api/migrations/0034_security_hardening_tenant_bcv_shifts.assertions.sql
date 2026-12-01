@@ -75,19 +75,22 @@ BEGIN
 END;
 $invitation_flow$;
 
--- Producer-role integration: SECURITY INVOKER observes current_user after SET ROLE.
-DO $bcv_producer_integration$
-DECLARE
-  v_today date := (pg_catalog.clock_timestamp() AT TIME ZONE 'America/Caracas')::date;
-  v_stale uuid;
-  v_failed boolean;
+-- Seed producer fixtures as migrator, then exercise the invoker trigger under SET ROLE.
+DO $bcv_producer_fixtures$
+DECLARE v_today date := (pg_catalog.clock_timestamp() AT TIME ZONE 'America/Caracas')::date;
 BEGIN
   INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
   VALUES('USD','VES',100,'BCV_OFFICIAL_HTML_V1',v_today-1,pg_catalog.clock_timestamp(),'valid');
-  INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
-  VALUES('USD','VES',100,'BCV_OFFICIAL_HTML_V1',v_today-2,pg_catalog.clock_timestamp(),'stale')
-  RETURNING id INTO v_stale;
-  SET LOCAL ROLE microapp_bcv_sync;
+  INSERT INTO public.exchange_rates(id,base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
+  VALUES('34000000-0000-4000-8000-000000000001','USD','VES',100,'BCV_OFFICIAL_HTML_V1',v_today-2,pg_catalog.clock_timestamp(),'stale');
+END;
+$bcv_producer_fixtures$;
+SET LOCAL ROLE microapp_bcv_sync;
+DO $bcv_producer_integration$
+DECLARE
+  v_today date := (pg_catalog.clock_timestamp() AT TIME ZONE 'America/Caracas')::date;
+  v_failed boolean;
+BEGIN
   v_failed:=false;
   BEGIN
     INSERT INTO public.exchange_rates(base_currency,quote_currency,rate,source,effective_date,fetched_at,validation_status)
@@ -108,7 +111,8 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_INVALID_EFFECTIVE_DATE_ACCEPTED'; END IF;
   v_failed:=false;
   BEGIN
-    UPDATE public.exchange_rates SET validation_status='valid' WHERE id=v_stale;
+    UPDATE public.exchange_rates SET validation_status='valid'
+     WHERE id='34000000-0000-4000-8000-000000000001';
   EXCEPTION WHEN SQLSTATE '23514' THEN v_failed:=true; END;
   IF NOT v_failed THEN RAISE EXCEPTION '0034_BCV_STALE_TO_VALID_ACCEPTED'; END IF;
 END;

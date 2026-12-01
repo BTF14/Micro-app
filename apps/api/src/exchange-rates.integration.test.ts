@@ -359,7 +359,7 @@ const source = "BCV_OFFICIAL_HTML_V1";
       ],
     });
   });
-  it("restores a stale BCV row when the dedicated producer confirms the same official value", async () => {
+  it("keeps a stale BCV row stale when the dedicated producer confirms the same official value", async () => {
     if (!producerClient || !cleanupClient) {
       throw new Error("PostgreSQL integration clients are not connected.");
     }
@@ -393,11 +393,11 @@ const source = "BCV_OFFICIAL_HTML_V1";
       effectiveDate: today,
     })).resolves.toBe("unchanged");
 
-    const restored = await cleanupClient.query<{ rate: string; validation_status: string }>(
+    const unchanged = await cleanupClient.query<{ rate: string; validation_status: string }>(
       "SELECT rate::text, validation_status FROM public.exchange_rates WHERE source = $1 AND effective_date = $2::date",
       [source, today],
     );
-    expect(restored.rows).toEqual([{ rate, validation_status: "valid" }]);
+    expect(unchanged.rows).toEqual([{ rate, validation_status: "stale" }]);
   });
 
 

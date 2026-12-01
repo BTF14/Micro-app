@@ -315,24 +315,13 @@ export async function persistBcvOfficialRate(
       // Mark the old value stale without rewriting the rate or historical sales.
       // The runtime grant is column-scoped to validation_status only.
       await client.query(
-        "UPDATE public.exchange_rates SET validation_status = 'stale' WHERE source = $1 AND effective_date = $2::date",
+        "UPDATE public.exchange_rates SET validation_status = 'stale' WHERE source = $1 AND effective_date = $2::date AND validation_status = 'valid'",
         [BCV_SOURCE_ID, rate.effectiveDate],
       );
       throw new Error("BCV_RATE_CHANGED_FOR_EXISTING_EFFECTIVE_DATE");
     }
-    if (sameDate.validation_status === "stale") {
-      // A successful BCV confirmation of the exact stored value restores
-      // applicability without rewriting the immutable rate or its history.
-      await client.query(
-        `UPDATE public.exchange_rates
-            SET validation_status = 'valid'
-          WHERE source = $1
-            AND effective_date = $2::date
-            AND rate = $3::numeric
-            AND validation_status = 'stale'`,
-        [BCV_SOURCE_ID, rate.effectiveDate, rate.rate],
-      );
-    }
+    // The dedicated producer may not revalidate a stale row. Keep it stale;
+    // a trusted reconciliation path must explicitly review such records.
     return "unchanged";
   }
   return "older";

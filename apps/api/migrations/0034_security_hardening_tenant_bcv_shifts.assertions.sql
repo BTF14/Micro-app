@@ -1,6 +1,13 @@
 
 -- Run after migration 0034 on disposable PostgreSQL 18. Always roll back fixtures.
 BEGIN;
+-- Assertion functions write append-only audit rows; PostgreSQL sequences are
+-- non-transactional, so preserve their exact pre-test state across ROLLBACK.
+CREATE TEMP TABLE _0034_sequence_state AS
+SELECT 'audit_logs_id_seq'::text AS sequence_name,last_value,is_called FROM public.audit_logs_id_seq
+UNION ALL
+SELECT 'platform_audit_logs_id_seq'::text AS sequence_name,last_value,is_called FROM public.platform_audit_logs_id_seq;
+
 DO $contract$
 DECLARE fn oid; cfg text[]; definer boolean; owner_name text;
 BEGIN
@@ -168,4 +175,10 @@ BEGIN
 END;
 $shift_and_suspension_integration$;
 
+-- Restore non-transactional sequence state so the assertion suite is invisible
+-- to source/restore schema-data manifests and subsequent test runs.
+SELECT pg_catalog.setval('public.audit_logs_id_seq'::regclass,last_value,is_called)
+  FROM pg_temp._0034_sequence_state WHERE sequence_name='audit_logs_id_seq';
+SELECT pg_catalog.setval('public.platform_audit_logs_id_seq'::regclass,last_value,is_called)
+  FROM pg_temp._0034_sequence_state WHERE sequence_name='platform_audit_logs_id_seq';
 ROLLBACK;

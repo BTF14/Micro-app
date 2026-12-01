@@ -239,7 +239,7 @@ describe("BCV effective-date persistence", () => {
   });
 });
 
-  it("restores a stale row when BCV confirms the exact same effective-date value", async () => {
+  it("keeps a stale row stale when BCV confirms the exact same effective-date value", async () => {
     const statements: Array<{ sql: string; values?: unknown[] }> = [];
     const client = {
       query: async <Row = unknown>(sql: string, values?: unknown[]) => {
@@ -252,7 +252,6 @@ describe("BCV effective-date persistence", () => {
             validation_status: "stale",
           }] as Row[] };
         }
-        if (sql.includes("UPDATE public.exchange_rates")) return { rows: [] as Row[] };
         throw new Error("Unexpected query in stale BCV recovery regression test");
       },
     } as unknown as DatabaseClient;
@@ -262,13 +261,7 @@ describe("BCV effective-date persistence", () => {
       effectiveDate: "2026-11-05",
     })).resolves.toBe("unchanged");
 
-    const restore = statements.find(({ sql }) => sql.includes("UPDATE public.exchange_rates"));
-    expect(restore?.sql).toContain("SET validation_status = 'valid'");
-    expect(restore?.sql).toContain("WHERE source = $1");
-    expect(restore?.sql).toContain("AND effective_date = $2::date");
-    expect(restore?.sql).toContain("AND rate = $3::numeric");
-    expect(restore?.sql).toContain("AND validation_status = 'stale'");
-    expect(restore?.values).toEqual(["BCV_OFFICIAL_HTML_V1", "2026-11-05", "894.88760000"]);
+    expect(statements.some(({ sql }) => sql.includes("UPDATE public.exchange_rates"))).toBe(false);
   });
 
 describe("BCV official fetch bounds", () => {

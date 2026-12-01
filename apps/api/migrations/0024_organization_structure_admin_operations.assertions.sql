@@ -60,18 +60,30 @@ BEGIN
     THEN RAISE EXCEPTION 'ORGANIZATION_STRUCTURE_RUNTIME_DIRECT_DML_FORBIDDEN: %', table_name; END IF;
   END LOOP;
 
-  -- The legacy Google bootstrap inserts only the initial membership identity
-  -- and role. It must remain column-scoped, never table-level/general DML.
-  IF NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','organization_id','INSERT')
-    OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','user_id','INSERT')
-    OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','role','INSERT')
-    OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','is_active','INSERT')
-    OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','created_at','INSERT')
-    OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','updated_at','INSERT')
-    OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','organization_id','UPDATE')
-    OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','user_id','UPDATE')
-    OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','role','UPDATE')
-  THEN RAISE EXCEPTION 'ORGANIZATION_MEMBERS_BOOTSTRAP_INSERT_SCOPE_INVALID'; END IF;
+  -- Before 0034 the historical Google bootstrap grant is column-scoped.
+  -- Once the 0034 invitation RPC exists, all direct runtime member INSERT
+  -- grants are intentionally gone; bootstrap and invitation mutations use
+  -- SECURITY DEFINER RPCs instead.
+  IF pg_catalog.to_regprocedure('public.list_user_pending_invitations(uuid)') IS NOT NULL THEN
+    IF EXISTS (
+      SELECT 1 FROM pg_catalog.pg_attribute a
+       WHERE a.attrelid='public.organization_members'::regclass
+         AND a.attnum>0 AND NOT a.attisdropped
+         AND (pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'INSERT')
+           OR pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'UPDATE'))
+    ) THEN RAISE EXCEPTION 'ORGANIZATION_MEMBERS_RUNTIME_COLUMN_DML_MUST_BE_REVOKED'; END IF;
+  ELSE
+    IF NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','organization_id','INSERT')
+      OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','user_id','INSERT')
+      OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','role','INSERT')
+      OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','is_active','INSERT')
+      OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','created_at','INSERT')
+      OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','updated_at','INSERT')
+      OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','organization_id','UPDATE')
+      OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','user_id','UPDATE')
+      OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','role','UPDATE')
+    THEN RAISE EXCEPTION 'ORGANIZATION_MEMBERS_BOOTSTRAP_INSERT_SCOPE_INVALID'; END IF;
+  END IF;
 
   IF pg_catalog.strpos(pg_catalog.pg_get_functiondef(pg_catalog.to_regprocedure(signatures[1])), 'branch.created') = 0
     OR pg_catalog.strpos(pg_catalog.pg_get_functiondef(pg_catalog.to_regprocedure(signatures[1])), 'branch_memberships') = 0

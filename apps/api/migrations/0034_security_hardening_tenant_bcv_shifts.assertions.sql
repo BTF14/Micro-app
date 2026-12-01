@@ -8,10 +8,13 @@ BEGIN
  OR pg_catalog.has_table_privilege('microapp_runtime','public.organization_members','UPDATE')
  OR pg_catalog.has_table_privilege('microapp_runtime','public.organization_members','DELETE')
  THEN RAISE EXCEPTION '0034_RUNTIME_MEMBER_TABLE_DML_NOT_REVOKED'; END IF;
- IF NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','organization_id','INSERT')
- OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','user_id','INSERT')
- OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','role','INSERT')
- THEN RAISE EXCEPTION '0034_BOOTSTRAP_COLUMN_GRANTS_MISSING'; END IF;
+ IF EXISTS (
+   SELECT 1 FROM pg_catalog.pg_attribute a
+    WHERE a.attrelid='public.organization_members'::regclass
+      AND a.attnum>0 AND NOT a.attisdropped
+      AND (pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'INSERT')
+        OR pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'UPDATE'))
+ ) THEN RAISE EXCEPTION '0034_RUNTIME_MEMBER_COLUMN_DML_NOT_REVOKED'; END IF;
  fn:=pg_catalog.to_regprocedure('public.guard_bcv_exchange_rate_producer()');
  SELECT proconfig,prosecdef,pg_catalog.pg_get_userbyid(proowner) INTO cfg,definer,owner_name FROM pg_catalog.pg_proc WHERE oid=fn;
  IF fn IS NULL OR definer OR owner_name<>'microapp_migrator' OR NOT(cfg @> ARRAY['search_path=pg_catalog, public'])

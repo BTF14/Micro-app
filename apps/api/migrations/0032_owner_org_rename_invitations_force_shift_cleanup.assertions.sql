@@ -86,20 +86,28 @@ BEGIN
      ) THEN
     RAISE EXCEPTION '0032_RUNTIME_DIRECT_DML_PRIVILEGE_PRESENT';
   END IF;
-  IF NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','organization_id','INSERT')
-     OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','user_id','INSERT')
-     OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','role','INSERT')
-     OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','is_active','INSERT')
-     OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','updated_at','INSERT')
-     OR EXISTS (
-       SELECT 1 FROM pg_catalog.pg_attribute a
-        WHERE a.attrelid='public.organization_members'::regclass
-          AND a.attnum>0 AND NOT a.attisdropped
-          AND ((a.attname NOT IN ('organization_id','user_id','role')
-                AND pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'INSERT'))
-            OR pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'UPDATE'))
-     ) THEN
-    RAISE EXCEPTION '0032_BOOTSTRAP_ONLY_MEMBER_INSERT_COLUMNS_INVALID';
+  IF pg_catalog.to_regprocedure('public.list_user_pending_invitations(uuid)') IS NOT NULL THEN
+    IF EXISTS (
+      SELECT 1 FROM pg_catalog.pg_attribute a
+       WHERE a.attrelid='public.organization_members'::regclass
+         AND a.attnum>0 AND NOT a.attisdropped
+         AND (pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'INSERT')
+           OR pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'UPDATE'))
+    ) THEN RAISE EXCEPTION '0034_RUNTIME_MEMBER_COLUMN_DML_NOT_REVOKED'; END IF;
+  ELSE
+    IF NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','organization_id','INSERT')
+       OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','user_id','INSERT')
+       OR NOT pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','role','INSERT')
+       OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','is_active','INSERT')
+       OR pg_catalog.has_column_privilege('microapp_runtime','public.organization_members','updated_at','INSERT')
+       OR EXISTS (
+         SELECT 1 FROM pg_catalog.pg_attribute a
+          WHERE a.attrelid='public.organization_members'::regclass
+            AND a.attnum>0 AND NOT a.attisdropped
+            AND ((a.attname NOT IN ('organization_id','user_id','role')
+                  AND pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'INSERT'))
+              OR pg_catalog.has_column_privilege('microapp_runtime',a.attrelid,a.attname,'UPDATE'))
+       ) THEN RAISE EXCEPTION '0032_BOOTSTRAP_ONLY_MEMBER_INSERT_COLUMNS_INVALID'; END IF;
   END IF;
   IF NOT pg_catalog.has_table_privilege('microapp_runtime','public.organization_invitations','SELECT')
      OR pg_catalog.has_table_privilege('microapp_runtime','public.organization_invitations','INSERT')

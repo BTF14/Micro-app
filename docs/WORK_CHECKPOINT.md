@@ -1,5 +1,19 @@
 # Checkpoint vigente — post-PR #375 y resolución v1.1 (2026-11-17)
 
+## Checkpoint vigente — 2026-12-01 — PR #427–#429
+
+- Base `main`: `f1b35fdc814d88a2afc935e549277f94de45ddb4`; #427, #428 y #429 integrados.
+- Migraciones 0001–0034 verificadas en Neon main, Run #21 (34 applied / 0 pending; assertions 0019–0034).
+- Seguridad: 0034 revoca DML de tabla en `organization_members` a runtime; BCV producer trigger SECURITY INVOKER; invitaciones sin oráculo con `declined`, list/respond RPC, API y UI; platform admin puede suspender organizaciones; UUID inventory-counts y preflight catalog-import reforzados; assertion 0034 usa `pg_has_role` para migrator no superusuario.
+- Web/deps: PWA cachea solo shell estático; API/auth Network-Only; aviso offline sin ventas offline; impresión FISC-01 interno; footer limpio. Vite ^8.3.8; override ws >=8.23.0 → ws@8.23.1.
+- Evidencia: backup Runs 45/46 SUCCESS; backup-real-restore Run 7 SUCCESS, 3451 ms de restore PostgreSQL 18 efímero (no caída total); bcv-sync Run 31 SUCCESS. Environments de cron limitados a main sin Required reviewers bloqueantes.
+- Backup global `neondb`: todas las organizaciones activas, excepto filas efímeras de auth_sessions/auth_rate_limits/auth_bootstrap_attempts. Restore de comercio individual exclusivamente aislado por organization_id; nunca dump completo sobre Neon main.
+- Gates: PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; FISC-01 no factura fiscal SENIAT; presupuesto $0.
+
+---
+
+
+
 - `main`: `d6760bf3da0e0c080c2f4ead3d518ce4e30bc589`; PR #374 y #375 MERGED.
 - Productor BCV activo temporal: GitHub Actions `.github/workflows/bcv-sync.yml`, Node 24.22.2 + TLS estricto; Worker `micro-app-bcv-sync` pausado con `BCV_SYNC_ENABLED=false`, triggers conservados.
 - Primera ejecución real: run [43977544849](https://github.com/BTF14/Micro-app/actions/runs/43977544849), SUCCESS, `outcome=inserted`; observación del propietario 23:17:15Z confirma `effectiveDate=2026-11-17`, `status=scheduled`. No afirmar aún `current`, estabilidad posterior ni schedule automático puntual.
@@ -99,7 +113,7 @@ Issue #53 OPEN. Evidencia histórica muestra que `backup_readonly` tenía privil
 | #193 | OPEN / Ready; mergeable=false | Preservar intacta; propuesta conceptual Fase B |
 | #313 | OPEN / Ready; mergeable=false | Dependabot minor/patch group; revisar diff y CI |
 | #314 | OPEN / Ready; mergeable=false | Dependabot jsdom 26.1.0 → 31.0.0; revisar breaking changes |
-| #315 | OPEN / Ready; mergeable=false | Dependabot Vite 7.3.7 → 8.3.6; revisar compatibilidad/toolchain |
+| #315 | OPEN / Ready; mergeable=false | Dependabot Vite 7.3.7 → 8.3.6 (registro histórico; toolchain vigente en main: Vite `^8.3.8`); revisar compatibilidad/toolchain |
 | #316 | OPEN / Ready; mergeable=false | Dependabot plugin-react 5.2.0 → 6.2.1; revisar peer deps |
 | #317 | OPEN / Ready; checks en curso | Checkpoint Turno 13; no fusionar hasta completar gates |
 

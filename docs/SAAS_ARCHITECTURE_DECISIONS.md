@@ -1,5 +1,21 @@
 # Arquitectura SaaS de Micro app — decisiones y criterios de evolución
 
+## Decisiones vigentes añadidas — corte 2026-12-01
+
+- Esquema vigente `0001–0034`, verificado en Neon main (Run #21: 34 applied / 0 pending; assertions 0019–0034).
+- El runtime no realiza DML directo sobre `organization_members`; el alta/flujo de invitaciones se media por las funciones autorizadas. Invitaciones exponen `declined`, `list_user_pending_invitations` y `respond_organization_invitation`.
+- El productor BCV se protege mediante trigger SECURITY INVOKER; las assertions 0034 usan `pg_has_role(..., 'SET')` para compatibilidad con migrator no superusuario.
+- `platform_admins` y `platform_set_organization_active()` soportan suspensión administrativa de organizaciones.
+- PWA cachea únicamente shell estático; `/api/*` y `/auth/*` Network-Only. No se ofrece venta offline.
+- Vite ^8.3.8; override ws >=8.23.0 resuelve ws@8.23.1. FISC-01 es comprobante interno, nunca factura fiscal SENIAT.
+- Gates: PRODUCTION NOT READY, Issue #53 OPEN/P0, AC-6 OPEN, flags BCV/FX false y presupuesto $0.
+
+PR #427, #428 y #429 integrados en main SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`.
+
+---
+
+
+
 **Fecha:** 2026-10-30  
 **Estado:** dirección arquitectónica recomendada para guiar el diseño; no autoriza por sí sola cambios de esquema, políticas comerciales sensibles, despliegues ni migraciones.  
 **Repositorio:** https://github.com/BTF14/Micro-app  

@@ -1,5 +1,23 @@
 ## Turno 59 — restore real cifrado de hoy y smoke poblado 0025/0026 (2026-11-18)
 
+## Backup completo multi-tenant y recuperación selectiva
+
+`backup.yml` respalda la base `neondb` completa y multi-tenant, incluyendo todas las organizaciones activas. Se excluyen filas efímeras de `auth_sessions`, `auth_rate_limits` y `auth_bootstrap_attempts`; no se excluyen organizaciones ni comercios.
+
+### Restauración selectiva por un solo comercio (`organization_id`)
+
+**NUNCA** restaurar un dump completo directamente sobre Neon `main` para recuperar una sola organización: el archivo contiene a todos los comercios y sobrescribiría datos ajenos al incidente.
+
+Restaurar primero el artefacto `.dump.age` verificado (SHA-256/sidecar) en una instancia o branch efímero PostgreSQL 18. Extraer y validar exclusivamente los registros del `organization_id` afectado, con todas sus dependencias relacionales. La reconciliación debe preservar la integridad e inmutabilidad del ledger/Kardex, snapshots de ventas, pagos, sucursales, almacenes, cajas, secuencias y referencias. Preparar la operación aislada, revisar el conjunto de cambios y aplicar solo los datos autorizados con respaldo previo. Verificar el aislamiento de tenants y destruir la instancia efímera. Si no puede probarse la integridad de la selección, detenerse; nunca improvisar un restore parcial.
+
+Los Environments `production-backup` y `production-bcv-sync` están restringidos a `main` y sin Required reviewers bloqueantes para no impedir crons automáticos. Los permisos y controles fail-closed permanecen obligatorios.
+
+Evidencia: `backup.yml` Runs #45/#46 SUCCESS; `backup-real-restore.yml` Run #7 SUCCESS, ventana de restore del volcado 3451 ms en PostgreSQL 18 efímero (no es simulacro total de caída); `bcv-sync.yml` Run #31 SUCCESS.
+
+---
+
+
+
 - Base de referencia: main = 25dbf6e40a99e011c951ab55338de6d4b98332ad; Neon main permanece en 0025. No se ejecutó DDL/DML remoto ni se conectó a Neon en este turno.
 - Backup natural [run 44342447079](https://github.com/BTF14/Micro-app/actions/runs/44342447079) SUCCESS; artefacto cifrado backup-2026-11-18T16-03-47Z.dump.age.
 - Restore real cifrado [run 44366607906](https://github.com/BTF14/Micro-app/actions/runs/44366607906) SUCCESS sobre el artefacto anterior, perfil bcv-0025, 25 migraciones/29 tablas públicas. Ventana técnica 1.996ms; descarga+SHA-256 844ms; AGE 4ms; pg_restore --list 6ms; restore+assertions+logins 1102ms. Freshness proxy 7706s. El run no restaura 0026 porque Neon main sigue en 0025.

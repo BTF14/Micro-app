@@ -1,5 +1,15 @@
 ## Snapshot histórico — Addendum de cumplimiento 2026-11-08 UTC
 
+## Aclaración de alcance — comprobante FISC-01
+
+PR #429 integra la impresión de un comprobante FISC-01 asociado a la venta. Su finalidad es exclusivamente control interno y trazabilidad operativa. **No es factura fiscal, no sustituye factura fiscal y no debe presentarse como documento autorizado por SENIAT.** La obligación fiscal aplicable al comercio debe cumplirse por separado.
+
+Gates congelados: AC-6 OPEN; Issue #53 OPEN/P0; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; PRODUCTION: NOT READY; presupuesto técnico $0.
+
+---
+
+
+
 La documentación sigue siendo un borrador de requisitos y **no constituye asesoría legal, certificación fiscal ni conformidad demostrada**.
 
 - Main GitHub `96e2e2d9f76bc8fcc3bab2fa9503e480545c8869` contiene migraciones 0001–0016. Esto no demuestra que estén aplicadas en Neon ni que el producto esté habilitado en producción.

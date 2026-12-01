@@ -1,5 +1,21 @@
 ## Turno 62 — sincronización documental post-PR #417 (2026-11-25)
 
+# Addendum de estado vigente — 2026-12-01 — main #427–#429
+
+Este corte se añade sin reescribir ni reordenar las entradas históricas inferiores.
+
+- SHA main: `f1b35fdc814d88a2afc935e549277f94de45ddb4`; PR #427/#428/#429 MERGED.
+- Neon main: migraciones 0001–0034 aplicadas; `neon-main-migrations.yml` Run #21 = 34 applied / 0 pending; assertions 0019–0034.
+- #427/#428: hardening tenant/invitations/BCV/platform admin, rol runtime sin DML directo sobre organization_members, producer SECURITY INVOKER, endpoints/UI de invitaciones, UUID inventory-counts, preflight catalog-import, guardas pg_has_role para assertions con migrator no superusuario.
+- #429: PWA con cache exclusivamente del shell estático; `/api/*` y `/auth/*` Network-Only; indicador offline sin capacidad de venta offline; impresión FISC-01 interno; footer comercial limpio. Vite ^8.3.8; ws@8.23.1 por override (Dependabot #17).
+- Evidencias: backup fail-closed #45/#46 SUCCESS; restore aislado #7 SUCCESS (3451 ms de restauración del dump sobre PostgreSQL 18 efímero; no representa simulacro total de caída); BCV sync #31 SUCCESS. Environments production-backup/production-bcv-sync limitados a main, sin Required reviewers bloqueantes.
+- Backup cubre neondb multi-tenant (todas las organizaciones activas), excluyendo filas efímeras auth_sessions/auth_rate_limits/auth_bootstrap_attempts. Recuperación individual exige restore efímero y reconciliación por organization_id; prohibido restaurar el dump global directamente en Neon main.
+- Invariantes: PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; FISC-01 control interno y no factura SENIAT; presupuesto $0.
+
+---
+
+
+
 - GitHub `main` verificado en `e7186ae3d86873c577ce4fc8f922c364e3298919`, merge commit de PR #417; búsqueda de PRs abiertas en `BTF14/Micro-app` devolvió cero.
 - Se consolida el cierre de v1.1/UI: nueve vistas, importador CSV, escáner móvil, cierres/Reportes/CSV, `quantity_mode`, paginación alfabética y borrador recuperable de Ventas están integrados en `main`; migraciones versionadas 0001–0030.
 - Se sincronizan visión pública (README), estado operativo (CURRENT_STATE), handoff, encabezados vigentes de esquema/API/plan y este diario. Los snapshots históricos inferiores se preservan.

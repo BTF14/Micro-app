@@ -1,5 +1,17 @@
 # Runbook operativo — auditoría y aprovisionamiento Neon least-privilege
 
+## Perfil vigente — 0001–0034 / PR #427–#428
+
+La línea base actual en Neon `main` está en migraciones `0001–0034`; Run #21 de `neon-main-migrations.yml` confirma 34 applied / 0 pending y assertions `0019–0034`. No usar perfiles históricos 0030/0033 como esquema final vigente.
+
+Verificar en auditorías: `microapp_runtime` sin escritura DML directa sobre `organization_members`; rutas mediadas para altas y respuesta a invitaciones; trigger `guard_bcv_exchange_rate_producer()` SECURITY INVOKER; `platform_admins` y `platform_set_organization_active()`; invitaciones con `declined`, `list_user_pending_invitations` y `respond_organization_invitation`. En `0034.assertions.sql`, `pg_has_role(current_user, 'microapp_bcv_sync', 'SET')` condiciona el uso dinámico de `SET LOCAL ROLE`; el runner `microapp_migrator` no necesita SUPERUSER. PR #427/#428 están integrados.
+
+Los controles de mínimo privilegio no habilitan operaciones comerciales. Preservar Issue #53 OPEN/P0, AC-6 OPEN, BCV_SYNC_ENABLED=false, FX_CONTINGENCY_ENABLED=false y PRODUCTION: NOT READY.
+
+---
+
+
+
 - **Estado:** Fase 3B ejecutada en Neon main el 2026-11-13; ver evidencia de este turno abajo.
 - **Relacionado:** Issue #53 (OPEN/P0), PR #318 (merged), ADR-20261112-neon-backup-principal.
 - **Producción:** **NOT READY**.

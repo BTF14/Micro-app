@@ -1,5 +1,15 @@
 # Plan vigente — cierre v1.1 integrado en main — 2026-11-25
 
+## Reconciliación de avance — 2026-12-01
+
+PR #427, #428 y #429 están integrados en `main` SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`. El esquema vigente es 0001–0034 y Neon main confirmó 34 applied / 0 pending (Run #21; assertions 0019–0034). PR #427/#428 cerraron el hardening de invitaciones, membresías, productor BCV, administración de plataforma, preflight CSV y guardas de assertions; PR #429 integró PWA segura, estado offline y comprobante interno FISC-01. Vite ^8.3.8; override ws@8.23.1.
+
+Esto no cambia el plan de readiness: PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; presupuesto $0. FISC-01 sigue siendo control interno, no factura fiscal SENIAT.
+
+---
+
+
+
 - **Base auditada:** `main` = `e7186ae3d86873c577ce4fc8f922c364e3298919`, post-merge PR #417.
 - **Integrado:** los bloques v1.1/UI hasta #417, incluidas las nueve vistas, importador CSV, escáner móvil, cierres/Reportes/exportación CSV, `quantity_mode`, paginación `sort=name` y persistencia/recuperación de borrador de Ventas.
 - **Trabajo funcional:** no hay PRs funcionales abiertas en el corte. No se inicia otra implementación como parte de este plan.
@@ -1023,7 +1033,7 @@ El propietario solicita mantener versiones modernas para reducir exposición a v
 ### Base comprobada
 - Node range >=24.22.1 <25; mantener Node 24 LTS y llevarlo al parche actual tras verificar CI.
 - TypeScript 5.9.3; Hono 4.13.14; Workers types 5.20261026.1; Wrangler 4.152.0.
-- React/react-dom 19.3.1; tipos React 19.3.0; Vite 7.3.7; plugin-react 5.2.0; jsdom 26.1.0.
+- React/react-dom 19.3.1; tipos React 19.3.0; Vite ^8.3.8; plugin-react 5.2.0; jsdom 26.1.0.
 - pnpm lockfile v9 y override obligatorio undici@7.30.1.
 - Versiones latest estables observadas públicamente: TypeScript 7.0.2, Vite 8.3.5, plugin-react 6.1.2, jsdom 30.1.3, Wrangler 4.154.0, pnpm 12.16.1, Node 24.22.2 LTS. React/react-dom ya están en 19.3.1 y Hono en 4.13.14. Verificar siempre en registry antes de ejecutar porque las páginas pueden quedar desfasadas.
 - PRs #117–#120 fueron cerradas sin merge; no asumir esos upgrades aplicados.

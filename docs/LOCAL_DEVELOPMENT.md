@@ -1,5 +1,15 @@
 # Desarrollo local
 
+## Toolchain vigente
+
+El frontend de `main` usa Vite `^8.3.8` (no Vite 7). El override de dependencias exige `ws >=8.23.0` y resuelve `ws@8.23.1` (Dependabot #17). El resto de los requisitos de Node/pnpm se rigen por `.node-version` y `package.json` vigentes; no inferir versiones desde cortes históricos.
+
+Esquema vigente: migraciones 0001–0034. Para pruebas de migración/restore usar PostgreSQL 18 efímero, nunca Neon main. PR #427–#429 integrados al SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`.
+
+---
+
+
+
 ## Requisitos
 
 - **Node.js `24.22.2`** (definido en `.node-version`; rango soportado en `package.json`: `>=24.22.2 <25`).

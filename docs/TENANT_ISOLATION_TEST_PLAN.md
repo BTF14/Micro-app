@@ -1,5 +1,17 @@
 # Matriz de pruebas de autorización y aislamiento multiempresa
 
+## Extensión de cobertura de aislamiento — PR #427/#428
+
+Incluir en la matriz de pruebas el flujo de invitaciones pendientes autenticadas (`GET /api/auth/invitations`) y la respuesta explícita (`POST /api/auth/invitations/:invitationId/respond`), verificando que un usuario no puede enumerar invitaciones ajenas ni responder por otro tenant. Cubrir aceptación y estado persistido `declined`, así como revocación/invalidación de sesión cuando corresponda.
+
+Verificar que `microapp_runtime` no puede ejecutar DML directo sobre `organization_members`; que la ruta de bootstrap/membresía autorizada continúa funcionando; y que los triggers del productor BCV son SECURITY INVOKER. Incluir suspensión por platform admin y el rechazo de operaciones en organización suspendida. Aserciones 0034 deben correr con `microapp_migrator` no superusuario, usando `pg_has_role(..., 'SET')` para condicionar `SET LOCAL ROLE`.
+
+Esquema vigente 0001–0034; Neon main Run #21: 34 applied / 0 pending; assertions 0019–0034. Mantener gates de producción intactos.
+
+---
+
+
+
 **Estado:** implementación parcial con pruebas de integración existentes; este plan conserva los gates de aceptación que faltan.  
 **Fecha de revisión:** 2026-11-08 UTC.  
 **Rama base revisada:** `main` en `96e2e2d9f76bc8fcc3bab2fa9503e480545c8869`.

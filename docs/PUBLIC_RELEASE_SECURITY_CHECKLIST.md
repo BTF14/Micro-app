@@ -1,5 +1,17 @@
 # Revisión de exposición y seguridad del repositorio
 
+## Actualización de seguridad — PR #427–#429
+
+Integrado en main: migraciones 0001–0034 (Neon Run #21, 34 applied / 0 pending; assertions 0019–0034); guardas de 0034 compatibles con migrator no superusuario; runtime sin DML directo sobre organization_members; productor BCV SECURITY INVOKER; invitaciones sin oráculo con estado declined y endpoints list/respond; suspensión de organización por platform admin; preflight catalog-import y UUID inventory-counts endurecidos.
+
+PWA: cache solo del shell estático; `/api/*` y `/auth/*` Network-Only; sin POS offline. Dependencias: Vite ^8.3.8 y ws@8.23.1. El comprobante FISC-01 es interno y no fiscal. Evidencia backup #45/#46, restore aislado #7 (3451 ms, no caída total) y BCV #31 SUCCESS.
+
+No autorizar release por esta actualización: PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; coste $0.
+
+---
+
+
+
 **Estado:** repositorio público; tratar ramas e historial accesibles como contenido expuesto. Este documento no autoriza un cambio de visibilidad.
 
 ## Evidencia y límites

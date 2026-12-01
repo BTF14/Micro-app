@@ -1,5 +1,19 @@
 # Addendum API vivo — corte post-PR #417 — 2026-11-25
 
+## Contrato API vigente — invitaciones de organización (PR #427)
+
+Endpoints autenticados:
+- `GET /api/auth/invitations`: lista las invitaciones pendientes disponibles para la identidad autenticada; no acepta un usuario objetivo suministrado por el cliente.
+- `POST /api/auth/invitations/:invitationId/respond`: responde a una invitación concreta mediante acción explícita de aceptar o rechazar; el rechazo persiste estado `declined`.
+
+El contrato de datos incluye `list_user_pending_invitations` y `respond_organization_invitation`. La respuesta debe evitar oráculos de existencia/tenant y respetar sesión, identidad y autorización del usuario. La UI correspondiente es `PendingInvitations`. PR #427 integrado en main.
+
+Estado de base vigente: migraciones 0001–0034 aplicadas en Neon main (Run #21, 34 applied / 0 pending; assertions 0019–0034). Gates siguen cerrados: producción NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false.
+
+---
+
+
+
 **GitHub main:** `e7186ae3d86873c577ce4fc8f922c364e3298919`. El registro de rutas en `apps/api/src/index.ts` monta auth/Google; sucursales; catálogo y escritura; conteos, lectura y recepciones de inventario; importador CSV; checkout y detalle branch-scoped de ventas; turnos/cierres; reportes; estructura organizacional; contingencia FX; exchange rates/estado BCV; y `/health`.
 
 Rutas verificadas en los módulos montados:
@@ -11,7 +25,7 @@ Rutas verificadas en los módulos montados:
 - Reportes: `GET /api/orgs/:organizationId/reports/sales`, `sales.csv`, `inventory` e `inventory.csv`.
 - FX/BCV: sync-state, historial/latest de exchange rates, delegaciones y endpoints de contingencia.
 
-Main versiona migraciones `0001–0030`. `quantity_mode`, importación CSV y la paginación alfabética están integrados en el código de main; la contingencia manual continúa implementada pero deshabilitada por `FX_CONTINGENCY_ENABLED=false`. Las rutas y sus permisos se mantienen sujetas a autorización server-side.
+Main versiona migraciones `0001–0034`. `quantity_mode`, importación CSV y la paginación alfabética están integrados en el código de main; la contingencia manual continúa implementada pero deshabilitada por `FX_CONTINGENCY_ENABLED=false`. Las rutas y sus permisos se mantienen sujetas a autorización server-side.
 
 El estado de PRs, gates y próximo paso se mantiene exclusivamente en [CURRENT_STATE.md](CURRENT_STATE.md). No inferir que Neon main está migrada a 0030 ni que producción está lista: `PRODUCTION: NOT READY`.
 

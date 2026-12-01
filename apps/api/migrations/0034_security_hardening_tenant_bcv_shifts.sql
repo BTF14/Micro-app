@@ -219,9 +219,12 @@ BEGIN
   ELSE
     UPDATE public.organization_invitations SET status='declined',updated_at=pg_catalog.clock_timestamp()
      WHERE id=p_invitation_id;
+    -- A decliner is not yet a member, and audit_logs deliberately requires
+    -- non-null actors to belong to the organization. Keep the event without
+    -- inventing membership or attributing it to the inviter.
     INSERT INTO public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
-    VALUES(v_inv.organization_id,p_user_id,'organization_invitation.declined','organization_invitation',
-      p_invitation_id::text,pg_catalog.jsonb_build_object('role',v_inv.role,'email',v_inv.email));
+    VALUES(v_inv.organization_id,NULL,'organization_invitation.declined','organization_invitation',
+      p_invitation_id::text,pg_catalog.jsonb_build_object('responding_user_id',p_user_id,'role',v_inv.role,'email',v_inv.email));
   END IF;
 END;
 $respond_organization_invitation$;

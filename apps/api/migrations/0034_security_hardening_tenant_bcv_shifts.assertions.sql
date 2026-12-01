@@ -74,6 +74,8 @@ BEGIN
  PERFORM public.respond_organization_invitation(decline_id,inv_id,false);
  IF NOT EXISTS(SELECT 1 FROM public.organization_invitations WHERE id=inv_id AND status='declined')
  OR EXISTS(SELECT 1 FROM public.organization_members WHERE organization_id=org_id AND user_id=decline_id)
+ OR NOT EXISTS(SELECT 1 FROM public.audit_logs WHERE action='organization_invitation.declined'
+   AND entity_id=inv_id::text AND metadata->>'responding_user_id'=decline_id::text)
  THEN RAISE EXCEPTION '0034_INVITATION_DECLINE_FAILED'; END IF;
 END;
 $invitation_flow$;

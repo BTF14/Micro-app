@@ -1,5 +1,19 @@
 # Micro app
 
+## Corte documental vigente — 2026-12-01
+
+**Base verificada:** `main` = `f1b35fdc814d88a2afc935e549277f94de45ddb4`; PR #427, #428 y #429 integrados. Migraciones SQL `0001–0034`; Neon `main` verificado por `neon-main-migrations.yml` Run #21: **34 applied / 0 pending**, con aserciones `0019–0034`. Frontend: Vite `^8.3.8`. Dependencia transitiva fijada por override `ws >=8.23.0` → `ws@8.23.1` (Dependabot #17).
+
+**Cambios integrados:** hardening de membresías/invitaciones/BCV/plataforma de PR #427; guardas de rol para assertions de `0034` en PR #428; shell PWA estático, indicador offline, comprobante interno FISC-01 y footer comercial limpio en PR #429. El service worker no cachea ni intercepta `/api/*` ni `/auth/*`; no existe modo de ventas offline.
+
+**Evidencia operativa reportada y verificada:** `backup.yml` Runs #45/#46 SUCCESS (fail-closed); `backup-real-restore.yml` Run #7 SUCCESS, restore de volcado en PostgreSQL 18 efímero con ventana observada de 3451 ms (no equivale a simulacro total de caída); `bcv-sync.yml` Run #31 SUCCESS. Environments `production-backup` y `production-bcv-sync` limitados a `main`, sin Required reviewers bloqueantes para crons.
+
+**Gates que no cambian:** `PRODUCTION: NOT READY`; Issue #53 OPEN/P0; AC-6 OPEN; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; FISC-01 es control interno y NO factura fiscal SENIAT; presupuesto técnico USD 0. No interpretar los éxitos de CI/restore como autorización de producción.
+
+**Backups:** `backup.yml` respalda la base multi-tenant completa `neondb` (todas las organizaciones activas), excluyendo filas efímeras de `auth_sessions`, `auth_rate_limits` y `auth_bootstrap_attempts`. Para recuperar un solo comercio, nunca restaurar el dump completo directamente sobre Neon `main`; restaurar aislado en PostgreSQL 18 efímero y reconciliar solo el `organization_id` afectado respetando el ledger.
+
+---
+
 Sistema **POS e inventario multi-sucursal** independiente para comercios en Venezuela, con precios base en **USD** y liquidación trazable en **VES** mediante la tasa oficial del BCV. Diseñado para escritorio, tablet y móvil bajo una arquitectura de **monolito modular** en el borde (Cloudflare) y consistencia transaccional en PostgreSQL (Neon).
 
 > **Estado técnico:** el núcleo funcional está integrado en `main`: autenticación Google OAuth same-origin, administración de sucursales/almacenes/cajas, catálogo, inventario con ledger y conteos/recepciones, turnos de caja, sincronización BCV aislada y checkout POS en USD o VES.
@@ -23,7 +37,7 @@ El freeze comercial sigue activo; AC-6 OPEN; Issue #53 OPEN/P0; `BCV_SYNC_ENABLE
 El sistema separa interfaz estática, proxy same-origin, API de negocio, Cron de tasa BCV y librería monetaria compartida, sin introducir microservicios ni dependencias de ORM:
 
 ```text
-Navegador (React 19 + Vite 7 + TypeScript)
+Navegador (React 19 + Vite ^8.3.8 + TypeScript)
    │ same-origin (/api/*; cookies first-party; OAuth PKCE)
    ▼
 Cloudflare Pages + Pages Functions (functions/api/[[path]].ts)
@@ -34,7 +48,7 @@ Cloudflare Worker API (apps/api — Hono + TypeScript)
    ├─────────────────────────────────────────────┐
    ▼                                             ▼
 PostgreSQL 18 (Neon)                    Worker BCV aislado (pausado)
-Migraciones SQL 0001–0030               (apps/api/wrangler.bcv.toml)
+Migraciones SQL 0001–0034               (apps/api/wrangler.bcv.toml)
 Roles: migrator / runtime /             Triggers conservados; BCV_SYNC_ENABLED=false
        bcv_sync / backup
 
@@ -50,9 +64,9 @@ packages/money → aritmética decimal exacta con bigint, compartida entre Web y
 
 | Ruta | Responsabilidad |
 |---|---|
-| `apps/web/` | SPA en React 19, Vite 7 y TypeScript. Nueve vistas: Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas POS, Estructura organizacional, Gestión cambiaria y Reportes. Incluye importador CSV, escáner móvil, calculadora de vuelto, paginación alfabética de 25 elementos y recuperación del borrador de Ventas. |
+| `apps/web/` | SPA en React 19, Vite ^8.3.8 y TypeScript. Nueve vistas: Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas POS, Estructura organizacional, Gestión cambiaria y Reportes. Incluye importador CSV, escáner móvil, calculadora de vuelto, paginación alfabética de 25 elementos y recuperación del borrador de Ventas. |
 | `functions/api/[[path]].ts` | Proxy same-origin de Cloudflare Pages Functions hacia el Worker mediante Service Binding `API`; conserva `CF-Connecting-IP`, reescribe el `Path` de cookies PKCE y bloquea previews con `503`. |
-| `apps/api/` | API HTTP en Hono sobre Cloudflare Workers; migraciones SQL `0001–0030` y aserciones rollback-safe. Incluye `wrangler.toml` (API + limpieza horaria de metadatos de autenticación) y `wrangler.bcv.toml` (Worker Cron BCV aislado). |
+| `apps/api/` | API HTTP en Hono sobre Cloudflare Workers; migraciones SQL `0001–0034` y aserciones rollback-safe. Incluye `wrangler.toml` (API + limpieza horaria de metadatos de autenticación) y `wrangler.bcv.toml` (Worker Cron BCV aislado). |
 | `packages/money/` | Librería compartida `@micro-app/money` con aritmética decimal fija sobre `bigint`; evita punto flotante binario para dinero y cantidades. |
 | `scripts/` | Runner fail-closed de migraciones (`scripts/db/migrate.sh`), adopción de baseline, verificación/restauración cifrada con `age`, auditoría de privilegios PostgreSQL y pruebas de contrato. |
 | `docs/` y `odd/` | Constitución operativa, ADRs (`docs/decisions/`), especificaciones de dominio (`docs/sdd/`), continuidad, runbooks de DR/Neon y tareas ODD. |
@@ -129,7 +143,7 @@ Los cambios se verifican mediante workflows dedicados en `.github/workflows/`. E
 | Área | Workflows | Propósito |
 |---|---|---|
 | **Calidad e integración** | [CI](.github/workflows/ci.yml), [Playwright E2E](.github/workflows/playwright-e2e.yml) | Build, post-build, unit tests, suites PostgreSQL 18 con roles mínimos, lifecycle de cajero y smoke E2E Chromium. |
-| **Base de datos y Neon** | [Migration check](.github/workflows/migration-check.yml), [Migration runner](.github/workflows/migration-runner.yml), [Neon main migrations](.github/workflows/neon-main-migrations.yml) | Validación limpia `0001–0030`, aserciones de permisos/ownership, runner idempotente con checksums SHA-256 y despacho protegido para Neon `main`. |
+| **Base de datos y Neon** | [Migration check](.github/workflows/migration-check.yml), [Migration runner](.github/workflows/migration-runner.yml), [Neon main migrations](.github/workflows/neon-main-migrations.yml) | Validación limpia `0001–0034`, aserciones de permisos/ownership, runner idempotente con checksums SHA-256 y despacho protegido para Neon `main`. |
 | **Backup y DR** | [Backup](.github/workflows/backup.yml), [Restore real](.github/workflows/backup-real-restore.yml), [Restore smoke](.github/workflows/backup-restore-smoke.yml) | Respaldo cifrado con `age` + sidecar SHA-256, verificación de restauración aislada en PostgreSQL 18 y pruebas de contrato. |
 | **Seguridad y dependencias** | [Semgrep](.github/workflows/semgrep.yml), [Security scan](.github/workflows/security-scan.yml), [Secret history](.github/workflows/secret-history-scan.yml), [Dependency review](.github/workflows/dependency-review.yml), [Daily dependency watch](.github/workflows/daily-dependency-watch.yml) | SAST, Trivy, detección de secretos en historia Git y vigilancia diaria de solo lectura. |
 

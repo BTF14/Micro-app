@@ -1,5 +1,20 @@
 ## Curación aprobada — 2026-11-17 (catalogar; no instalar paquetes globales)
 
+## Registro vigente — corte main 2026-12-01
+
+- Main SHA: `f1b35fdc814d88a2afc935e549277f94de45ddb4`; PR #427/#428/#429 integrados.
+- Esquema Neon main: migraciones 0001–0034; Run #21 = 34 applied / 0 pending y assertions 0019–0034.
+- Runtime/DB: `organization_members` sin DML directo para `microapp_runtime`; productor BCV con trigger SECURITY INVOKER; plataforma con `platform_admins` y `platform_set_organization_active()`; invitaciones con `declined` y funciones list/respond.
+- API invitaciones: `GET /api/auth/invitations`; `POST /api/auth/invitations/:invitationId/respond`; UI `PendingInvitations`.
+- Frontend/deps: Vite ^8.3.8; override `ws >=8.23.0` → `ws@8.23.1`; PWA shell-only y Network-Only para `/api/*`, `/auth/*`.
+- Evidencia: backup #45/#46 SUCCESS; restore #7 SUCCESS (3451 ms de restauración aislada PostgreSQL 18, no caída total); BCV #31 SUCCESS.
+- Environments cron: `production-backup` y `production-bcv-sync`, solo main, sin Required reviewers bloqueantes.
+- Gates: PRODUCTION NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; flags BCV/FX false; coste $0; FISC-01 no fiscal.
+
+---
+
+
+
 | Recurso | Licencia / versión | Alcance permitido | Exclusiones y controles | Momento |
 |---|---|---|---|---|
 | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance) | 1.0.1; código Apache-2.0, guías CC-BY 4.0 | React + Vite + CSS estándar; Baseline Widely Available, tablas móviles, formularios, accesibilidad y patrones web directamente aplicables. | Fijar versión/commit; desactivar telemetría con DISABLE_TELEMETRY=1; no ejecutar legacy-scan masivo; excluir extensions, WebMCP, WASM, built-in AI, custom elements, Tailwind y SSR. No convertirlo en dependencia del runtime. | Adoptar selectivamente para Carril A; catalogado en Paso 1. |

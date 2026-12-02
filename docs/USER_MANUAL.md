@@ -1,5 +1,32 @@
 # Manual de usuario de Micro app
 
+## Novedades de uso — invitaciones, instalación PWA y comprobante
+
+### Invitaciones pendientes a un negocio
+
+1. Inicia sesión con la cuenta a la que se envió la invitación.
+2. Abre la sección o aviso **Invitaciones pendientes** cuando aparezca en la aplicación.
+3. Revisa el negocio y la invitación recibida.
+4. Pulsa **Aceptar** para incorporarte con el rol asignado, o **Rechazar** si no deseas unirte.
+5. Si aceptas, vuelve a la selección/área de negocio y confirma que tienes acceso. Si rechazas, la invitación deja de estar pendiente. Si no aparece una invitación esperada, confirma que iniciaste sesión con la cuenta correcta y solicita al propietario que revise la invitación.
+
+### Instalar Micro-app como aplicación (PWA)
+
+**Android:** abre Micro-app en Chrome, usa la opción del navegador **Instalar aplicación** o **Añadir a pantalla de inicio** cuando esté disponible y confirma.  
+**PC:** abre Micro-app en un navegador compatible (por ejemplo, Chrome o Edge) y selecciona el icono/opción **Instalar** de la barra de direcciones o del menú del navegador. La opción de instalación solo aparece cuando el navegador cumple los requisitos.
+
+La aplicación puede conservar el shell estático para abrir la interfaz. El aviso **“Sin conexión a internet”** significa que no hay conectividad disponible: no se pueden consultar ni actualizar tasas BCV, autenticar/consultar datos del servidor ni registrar ventas sin conexión. **No existe modo POS offline**; espera a recuperar conexión antes de continuar una venta.
+
+### Imprimir comprobante interno (FISC-01)
+
+Después de completar una venta, utiliza **Imprimir comprobante** en el comprobante/resultado de la venta y selecciona la impresora o destino PDF del dispositivo. Comprueba la vista previa y el papel antes de entregar el documento.
+
+**Importante:** FISC-01 es un comprobante de control interno de la operación. **NO es una factura fiscal, no sustituye una factura fiscal y no está autorizado como documento fiscal SENIAT.** Sigue el procedimiento fiscal aplicable al comercio por separado.
+
+---
+
+
+
 ¡Bienvenido! Este manual te acompaña paso a paso para que puedas trabajar con tranquilidad. Micro app reúne la consulta de productos, existencias, caja, ventas y reportes de tu negocio. Los botones y pantallas que ves pueden variar según los permisos que te haya asignado el administrador.
 
 ## 1. Cómo entrar

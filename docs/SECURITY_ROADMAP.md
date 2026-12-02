@@ -1,4 +1,16 @@
 > **Estado reconciliado — Paso 3A, 2026-11-18 — base exacta main 25dbf6e40a99e011c951ab55338de6d4b98332ad (post-merge PR #381).**
+
+## Estado de seguridad integrado — 2026-12-01
+
+PR #427/#428 integrados. Migración 0034 y sus assertions forman parte del esquema aplicado 0001–0034 (Neon main Run #21: 34 applied / 0 pending; assertions 0019–0034). Se revoca DML de tabla a `microapp_runtime` sobre `organization_members`; el trigger productor BCV es SECURITY INVOKER; invitaciones evitan oráculos e incluyen `declined`, RPC list/respond, endpoints autenticados y UI PendingInvitations; platform admin puede suspender organizaciones. El preflight de `catalog-import` y la normalización UUID de `inventory-counts` están reforzados. La aserción 0034 usa `pg_has_role` para no requerir SUPERUSER a `microapp_migrator`.
+
+PR #429 añade PWA limitada al shell estático; `/api/*` y `/auth/*` permanecen Network-Only. El aviso offline no habilita ventas offline. Vite ^8.3.8 y ws@8.23.1.
+
+No marcar producción como lista: Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; PRODUCTION: NOT READY; FISC-01 no es factura SENIAT; presupuesto $0.
+
+---
+
+
 >
 > **Nivel 1: CERRADO / RECONCILIADO para desbloquear Paso 3B (implementación 0027).** Evidencia viva: main protected=true y seis checks obligatorios; backup cifrado diario y restore real cifrado de hoy; smoke PostgreSQL 18 sintético poblado 0001–0026 con recibos 0025 y tablas 0026 round-trip; canary de fallo controlado + correo y ACK explícito confirmado por el propietario; CORS Worker y bundle Pages verificados hoy; propietario confirma GitHub, Cloudflare y Neon en Free ($0), sin tarjeta, R2 ni billing activo.
 >
@@ -835,7 +847,7 @@ La actualización frecuente reduce exposición a vulnerabilidades conocidas solo
 
 - PR #143 añadió el smoke test sintético de backup/restore. El run [40849605695](https://github.com/BTF14/Micro-app/actions/runs/40849605695) terminó en `success` para SHA `11f4efe24d8ee94f57a068c28867f8cae0aed394`. Verifica datos sintéticos relacionados, checksum, cifrado/descifrado, manifiesto de 13 tablas/constraints/relaciones y exclusión de tablas efímeras.
 - El punto de backup continúa **parcialmente verificado**: no se han medido RPO/RTO reales ni probado la alerta de fallo y el coste $0; no confundir el laboratorio sintético con la restauración integral de una copia real.
-- PR #142 actualizó Wrangler y workers-types a versiones compatibles y fijó Node en `>=24.22.2 <25`, manteniendo TypeScript 5, Vite 7 y `undici@7.30.1`.
+- PR #142 actualizó Wrangler y workers-types a versiones compatibles y fijó Node en `>=24.22.2 <25`, manteniendo TypeScript 5 y `undici@7.30.1`; la referencia a Vite 7 corresponde a ese corte histórico y fue sustituida en main por Vite `^8.3.8`.
 - El monitor diario [run 40845877052](https://github.com/BTF14/Micro-app/actions/runs/40845877052) reportó `No known vulnerabilities found` en SHA anterior a #142. Detectó majors estables de Vite, plugin React, jsdom y TypeScript; evaluar compatibilidad antes de actualizar, sin hacer upgrades masivos a ciegas.
 - La rama de corrección del monitor `fix/dependency-watch-report-20261029` ya no contiene cambios exclusivos frente a `main` (0 ahead, 4 behind); no abrir una PR redundante. La siguiente ejecución programada debe informar las versiones actuales tras #142.
 

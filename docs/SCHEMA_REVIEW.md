@@ -1,5 +1,17 @@
 # Estado del repositorio — 2026-11-20
 
+## Reconciliación vigente — 2026-12-01 — 0034
+
+Revisión de esquema actualizada hasta `0001–0034`, aplicadas en Neon `main` (Run #21: 34 applied / 0 pending; assertions 0019–0034). PR #427/#428 integrados.
+
+El tramo 0031–0034 incluye `platform_admins`, `organization_invitations` con estado `declined`, `list_user_pending_invitations`, `respond_organization_invitation`, `guard_bcv_exchange_rate_producer()` SECURITY INVOKER, `platform_set_organization_active()` y guardas `pg_has_role(..., 'SET')` para no requerir que `microapp_migrator` sea superusuario. Runtime pierde DML directo de tabla en `organization_members`; la ruta de bootstrap/membresía queda mediada por RPC/función autorizada. Mantener separación entre roles migrator/runtime/producer/backup.
+
+La evidencia de aplicación y assertions corresponde a Neon main Run #21; no inferir readiness de producción. Gates inmutables: PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; presupuesto $0.
+
+---
+
+
+
 - GitHub main verificado: `5b9bbec69b7fcd006dcbfa9dd4a9a7bd1ac80061`; PR #388 y #389 MERGED.
 - Migraciones versionadas en main: 0001–0027. PR #390 OPEN / Draft agrega únicamente en su rama la migración aditiva 0028 para `quantity_mode` y snapshots históricos de líneas de venta.
 - PR #385/#386 siguen fuera de alcance y no fueron modificadas.

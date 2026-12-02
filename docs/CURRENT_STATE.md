@@ -1,5 +1,20 @@
 # Estado vigente — corte post-PR #417 — 2026-11-25
 
+## Corte vigente — main PR #427–#429 — 2026-12-01
+
+- **SHA exacto:** `f1b35fdc814d88a2afc935e549277f94de45ddb4`; PR #427, #428 y #429 MERGED.
+- **Base de datos:** migraciones `0001–0034` aplicadas y verificadas en Neon `main`; `neon-main-migrations.yml` Run #21: 34 applied / 0 pending y aserciones `0019–0034`.
+- **Hardening #427/#428:** `microapp_runtime` sin escritura DML directa en `organization_members`; trigger productor BCV `SECURITY INVOKER`; invitaciones sin oráculo, estado `declined`, RPC `list_user_pending_invitations` / `respond_organization_invitation`, endpoints REST y UI `PendingInvitations`; suspensión de organización por platform admin; preflight seguro de `catalog-import`; normalización UUID en `inventory-counts`; guardas `pg_has_role(..., 'SET')` en assertions 0034 para `microapp_migrator` no superusuario.
+- **Dependencias:** override `ws >=8.23.0` resuelve `ws@8.23.1` (Dependabot #17); Vite `^8.3.8`.
+- **Web #429:** PWA instalable con cache solo del shell estático; `/api/*` y `/auth/*` Network-Only; indicador offline; no ventas offline; impresión de comprobante FISC-01 y footer comercial limpio.
+- **Evidencia:** backup fail-closed Runs #45/#46 SUCCESS; restore aislado Run #7 SUCCESS, 3451 ms de ventana de restauración del dump en PostgreSQL 18 efímero (no simulacro total de caída); BCV sync Run #31 SUCCESS. Environments `production-backup` y `production-bcv-sync` restringidos a `main`, sin aprobadores requeridos que bloqueen cron.
+- **Backups multi-tenant:** el dump incluye todas las organizaciones activas en `neondb`, salvo filas efímeras de `auth_sessions`, `auth_rate_limits`, `auth_bootstrap_attempts`. Recuperación de un comercio: restore aislado PostgreSQL 18 y reconciliación selectiva por `organization_id`; nunca volcar completo sobre Neon main.
+- **Gates congelados:** `PRODUCTION: NOT READY`; Issue #53 OPEN/P0; AC-6 OPEN; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; FISC-01 control interno, no factura fiscal SENIAT; presupuesto técnico $0.
+
+---
+
+
+
 - **Repositorio/base exacta:** `BTF14/Micro-app`; `main` = `e7186ae3d86873c577ce4fc8f922c364e3298919` (merge commit de PR #417, verificado en GitHub).
 - **Integración:** PR #417 MERGED. No hay PRs funcionales abiertas en el repositorio al momento de este corte; el trabajo integrado de producto/UI v1.1 está en `main`.
 - **Capacidades vigentes:** nueve vistas; importador CSV; escáner móvil; cierres, Reportes y exportación CSV; `quantity_mode` y snapshots; paginación alfabética `sort=name` de 25; borrador persistente/recuperable en Ventas; migraciones versionadas `0001–0030`. Este inventario describe GitHub `main`; no implica que Neon `main` haya aplicado automáticamente todas las migraciones.

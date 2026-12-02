@@ -1,5 +1,17 @@
 # Plan de evolución de arquitectura — Micro app
 
+## Estado de arquitectura al 2026-12-01
+
+PR #427/#428/#429 integrados en main SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`. Neon main tiene migraciones 0001–0034 aplicadas y verificadas (Run #21: 34 applied / 0 pending; assertions 0019–0034).
+
+La evolución integrada comprende hardening de tenant/membresías e invitaciones (estado declined, funciones list/respond, API y UI PendingInvitations), seguridad del productor BCV SECURITY INVOKER, suspensión de organización por platform admin, guardas de assertions 0034 para migrator no superusuario, preflight de importación y normalización UUID de conteos. En web, PWA shell-only con `/api/*` y `/auth/*` Network-Only, indicador offline y comprobante interno FISC-01. Toolchain Vite ^8.3.8; ws@8.23.1.
+
+No evolucionar a modo offline transaccional ni a facturación fiscal por inferencia de estas capacidades. FISC-01 es control interno y no factura fiscal SENIAT. Mantener PRODUCTION: NOT READY, Issue #53 OPEN/P0, AC-6 OPEN, BCV_SYNC_ENABLED=false, FX_CONTINGENCY_ENABLED=false y presupuesto $0.
+
+---
+
+
+
 **Estado:** propuesta de trabajo; no es una auditoría técnica completada ni autoriza una migración.  
 **Objetivo:** evolucionar el producto con seguridad, compatibilidad y capacidad de crecimiento para varias organizaciones (tiendas/negocios) y sus sucursales, evitando reescrituras y cambios que rompan operaciones existentes.
 

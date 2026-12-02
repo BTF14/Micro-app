@@ -1,5 +1,15 @@
 # Addendum vigente de firma — 2026-11-17
 
+## Corte documental — evidencia sin autorización GO
+
+Estado técnico al 2026-12-01: main `f1b35fdc814d88a2afc935e549277f94de45ddb4`; PR #427/#428/#429 integrados; Neon main migraciones 0001–0034 verificadas en Run #21 (34 applied / 0 pending; assertions 0019–0034). Backup Runs #45/#46 SUCCESS; restore aislado Run #7 SUCCESS (3451 ms de restauración del dump PostgreSQL 18, no simulacro total); BCV sync Run #31 SUCCESS. Environments de backup/BCV restringidos a main sin Required reviewers bloqueantes.
+
+Estos resultados no completan sign-off. Mantener **PRODUCTION: NOT READY**, Issue #53 OPEN/P0, AC-6 OPEN, BCV_SYNC_ENABLED=false, FX_CONTINGENCY_ENABLED=false y presupuesto $0. FISC-01 es control interno, no factura fiscal SENIAT. La evidencia de restore de dump no es RTO extremo a extremo ni simulacro de caída de proveedor.
+
+---
+
+
+
 - **Base:** `main` = `d6760bf3da0e0c080c2f4ead3d518ce4e30bc589`; PR #374 y #375 MERGED.
 - **Primera persistencia BCV:** run [BCV Node TLS sync #1](https://github.com/BTF14/Micro-app/actions/runs/43977544849), SUCCESS, `outcome=inserted`; observación API/panel del propietario a `2026-11-16T23:17:15Z`: `effectiveDate=2026-11-17`, `status=scheduled`. Cierra únicamente la primera inserción real, no estabilidad posterior.
 - **Confirmaciones registradas:** smoke autenticado en staging con Brave Shields [x]; aceptación propietaria del objetivo RPO diario ~24 h y RTO plataforma best-effort ≤4 h [x]. No sustituyen mediciones operativas formales, simulacro de recuperación ni evidencia de cumplimiento sostenido.

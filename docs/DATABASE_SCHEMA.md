@@ -1,6 +1,18 @@
 # Estado vigente del esquema — corte post-PR #417 — 2026-11-25
 
-- **GitHub main:** `e7186ae3d86873c577ce4fc8f922c364e3298919`; migraciones versionadas `0001–0030` en `apps/api/migrations/` (DDL y assertions). Incluyen `0028` para `products.quantity_mode` y snapshots de venta, `0029` para lotes de importación de catálogo y `0030` para la corrección de transición de expiración FX.
+## Estado de esquema vigente — migraciones 0001–0034
+
+El esquema vigente de `main` comprende `0001–0034`; Neon `main` confirmó 34 applied / 0 pending en `neon-main-migrations.yml` Run #21 y ejecutó las aserciones `0019–0034`.
+
+Migraciones recientes: `0031` preserva la tasa BCV diaria confirmada y añade funciones de selección/baseline; `0032` incorpora invitaciones de organización, gestión de miembros y ciclo de vida de turnos; `0033` incorpora `platform_admins`, auditoría de plataforma y provisión/suspensión de tenants; `0034` endurece membresías, productor BCV, invitaciones (incluido `declined`), suspensión de organización y aserciones de roles. Objetos/contratos relevantes: `platform_admins`, `organization_invitations` (estado `declined`), `list_user_pending_invitations`, `respond_organization_invitation`, `guard_bcv_exchange_rate_producer()` como SECURITY INVOKER y `platform_set_organization_active()`.
+
+La aserción de `0034` usa `pg_has_role(current_user, 'microapp_bcv_sync', 'SET')` para ejecutar `SET LOCAL ROLE` solo si el migrator puede asumir el rol; admite `microapp_migrator` no superusuario. `microapp_runtime` no tiene DML directo sobre `organization_members`; el trigger productor BCV corre SECURITY INVOKER. PR #427/#428 integrados. Gates comerciales permanecen congelados (PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false).
+
+---
+
+
+
+- **GitHub main:** `e7186ae3d86873c577ce4fc8f922c364e3298919`; migraciones versionadas `0001–0034` en `apps/api/migrations/` (DDL y assertions). Incluyen `0028` para `products.quantity_mode` y snapshots de venta, `0029` para lotes de importación de catálogo y `0030` para la corrección de transición de expiración FX.
 - **Fuente de verdad remota:** este encabezado acredita el código/migraciones versionados en GitHub, no la aplicación en Neon `main`. Verificar el ledger remoto por procedimiento autorizado antes de afirmar su versión; esta tarea no consulta ni modifica Neon.
 - **Modelo vigente:** catálogo con modo de cantidad; ventas con snapshots; inventario por almacén mediante ledger append-only y balances proyectados; sucursales, cajas/turnos, recepciones, tasas BCV, contingencia FX y lotes de importación.
 - **API:** las rutas y contratos montados se describen en [API_INTEGRATION.md](API_INTEGRATION.md); estado de PRs y siguiente paso solo en [CURRENT_STATE.md](CURRENT_STATE.md).

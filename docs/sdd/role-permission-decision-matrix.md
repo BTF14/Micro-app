@@ -1,5 +1,21 @@
 # Matriz de decisión de permisos comerciales — APROBADA
 
+## Addendum de contrato de roles — PR #427/#428
+
+Esquema vigente: migraciones 0001–0034, aplicadas en Neon main (Run #21: 34 applied / 0 pending; assertions 0019–0034).
+
+- `microapp_runtime`: sin DML directo sobre `organization_members`; la gestión de membresías debe seguir la ruta autorizada de bootstrap/invitación y no grants directos a la tabla.
+- `microapp_migrator`: no requiere SUPERUSER para las assertions de 0034. La prueba de asunción del rol productor se condiciona con `pg_has_role(current_user, 'microapp_bcv_sync', 'SET')`; solo entonces se ejecuta `SET LOCAL ROLE` dinámico.
+- Productor BCV: trigger `guard_bcv_exchange_rate_producer()` SECURITY INVOKER, con comprobación del contexto de ejecución; no convertirlo en SECURITY DEFINER.
+- Plataforma: `platform_admins` y `platform_set_organization_active()` habilitan suspensión administrativa de organización, separada de roles operativos del tenant.
+- Invitaciones: `organization_invitations` soporta `declined`; `list_user_pending_invitations` y `respond_organization_invitation` median el flujo; API `GET /api/auth/invitations` y `POST /api/auth/invitations/:invitationId/respond`; UI `PendingInvitations`.
+
+PR #427/#428 integrados. Gates congelados: Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; PRODUCTION: NOT READY.
+
+---
+
+
+
 **Estado: APROBADA (2026-10-31).** El propietario definió explícitamente las decisiones de ventas, devoluciones y gestión de miembros, y delegó explícitamente en la IA ("elige la mejor opción o inspírate en las demás SaaS parecidas... hacerlo con criterio y fundamentos") el resto de las celdas, con el mandato de aplicar criterio técnico fundamentado. Esta matriz documenta ambas fuentes por separado para trazabilidad. La implementación de autorización ya existe parcialmente en `authorization.ts` y se usa en catálogo e inventario; todavía no cubre todos los handlers de la matriz ni se ha validado contra Neon autorizado.
 
 ## Estado de implementación — 2026-11-08

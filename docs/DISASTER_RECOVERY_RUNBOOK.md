@@ -1,5 +1,33 @@
 # Disaster Recovery Runbook — Micro-app
 
+## Alcance del backup multi-tenant y restauración selectiva
+
+El workflow `backup.yml` respalda la base completa multi-tenant `neondb`: todas las organizaciones activas, excluyendo únicamente filas efímeras de `auth_sessions`, `auth_rate_limits` y `auth_bootstrap_attempts`. El artefacto no es un backup separado por comercio.
+
+### Restauración selectiva por un solo comercio (`organization_id`)
+
+**Regla obligatoria: NUNCA restaurar un volcado completo directamente sobre Neon `main` para recuperar los datos de una sola organización.** El volcado incluye a los demás comercios y una restauración directa podría sobrescribir sus datos.
+
+Procedimiento seguro:
+1. Verificar el artefacto `.dump.age` y su sidecar SHA-256 antes de usarlo.
+2. Restaurar el volcado completo únicamente en una instancia o branch efímero y aislado de PostgreSQL 18, sin conexión de escritura a Neon `main`.
+3. Extraer y validar solo las filas asociadas al `organization_id` afectado. Identificar todas las tablas dependientes y preservar claves, referencias, secuencias, auditoría y consistencia temporal.
+4. Respetar estrictamente la integridad del ledger/Kardex, inmutabilidad de movimientos, snapshots de venta/pago, relaciones de sucursal/almacén/caja y las invariantes tenant. No copiar saldos derivados como sustituto de sus movimientos fuente.
+5. Preparar y revisar la reconciliación aislada; aplicar únicamente el conjunto de datos autorizado mediante procedimiento controlado y con respaldo previo. No ejecutar un restore global ni un `pg_restore` indiscriminado contra Neon main.
+6. Verificar conteos, referencias, ledger y aislamiento entre organizaciones; documentar el resultado y destruir la instancia/branch efímero al terminar.
+
+Si no puede demostrarse la integridad del conjunto selectivo, detenerse y escalar: no improvisar una importación parcial.
+
+### Environments de automatización
+
+Los GitHub Environments `production-backup` y `production-bcv-sync` están limitados a la rama `main`. No tienen `Required reviewers` bloqueantes: los crons automáticos deben poder ejecutarse sin aprobación humana interactiva. Esto no elimina los permisos mínimos ni los controles fail-closed del workflow.
+
+Evidencia al corte: backup fail-closed Runs #45/#46 SUCCESS; restore aislado Run #7 SUCCESS con 3451 ms de ventana de restauración del volcado en PostgreSQL 18 efímero. Esa cifra mide la operación del dump restaurado, no un simulacro de caída total ni el RTO extremo a extremo. BCV sync Run #31 SUCCESS.
+
+---
+
+
+
 **Status:** operator procedure / pre-production. This document is not evidence of a completed DR drill.  
 **Gate:** Issue #53 remains OPEN/P0; **PRODUCTION: NOT READY**.  
 **Target:** PostgreSQL 18, clean isolated restore target.  

@@ -1,5 +1,19 @@
 # Handoff vigente — sincronización post-PR #417 — 2026-11-25
 
+## Handoff vigente — 2026-12-01 — documentación post #429
+
+**Punto de partida obligatorio:** `main` SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`. PR #427/#428/#429 MERGED. Migraciones `0001–0034` aplicadas en Neon main (Run #21: 34 applied / 0 pending; assertions 0019–0034). Vite `^8.3.8`, `ws@8.23.1`.
+
+Estado integrado: hardening tenant/BCV/invitaciones y platform admin (#427); role guard en assertions 0034 (#428); PWA shell estático Network-Only para `/api/*` y `/auth/*`, aviso offline, recibo interno FISC-01 y footer limpio (#429). Invitaciones disponibles mediante `GET /api/auth/invitations` y `POST /api/auth/invitations/:invitationId/respond`; la UI es `PendingInvitations`.
+
+Evidencia: backup Runs #45/#46 SUCCESS; restore real aislado Run #7 SUCCESS (3451 ms de restore del volcado, no caída total); BCV sync Run #31 SUCCESS. Environments de backup/BCV limitados a main sin Required reviewers bloqueantes.
+
+No cambiar: `PRODUCTION: NOT READY`, Issue #53 OPEN/P0, AC-6 OPEN, `BCV_SYNC_ENABLED=false`, `FX_CONTINGENCY_ENABLED=false`, FISC-01 no fiscal/SENIAT y coste $0. No modificar `docs/PRODUCTION_READINESS.md`, `docs/progress/*`, ADRs ni snapshots históricos inferiores de STATE_JOURNAL/CURRENT_STATE. Para recuperación selectiva de un tenant, restaurar primero dump en PostgreSQL 18 efímero; nunca restaurar el dump global sobre Neon main.
+
+---
+
+
+
 Fuente única del estado operativo y del SHA vivo: **[docs/CURRENT_STATE.md](CURRENT_STATE.md)**. Consultarlo primero y verificar el HEAD actual de `main`, PRs y checks en GitHub antes de actuar. El README describe la visión pública/arquitectura; no duplicar aquí sus tablas ni el registro histórico de [STATE_JOURNAL.md](STATE_JOURNAL.md).
 
 - Base auditada: `main` = `e7186ae3d86873c577ce4fc8f922c364e3298919`; PR #417 MERGED; cero PRs funcionales abiertas en el corte.
@@ -666,7 +680,7 @@ Primero releer este bloque, verificar GitHub en vivo y mantener separados los pe
 - Base de trabajo: `b469e05ec9d687f8f4fc98c3bdbf945ce7982370`; rama documental `docs/reconcile-production-readiness-20261114`. No se cambió main.
 - Triage read-only: #314 HEAD `c19282f5227eaf05ee38c8672666f0731ffd5a0d`, 14/14 check-runs SUCCESS y 10/10 workflow runs SUCCESS exact-HEAD; su `.node-version` es 24.22.2 y `apps/web/package.json` fija Vitest 5.1.0 + jsdom 31.0.0. La rama está 48 commits detrás de la base solicitada; requiere actualización y revalidación exact-SHA antes de merge.
 - #315 HEAD `e45eb4e16306d14a55a034fca26983ab9a4fb94`; Vite 8.3.7, Vitest 5.1.0 y Node 24.22.2 constan en sus archivos; GitHub muestra 15/15 check-runs SUCCESS exact-HEAD. La consulta de status contexts y del wrapper de workflow runs PR-triggered no devolvió entradas, pero eso no invalida los 15 check-runs observados. Está 19 commits detrás y requiere actualización/revalidación exact-SHA.
-- #316 HEAD `d31ebd8f6d52c890e15779e85f517c8475a59898`; 14 check-runs exact-HEAD con 3 FAILURE: Cloudflare Pages, verify/CI y Chromium authentication smoke; los otros 11 SUCCESS. El log confirma incompatibilidad plugin-react 6.2.1 con Vite 7.3.7 (`vite/internal` no exportado). Mantener sin merge; después de integrar #315, solicitar `@dependabot rebase` y revalidar.
+- #316 HEAD `d31ebd8f6d52c890e15779e85f517c8475a59898`; 14 check-runs exact-HEAD con 3 FAILURE: Cloudflare Pages, verify/CI y Chromium authentication smoke; los otros 11 SUCCESS. El log confirma incompatibilidad plugin-react 6.2.1 con Vite 7.3.7 (`vite/internal` no exportado; incidencia de ese corte histórico, ya superada: el Vite vigente es `^8.3.8`). Mantener sin merge; después de integrar #315, solicitar `@dependabot rebase` y revalidar.
 - #193 continúa OPEN sin reviews ni threads; su rama tiene 5 commits propios, 137 detrás de la base y 12/12 check-runs SUCCESS en su SHA antiguo.
 - Orden recomendado de Dependabot: #314 primero; después actualizar/rebasar #315 sobre el main resultante y verificar que el lockfile conserve jsdom 31 antes de fusionar; solo tras integrar Vite 8 solicitar `@dependabot rebase` en #316 y validar el nuevo HEAD. Su único archivo es el borrador de alcance Fase B. Transferencias inter-sucursal quedan como Fase C: despacho, tránsito, recepción, discrepancias registradas y resolución humana auditada; no crear ajustes automáticos. Se recomienda extraer a issue/documento de backlog antes de autorizar el cierre. No se cerró.
 - **PR documental #359:** abierta, no fusionada; HEAD exacto `61339fe7d94f711b3c295dc3dc9d1df84789dbbc`, base `b469e05ec9d687f8f4fc98c3bdbf945ce7982370`, 1 commit/7 archivos, `mergeable=true`; 13/13 check-runs SUCCESS exact-HEAD, sin check-run pendiente ni fallo. `generate-progress`, `validate-odd-docs`, `verify`, `postgres-migration`, `migration-runner`, Chromium, Cloudflare Pages y Workers Builds SUCCESS. Diez workflows `pull_request`: ocho SUCCESS y dos registros (Secret history scan y Database migration validation) permanecen `pending` sin jobs asignados; los contextos exact-HEAD correspondientes aparecen SUCCESS en la colección de checks. Los dos workflows `push` terminaron SUCCESS. El workflow Python ejecutó dos veces, SHA-256 de los tres artefactos coincidentes; `validate-agent-docs.py` validó 8 artefactos requeridos, 6 secciones contractuales, enlaces locales y 11 perfiles; 3 tests de regresión OK. Porcentajes: implementación 55.6% (10/18), readiness 52.4% (11/21). No merge.
@@ -2910,14 +2924,14 @@ Quiere versiones modernas y seguras del mercado por la evolución de amenazas y 
 
 ### Estado comprobado y corrección importante
 - PR #136 solo actualizó documentación; no actualizó paquetes.
-- En main: TypeScript 5.9.3, Vite 7.3.7, @vitejs/plugin-react 5.2.0, jsdom 26.1.0, Wrangler 4.152.0, Hono 4.13.14, React/react-dom 19.3.1, tipos React 19.3.0, Workers types 5.20261026.1, override de undici 7.30.1.
+- En main: TypeScript 5.9.3, Vite ^8.3.8, @vitejs/plugin-react 5.2.0, jsdom 26.1.0, Wrangler 4.152.0, Hono 4.13.14, React/react-dom 19.3.1, tipos React 19.3.0, Workers types 5.20261026.1, override de undici 7.30.1.
 - PR #117 (TypeScript 7.0.2), #118 (plugin-react 6.1.2), #119 (Vite 8.3.5), #120 (jsdom 30.1.3) están cerradas sin merge. No declarar que sus versiones están aplicadas.
 - Dependabot anteriormente quitó el override undici@7.30.1 del lockfile y provocó ERR_PNPM_LOCKFILE_CONFIG_MISMATCH; Dependency Review encontró undici@7.29.1 con severidad alta. La PR #116 se fusionó tras preservar el override. Este guardrail es obligatorio.
 - Última consulta de PRs: no se devolvieron PR abiertas; repetir búsqueda en vivo, porque el estado puede cambiar.
 
 ### Versiones publicadas observadas el 2026-10-29
 - TypeScript 7.0.2 stable/latest: https://www.npmjs.com/package/typescript
-- Vite 8.3.5 latest, Vite 7.3.7 versión anterior: https://www.npmjs.com/package/vite
+- Toolchain vigente en main: Vite ^8.3.8. La comparación de versiones de este apunte histórico quedó superada.
 - plugin-react 6.1.2 latest: https://www.npmjs.com/package/@vitejs/plugin-react
 - jsdom 30.1.3: https://www.npmjs.com/package/jsdom
 - Wrangler 4.154.0 latest: https://www.npmjs.com/package/wrangler

@@ -1,5 +1,17 @@
 # Capacidad, límites y escalado seguro — Micro app
 
+## Límites operativos vigentes — PWA y backup
+
+La PWA conserva exclusivamente el shell estático. Las rutas `/api/*` y `/auth/*` son Network-Only; la interfaz puede mostrar el shell y el aviso offline, pero no consultar tasas, acceder a datos del servidor ni registrar ventas sin conexión. No anunciar POS offline.
+
+El backup `backup.yml` cubre toda la base multi-tenant `neondb` (todas las organizaciones activas), excepto filas efímeras de `auth_sessions`, `auth_rate_limits` y `auth_bootstrap_attempts`. No es una copia por tenant. La recuperación de un solo comercio requiere restore aislado PostgreSQL 18 y reconciliación selectiva por `organization_id`, nunca restaurar el dump global directamente en Neon main.
+
+Presupuesto técnico $0 y `PRODUCTION: NOT READY` se mantienen; no prometer capacidad ilimitada ni SLA.
+
+---
+
+
+
 **Estado:** requisito permanente; no es una declaración de capacidad ya medida.  
 **Objetivo:** determinar y mantener un límite operativo verificable para organizaciones, sucursales y usuarios sin agotar Neon, Cloudflare u otros recursos, y sin degradar a los clientes existentes.
 

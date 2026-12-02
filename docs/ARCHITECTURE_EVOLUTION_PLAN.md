@@ -2,13 +2,17 @@
 
 ## Estado de arquitectura al 2026-12-01
 
-PR #427/#428/#429 integrados en main SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`. Neon main tiene migraciones 0001–0034 aplicadas y verificadas (Run #21: 34 applied / 0 pending; assertions 0019–0034).
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-La evolución integrada comprende hardening de tenant/membresías e invitaciones (estado declined, funciones list/respond, API y UI PendingInvitations), seguridad del productor BCV SECURITY INVOKER, suspensión de organización por platform admin, guardas de assertions 0034 para migrator no superusuario, preflight de importación y normalización UUID de conteos. En web, PWA shell-only con `/api/*` y `/auth/*` Network-Only, indicador offline y comprobante interno FISC-01. Toolchain Vite ^8.3.8; ws@8.23.1.
+El stack integrado incluye React/Vite/TypeScript, API Hono sobre Cloudflare Workers, Pages Functions como proxy same-origin y Neon PostgreSQL 18. Neon main tiene migraciones `0001–0034` aplicadas (Run #21: 34 applied / 0 pending; assertions `0019–0034`). Vite `^8.3.8`; `ws@8.23.1`.
 
-No evolucionar a modo offline transaccional ni a facturación fiscal por inferencia de estas capacidades. FISC-01 es control interno y no factura fiscal SENIAT. Mantener PRODUCTION: NOT READY, Issue #53 OPEN/P0, AC-6 OPEN, BCV_SYNC_ENABLED=false, FX_CONTINGENCY_ENABLED=false y presupuesto $0.
+La evolución integrada incluye hardening tenant/membresías/invitaciones, productor BCV SECURITY INVOKER, administración de plataforma, importador CSV, PWA shell-only e impresión FISC-01. No inferir modo offline transaccional ni facturación fiscal SENIAT. Backlog v1.2: devoluciones/reversos, transferencias inter-sucursal, compras/proveedores, accesibilidad formal con lector de pantalla, fixture raw BCV y calendario oficial SUDEBAN.
 
----
+
+## Snapshots históricos supersedidos
+
+Los registros siguientes se conservan como trazabilidad histórica y no describen el estado operativo vigente.
+
 
 
 

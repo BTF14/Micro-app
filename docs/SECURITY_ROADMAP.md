@@ -1,18 +1,17 @@
-> **Estado reconciliado — Paso 3A, 2026-11-18 — base exacta main 25dbf6e40a99e011c951ab55338de6d4b98332ad (post-merge PR #381).**
+# Hoja de ruta de seguridad — corte vigente 2026-12-01
 
-## Estado de seguridad integrado — 2026-12-01
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-PR #427/#428 integrados. Migración 0034 y sus assertions forman parte del esquema aplicado 0001–0034 (Neon main Run #21: 34 applied / 0 pending; assertions 0019–0034). Se revoca DML de tabla a `microapp_runtime` sobre `organization_members`; el trigger productor BCV es SECURITY INVOKER; invitaciones evitan oráculos e incluyen `declined`, RPC list/respond, endpoints autenticados y UI PendingInvitations; platform admin puede suspender organizaciones. El preflight de `catalog-import` y la normalización UUID de `inventory-counts` están reforzados. La aserción 0034 usa `pg_has_role` para no requerir SUPERUSER a `microapp_migrator`.
+Stack y dependencias: Vite `^8.3.8`; `ws@8.23.1`. Migraciones `0001–0034` aplicadas en Neon main (Run #21, 34 applied / 0 pending; assertions `0019–0034`). Controles integrados: runtime sin DML directo sobre `organization_members`, productor BCV SECURITY INVOKER, invitaciones protegidas contra oráculos y administración de plataforma.
 
-PR #429 añade PWA limitada al shell estático; `/api/*` y `/auth/*` permanecen Network-Only. El aviso offline no habilita ventas offline. Vite ^8.3.8 y ws@8.23.1.
+El GO FISC-01 no equivale a certificación de seguridad integral, factura fiscal ni habilitación de contingencia manual. AC-6 continúa OPEN.
 
-No marcar producción como lista: Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; PRODUCTION: NOT READY; FISC-01 no es factura SENIAT; presupuesto $0.
+## Snapshots históricos supersedidos
 
----
 
 
 >
-> **Nivel 1: CERRADO / RECONCILIADO para desbloquear Paso 3B (implementación 0027).** Evidencia viva: main protected=true y seis checks obligatorios; backup cifrado diario y restore real cifrado de hoy; smoke PostgreSQL 18 sintético poblado 0001–0026 con recibos 0025 y tablas 0026 round-trip; canary de fallo controlado + correo y ACK explícito confirmado por el propietario; CORS Worker y bundle Pages verificados hoy; propietario confirma GitHub, Cloudflare y Neon en Free ($0), sin tarjeta, R2 ni billing activo.
+> **Snapshot histórico supersedido — Nivel 1: CERRADO / RECONCILIADO para desbloquear Paso 3B (implementación 0027).** Evidencia viva: main protected=true y seis checks obligatorios; backup cifrado diario y restore real cifrado de hoy; smoke PostgreSQL 18 sintético poblado 0001–0026 con recibos 0025 y tablas 0026 round-trip; canary de fallo controlado + correo y ACK explícito confirmado por el propietario; CORS Worker y bundle Pages verificados hoy; propietario confirma GitHub, Cloudflare y Neon en Free ($0), sin tarjeta, R2 ni billing activo.
 >
 > **Límite de protección:** GET /branches/main/protection devolvió 403 Resource not accessible by integration, es decir, limitación de permisos del token de integración; no significa ausencia de protección. El endpoint de rama sí confirmó protected=true y seis contextos obligatorios. No se alteró branch protection.
 >

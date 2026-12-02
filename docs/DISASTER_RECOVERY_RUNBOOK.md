@@ -1,5 +1,21 @@
 # Disaster Recovery Runbook — Micro-app
 
+## Estado vigente — 2026-12-01
+
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
+
+- `backup.yml` Runs **#42–#46**: SUCCESS.
+- `backup-real-restore.yml` Run **#7**: SUCCESS, restauración aislada en PostgreSQL 18.
+- `bcv-sync.yml` Runs **#26–#31**: SUCCESS.
+- `neon-main-migrations.yml` Run **#21**: 34 applied / 0 pending; assertions `0019–0034`.
+- Environments `production-backup` y `production-bcv-sync`: restringidos a `main`, sin Required reviewers bloqueantes.
+
+La restauración #7 demuestra recuperación técnica aislada, no un simulacro integral de caída ni un RTO operacional certificado. Nunca restaurar un dump multi-tenant completo directamente sobre Neon `main` para recuperar un solo comercio.
+
+## Runbook y procedimientos operativos
+
+# Disaster Recovery Runbook — Micro-app
+
 ## Alcance del backup multi-tenant y restauración selectiva
 
 El workflow `backup.yml` respalda la base completa multi-tenant `neondb`: todas las organizaciones activas, excluyendo únicamente filas efímeras de `auth_sessions`, `auth_rate_limits` y `auth_bootstrap_attempts`. El artefacto no es un backup separado por comercio.
@@ -29,7 +45,7 @@ Evidencia al corte: backup fail-closed Runs #45/#46 SUCCESS; restore aislado Run
 
 
 **Status:** operator procedure / pre-production. This document is not evidence of a completed DR drill.  
-**Gate:** Issue #53 remains OPEN/P0; **PRODUCTION: NOT READY**.  
+**Gate:** Snapshot histórico supersedido: Issue #53 OPEN/P0; PRODUCTION: NOT READY..  
 **Target:** PostgreSQL 18, clean isolated restore target.  
 **Budget:** USD 0. Never enable billing or paid storage to follow this runbook.
 

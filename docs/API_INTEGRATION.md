@@ -1,16 +1,33 @@
-# Addendum API vivo — corte post-PR #417 — 2026-11-25
+# Integración API — contrato vigente al 2026-12-01
 
-## Contrato API vigente — invitaciones de organización (PR #427)
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`, por aprobación GO del propietario; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen congelados **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-Endpoints autenticados:
-- `GET /api/auth/invitations`: lista las invitaciones pendientes disponibles para la identidad autenticada; no acepta un usuario objetivo suministrado por el cliente.
-- `POST /api/auth/invitations/:invitationId/respond`: responde a una invitación concreta mediante acción explícita de aceptar o rechazar; el rechazo persiste estado `declined`.
+## Base de datos
 
-El contrato de datos incluye `list_user_pending_invitations` y `respond_organization_invitation`. La respuesta debe evitar oráculos de existencia/tenant y respetar sesión, identidad y autorización del usuario. La UI correspondiente es `PendingInvitations`. PR #427 integrado en main.
+Neon PostgreSQL 18 tiene aplicadas las migraciones `0001–0034`. `neon-main-migrations.yml` Run #21: **34 applied / 0 pending**, assertions `0019–0034`.
 
-Estado de base vigente: migraciones 0001–0034 aplicadas en Neon main (Run #21, 34 applied / 0 pending; assertions 0019–0034). Gates siguen cerrados: producción NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false.
+## Superficie HTTP
 
----
+La API Hono se ejecuta en Cloudflare Workers y se publica same-origin mediante Cloudflare Pages Functions (`functions/api/[[path]].ts`). Los módulos montados incluyen autenticación Google/sesiones, catálogo e importación CSV, inventario/conteos/recepciones, checkout y consulta de ventas, caja/turnos/cierres, reportes, estructura organizacional, tasas/estado BCV y salud.
+
+| Área | Contratos |
+|---|---|
+| Catálogo | `GET/POST/PATCH /api/orgs/:organizationId/catalog`; importación mediante `/catalog/imports/preview` y `/catalog/imports/apply`. |
+| Inventario | Lecturas y movimientos por sucursal/almacén; conteos y recepciones con validación de scope. |
+| Ventas | `POST /api/orgs/:organizationId/branches/:branchId/checkout`; consulta branch-scoped de venta. |
+| Caja y turnos | `/api/orgs/:organizationId/register-shifts`, operaciones de apertura/cierre y resumen de cierre. |
+| Reportes | Ventas e inventario con filtros por rol/sucursal y exportación CSV. |
+| Invitaciones | `GET /api/auth/invitations`; `POST /api/auth/invitations/:invitationId/respond`. |
+| Plataforma | Rutas administrativas bajo `/api/platform/...` para provisión y suspensión de organizaciones; reservadas a `platform_admin`. |
+| FX/BCV | Estado de sincronización, tasas e historial, delegaciones y endpoints de contingencia; contingencia deshabilitada. |
+
+La sincronización BCV se ejecuta exclusivamente desde `.github/workflows/bcv-sync.yml`; el Worker `micro-app-bcv-sync` permanece pausado. La contingencia manual sigue bloqueada por AC-6. La autorización tenant/branch/rol se aplica en servidor.
+
+
+## Snapshots históricos supersedidos
+
+El material que sigue se conserva para trazabilidad. Sus estados de lanzamiento, SHAs, PRs abiertos y versiones de esquema no describen el corte vigente del 2026-12-01 ni deben reutilizarse como estado operativo.
+
 
 
 

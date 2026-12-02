@@ -1,14 +1,16 @@
-# Revisión de exposición y seguridad del repositorio
+# Checklist de seguridad para release público — corte 2026-12-01
 
-## Actualización de seguridad — PR #427–#429
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-Integrado en main: migraciones 0001–0034 (Neon Run #21, 34 applied / 0 pending; assertions 0019–0034); guardas de 0034 compatibles con migrator no superusuario; runtime sin DML directo sobre organization_members; productor BCV SECURITY INVOKER; invitaciones sin oráculo con estado declined y endpoints list/respond; suspensión de organización por platform admin; preflight catalog-import y UUID inventory-counts endurecidos.
+El repositorio es público; tratar ramas, historial, artefactos y logs accesibles como información expuesta. Los controles automatizados activos incluyen Gitleaks/secret-history, Trivy/security scan, Semgrep y Dependency Review en los eventos de PR y main configurados. Revisar resultados sobre el SHA exacto; un resultado verde no certifica seguridad integral ni elimina exposición histórica.
 
-PWA: cache solo del shell estático; `/api/*` y `/auth/*` Network-Only; sin POS offline. Dependencias: Vite ^8.3.8 y ws@8.23.1. El comprobante FISC-01 es interno y no fiscal. Evidencia backup #45/#46, restore aislado #7 (3451 ms, no caída total) y BCV #31 SUCCESS.
+FISC-01 es comprobante interno, no factura SENIAT. AC-6 OPEN mantiene deshabilitada la contingencia manual.
 
-No autorizar release por esta actualización: PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; coste $0.
 
----
+## Snapshots históricos supersedidos
+
+Los registros siguientes se conservan como trazabilidad histórica; sus estados y SHAs no son el corte operativo vigente.
+
 
 
 

@@ -8,9 +8,9 @@
 - `platform_admins` y `platform_set_organization_active()` soportan suspensión administrativa de organizaciones.
 - PWA cachea únicamente shell estático; `/api/*` y `/auth/*` Network-Only. No se ofrece venta offline.
 - Vite ^8.3.8; override ws >=8.23.0 resuelve ws@8.23.1. FISC-01 es comprobante interno, nunca factura fiscal SENIAT.
-- Gates: PRODUCTION NOT READY, Issue #53 OPEN/P0, AC-6 OPEN, flags BCV/FX false y presupuesto $0.
+- Estado de lanzamiento: PRODUCTION: READY únicamente para operación comercial interna FISC-01; Issue #53 CLOSED. Gates congelados: AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; presupuesto $0. FISC-01 no es factura fiscal SENIAT.
 
-PR #427, #428 y #429 integrados en main SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`.
+PR #427, #428 y #429 integrados en main SHA `b9ed9ccf1482334bcada133b98e05376c5689230`.
 
 ---
 

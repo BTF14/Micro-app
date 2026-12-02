@@ -10,7 +10,7 @@ Esquema vigente: migraciones 0001–0034, aplicadas en Neon main (Run #21: 34 ap
 - Plataforma: `platform_admins` y `platform_set_organization_active()` habilitan suspensión administrativa de organización, separada de roles operativos del tenant.
 - Invitaciones: `organization_invitations` soporta `declined`; `list_user_pending_invitations` y `respond_organization_invitation` median el flujo; API `GET /api/auth/invitations` y `POST /api/auth/invitations/:invitationId/respond`; UI `PendingInvitations`.
 
-PR #427/#428 integrados. Gates congelados: Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; PRODUCTION: NOT READY.
+PR #427/#428 integrados. Estado: PRODUCTION: READY exclusivamente para operación comercial interna FISC-01; Issue #53 CLOSED. Gates congelados: AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false. FISC-01 no es factura fiscal SENIAT; presupuesto $0.
 
 ---
 

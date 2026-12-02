@@ -38,32 +38,39 @@ Después de completar una venta, utiliza **Imprimir comprobante** en el comproba
 
 **¿Aparece un aviso de acceso no autorizado?** No significa que debas registrarte de nuevo. Comprueba que elegiste el correo correcto y, si el aviso continúa, pulsa **Escríbele por WhatsApp** o el enlace de WhatsApp que aparece en pantalla. Solicita al administrador que revise y autorice tu correo. Por seguridad, no compartas contraseñas ni códigos de acceso por chat.
 
-## 2. Los cuatro roles
+## 2. Los roles comerciales y de plataforma
 
-Cada persona recibe un nivel de acceso según su responsabilidad:
+Cada persona recibe un nivel de acceso según su responsabilidad. Los cuatro roles comerciales operan dentro de una organización:
 
 - **Dueño (owner):** responsable principal del negocio. Puede consultar todas las pantallas y administrar la estructura, los permisos y las opciones de gestión cambiaria.
 - **Administrador (admin):** ayuda a organizar el trabajo diario, gestionar productos, inventario, caja, ventas y reportes. No sustituye las decisiones reservadas al dueño.
 - **Inventario (inventory):** se concentra en existencias, recepción de mercancía, conteos y consulta de precios y reportes de inventario.
 - **Cajero (cashier):** trabaja con la caja, registra ventas y consulta la información de sus operaciones y cierres.
 
+### Administrador de plataforma (`platform_admin`)
+
+Es un rol separado de los cuatro roles comerciales. Accede a la vista condicional **Plataforma**, reservada para provisión y suspensión de organizaciones; no sustituye los roles owner/admin/cashier/inventory dentro de un comercio.
+
 ### Qué puede hacer cada rol en cada pantalla
 
-| Pantalla | Dueño | Administrador | Inventario | Cajero |
-|---|---|---|---|---|
-| Resumen | Consultar | Consultar | Consultar | Consultar |
-| Productos | Consultar, crear y editar | Consultar, crear y editar | Consultar | Consultar |
-| Inventario | Consultar y operar | Consultar y operar | Consultar y operar | Consultar |
-| Consultar precio | Consultar | Consultar | Consultar | Consultar |
-| Caja y turnos | Abrir y cerrar | Abrir y cerrar | Sin acceso | Abrir y cerrar |
-| Ventas | Registrar y consultar | Registrar y consultar | Sin acceso | Registrar y consultar |
-| Estructura | Administrar sucursales, almacenes, cajas y asignaciones | Sin acceso | Sin acceso | Sin acceso |
-| Gestión cambiaria | Administrar permisos y autorizaciones | Gestionar según permisos | Sin acceso | Sin acceso |
-| Reportes | Cierres, ventas e inventario; valoración disponible cuando está autorizada | Cierres, ventas e inventario | Inventario | Cierres y sus ventas |
+| Pantalla | Dueño | Administrador | Inventario | Cajero | platform_admin |
+|---|---|---|---|---|---|
+| Resumen | Consultar | Consultar | Consultar | Consultar | — |
+| Productos | Consultar, crear y editar | Consultar, crear y editar | Consultar | Consultar | — |
+| Inventario | Consultar y operar | Consultar y operar | Consultar y operar | Consultar | — |
+| Consultar precio | Consultar | Consultar | Consultar | Consultar | — |
+| Caja y turnos | Abrir y cerrar | Abrir y cerrar | Sin acceso | Abrir y cerrar | — |
+| Ventas | Registrar y consultar | Registrar y consultar | Sin acceso | Registrar y consultar | — |
+| Estructura | Administrar sucursales, almacenes, cajas y asignaciones | Sin acceso | Sin acceso | Sin acceso | — |
+| Gestión cambiaria | Administrar permisos y autorizaciones | Gestionar según permisos | Sin acceso | Sin acceso | — |
+| Reportes | Cierres, ventas e inventario; valoración disponible cuando está autorizada | Cierres, ventas e inventario | Inventario | Cierres y sus ventas | — |
+| Plataforma | — | — | — | — | Provisión y suspensión de organizaciones |
 
 La pantalla **Reportes** adapta sus secciones al rol. El dueño puede ver valoración cuando el sistema la habilita; el cajero consulta sus ventas; Inventario se enfoca en existencias. Si no aparece una opción, pide al administrador que revise tu rol y la asignación a la sucursal.
 
-## 3. Las nueve pantallas
+## 3. Las nueve pantallas comerciales y la vista condicional Plataforma
+
+Esta sección describe **nueve pantallas comerciales**. Cuando accede una cuenta con `platform_admin`, se añade una décima vista condicional: **Plataforma**.
 
 ### 1. Resumen
 
@@ -117,6 +124,11 @@ Aquí puedes consultar **Cierres de caja**, **Ventas** e **Inventario**, según 
 - En **Ventas**, selecciona el período y la fecha que deseas consultar. Cuando corresponda, puedes elegir un rango personalizado.
 - En **Inventario**, revisa las existencias y los valores que tu rol tenga permitidos.
 - Usa **Exportar CSV** para guardar el reporte y abrirlo en una hoja de cálculo. El archivo contiene los datos del informe consultado; guárdalo únicamente en lugares autorizados por tu negocio.
+
+
+### 10. Plataforma (solo `platform_admin`)
+
+Permite provisionar nuevas organizaciones y suspender organizaciones existentes. Esta vista no aparece para los roles comerciales y sus acciones no conceden permisos dentro de un tenant.
 
 ## 4. Escáner con la cámara del teléfono
 

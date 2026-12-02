@@ -1,12 +1,26 @@
-# Plan vigente — cierre v1.1 integrado en main — 2026-11-25
+# Plan del proyecto — corte vigente 2026-12-01
 
-## Reconciliación de avance — 2026-12-01
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-PR #427, #428 y #429 están integrados en `main` SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`. El esquema vigente es 0001–0034 y Neon main confirmó 34 applied / 0 pending (Run #21; assertions 0019–0034). PR #427/#428 cerraron el hardening de invitaciones, membresías, productor BCV, administración de plataforma, preflight CSV y guardas de assertions; PR #429 integró PWA segura, estado offline y comprobante interno FISC-01. Vite ^8.3.8; override ws@8.23.1.
+## v1.1 — completado e integrado
 
-Esto no cambia el plan de readiness: PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; presupuesto $0. FISC-01 sigue siendo control interno, no factura fiscal SENIAT.
+El alcance v1.1 está integrado: POS, inventario por ledger, importador CSV, escáner móvil, quantity_mode y snapshots de venta, borrador POS persistente, calculadora de vuelto, caja/turnos, reportes/CSV, invitaciones seguras, administración de plataforma, PWA shell-only e impresión del comprobante interno FISC-01.
 
----
+## Backlog v1.2 — fuera del lanzamiento aprobado
+
+- Devoluciones y reversos.
+- Transferencias inter-sucursal.
+- Compras y proveedores.
+- Accesibilidad formal con lector de pantalla.
+- Fixture raw de BCV.
+- Calendario oficial SUDEBAN.
+
+No incluir estas capacidades en el alcance GO FISC-01 ni inferir que están habilitadas. La contingencia manual BCV y la facturación fiscal SENIAT continúan bloqueadas/fuera de alcance.
+
+## Snapshots históricos supersedidos
+
+Los planes, ramas, PRs y gates fechados que siguen se conservan solo para trazabilidad; no son el estado vigente.
+
 
 
 

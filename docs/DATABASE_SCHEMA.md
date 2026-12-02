@@ -1,14 +1,20 @@
-# Estado vigente del esquema — corte post-PR #417 — 2026-11-25
+# Esquema de base de datos — corte 2026-12-01
 
-## Estado de esquema vigente — migraciones 0001–0034
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`, por aprobación GO del propietario; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen congelados **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-El esquema vigente de `main` comprende `0001–0034`; Neon `main` confirmó 34 applied / 0 pending en `neon-main-migrations.yml` Run #21 y ejecutó las aserciones `0019–0034`.
+## Estado verificado de Neon main
 
-Migraciones recientes: `0031` preserva la tasa BCV diaria confirmada y añade funciones de selección/baseline; `0032` incorpora invitaciones de organización, gestión de miembros y ciclo de vida de turnos; `0033` incorpora `platform_admins`, auditoría de plataforma y provisión/suspensión de tenants; `0034` endurece membresías, productor BCV, invitaciones (incluido `declined`), suspensión de organización y aserciones de roles. Objetos/contratos relevantes: `platform_admins`, `organization_invitations` (estado `declined`), `list_user_pending_invitations`, `respond_organization_invitation`, `guard_bcv_exchange_rate_producer()` como SECURITY INVOKER y `platform_set_organization_active()`.
+Neon PostgreSQL 18 tiene aplicadas las migraciones `0001–0034`. Evidencia: `neon-main-migrations.yml` Run #21, **34 applied / 0 pending**, assertions `0019–0034`.
 
-La aserción de `0034` usa `pg_has_role(current_user, 'microapp_bcv_sync', 'SET')` para ejecutar `SET LOCAL ROLE` solo si el migrator puede asumir el rol; admite `microapp_migrator` no superusuario. `microapp_runtime` no tiene DML directo sobre `organization_members`; el trigger productor BCV corre SECURITY INVOKER. PR #427/#428 integrados. Gates comerciales permanecen congelados (PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false).
+Los cuatro roles separados son `migrator`, `runtime`, `bcv_sync` y `backup`. Los contratos relevantes incluyen `platform_admins`, `organization_invitations` con estado `declined`, `list_user_pending_invitations`, `respond_organization_invitation`, `guard_bcv_exchange_rate_producer()` SECURITY INVOKER y `platform_set_organization_active()`.
 
----
+La assertion 0034 condiciona `SET LOCAL ROLE` con `pg_has_role(..., 'SET')`, de modo que el migrator no necesita SUPERUSER. La evidencia de aplicación remota citada aquí es Run #21; no extrapolarla a otra rama o base.
+
+
+## Snapshots históricos supersedidos
+
+El material que sigue se conserva para trazabilidad. Sus estados de lanzamiento, SHAs, PRs abiertos y versiones de esquema no describen el corte vigente del 2026-12-01 ni deben reutilizarse como estado operativo.
+
 
 
 

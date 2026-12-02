@@ -1,12 +1,18 @@
-## Snapshot histórico — Addendum de cumplimiento 2026-11-08 UTC
+# Requisitos de cumplimiento y operación — corte 2026-12-01
 
-## Aclaración de alcance — comprobante FISC-01
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-PR #429 integra la impresión de un comprobante FISC-01 asociado a la venta. Su finalidad es exclusivamente control interno y trazabilidad operativa. **No es factura fiscal, no sustituye factura fiscal y no debe presentarse como documento autorizado por SENIAT.** La obligación fiscal aplicable al comercio debe cumplirse por separado.
+## Alcance aprobado y límites
 
-Gates congelados: AC-6 OPEN; Issue #53 OPEN/P0; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; PRODUCTION: NOT READY; presupuesto técnico $0.
+El GO aprobado cubre únicamente operación comercial interna con comprobante FISC-01. El comprobante es de control interno, no es factura fiscal ni documento autorizado por SENIAT. AC-6 permanece OPEN; `FX_CONTINGENCY_ENABLED=false`; `BCV_SYNC_ENABLED=false` en el Worker Cloudflare. No existe modo POS offline ni facturación fiscal habilitada. Presupuesto operativo: $0.
 
----
+Este documento describe requisitos y controles; no constituye asesoría legal, dictamen contable, certificación fiscal ni declaración de conformidad normativa. Las obligaciones fiscales aplicables deben resolverse por separado con profesionales competentes.
+
+
+## Snapshots históricos supersedidos
+
+Los registros siguientes se conservan como trazabilidad histórica y no describen el estado operativo vigente.
+
 
 
 

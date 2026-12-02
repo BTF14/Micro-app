@@ -19,9 +19,9 @@
 - La unidad debe ser explícita en el producto. No asumir que todo se vende por unidad entera.
 - Antes de habilitar ventas, validar la precisión permitida por unidad de medida y rechazar cantidades con más decimales de los admitidos.
 
-## 2.1 Modos de cantidad — Carril B1 (PR #390 OPEN / Draft)
+## 2.1 Modos de cantidad — Carril B1 integrado en main (migración 0028)
 
-Esta sección describe el cambio propuesto en PR #390; no forma parte de GitHub main hasta su merge.
+Esta sección describe el contrato vigente integrado en main y aplicado en Neon main como parte de `0001–0034` (Run #21: 34 applied / 0 pending; assertions `0019–0034`). Las referencias antiguas a PR #390 OPEN/Draft están supersedidas.
 
 - `products.quantity_mode` admite exactamente `integer` o `fractional`; el default API/DB es `integer`. El modo entero solo acepta cantidades enteras en checkout, conteos y recepciones; el modo fraccionable conserva precisión NUMERIC(14,3).
 - El formulario puede sugerir `fractional` al reconocer unidades métricas/de granel, pero el usuario puede fijar el modo manualmente.

@@ -1,6 +1,6 @@
-# Readiness vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+# Readiness vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`
 
-## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+## Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`
 
 **Estado:** **`PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante `FISC-01`**. No es factura fiscal ni autorización de facturación SENIAT. El propietario cerró **Issue #53** como `completed` y aprobó explícitamente GO el 2026-12-01. Presupuesto total: **USD $0**.
 
@@ -309,7 +309,7 @@ Los párrafos de 2026-10-30 describían el estado previo a los vertical slices i
 **Decisión vigente:** **`PRODUCTION: READY`** exclusivamente para operación comercial interna `FISC-01`; **Issue #53 CLOSED**; **AC-6 OPEN** solo bloquea `FX_CONTINGENCY_ENABLED=false` (contingencia manual) y facturación fiscal SENIAT. `BCV_SYNC_ENABLED=false` en Worker Cloudflare; sincronización oficial por GitHub Actions. Presupuesto **$0**.
 
 
-## Bloqueos conocidos — corte 2026-11-14
+## Snapshot histórico supersedido — bloqueos al 2026-11-14
 
 - El producto ya contiene catálogo de productos, inventario por almacén/ledger, recepciones, conteos atómicos, turnos por sucursal y POS/checkout; no describirlo como un frontend sin endpoints comerciales.
 - No hay módulo completo de categorías, devoluciones/reversos, reportes/exportaciones, transferencias inter-sucursal ni ciclo completo de proveedores/compras.

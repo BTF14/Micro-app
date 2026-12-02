@@ -1,4 +1,24 @@
-# Readiness vigente — post-PR #375 (2026-11-17)
+# Readiness vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+
+## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+
+**Estado:** **`PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante `FISC-01`**. No es factura fiscal ni autorización de facturación SENIAT. El propietario cerró **Issue #53** como `completed` y aprobó explícitamente GO el 2026-12-01. Presupuesto total: **USD $0**.
+
+**Evidencia integrada:** PR #402/#403 (Reportes y exportaciones CSV); PR #429 (PWA instalable, cache solo del shell estático, `/api/*` y `/auth/*` Network-Only, impresión de FISC-01 y footer limpio); invitaciones seguras `PendingInvitations` y controles de platform admin (#427); vista condicional **Plataforma** (10 vistas cuando accede platform admin; 9 para los demás perfiles); migraciones `0001–0034` aplicadas en Neon `main`, `neon-main-migrations.yml` Run #21 (**34 applied / 0 pending**, assertions `0019–0034`); Vite `^8.3.8` y `ws@8.23.1`.
+
+**Operación verificada:** Android WebAPK instalada y probada; Google OAuth same-origin con Brave Shields; escáner móvil; E2E CI; tasa BCV oficial en estado `current` en vivo; `bcv-sync.yml` Runs #26–#31 SUCCESS. Backups fail-closed `backup.yml` #42–#46 SUCCESS y restore aislado `backup-real-restore.yml` #7 SUCCESS (3451 ms sobre PostgreSQL 18 efímero; no equivale a simulacro de caída total). El propietario confirmó recepción en tiempo real de correos de fallo de GitHub Actions y alertas de seguridad del repositorio.
+
+**Gates que permanecen congelados:** `AC-6 OPEN`; `FX_CONTINGENCY_ENABLED=false` (contingencia manual deshabilitada y bloqueada hasta revisión legal/contable); `BCV_SYNC_ENABLED=false` en Cloudflare Worker `micro-app-bcv-sync` (la sincronización oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`). FISC-01 sigue siendo control interno, no factura fiscal SENIAT. Capacidades fuera de alcance o bloqueadas por AC-6 no quedan habilitadas por este GO. Mantener presupuesto **$0**.
+
+---
+
+## Snapshots históricos supersedidos
+
+Los cortes, decisiones y checklists inferiores se conservan exclusivamente para trazabilidad histórica. Ninguna declaración inferior de `PRODUCTION: NOT READY`, Issue #53 OPEN, freeze comercial, pendientes BCV o estado de migraciones reemplaza el corte vigente de 2026-12-01.
+
+---
+
+# Snapshot histórico supersedido — Readiness post-PR #375 (2026-11-17)
 
 - **Main:** `d6760bf3da0e0c080c2f4ead3d518ce4e30bc589`; PR #374/#375 MERGED.
 - **BCV:** productor temporal Node 24.22.2 en `.github/workflows/bcv-sync.yml`, TLS estricto y Sectigo DV R36 pineada. Worker `micro-app-bcv-sync` pausado (`BCV_SYNC_ENABLED=false`), triggers conservados.
@@ -241,63 +261,54 @@ Los párrafos de 2026-10-30 describían el estado previo a los vertical slices i
 ## Implementación funcional
 
 ### Catálogo, inventario, caja y ventas
-- [x] Catálogo de productos: lectura, búsqueda, creación y edición, con pruebas PostgreSQL de integración. **Límite:** no existe todavía un módulo completo de categorías; no se incluye esa capacidad en este ítem.
-- [x] Inventario por almacén: ledger de movimientos como fuente de verdad, lectura Kardex/saldos, recepciones y conteos físicos atómicos con diferencias calculadas por el servidor.
-- [x] Apertura/cierre de caja y turnos asociados a sucursal, incluidos los controles de runtime de migraciones 0004 y 0023 y el lifecycle autenticado de cajero integrado.
-- [x] POS de ventas USD/VES en `SalesPanel` con checkout atómico (migraciones 0015 y 0018) y asignación de pagos. **Límites:** cada venta se liquida en una sola moneda, aunque puede contener varias líneas de pago; el recibo se presenta en pantalla, sin impresión térmica ni historial de ventas.
-- [ ] Devoluciones y reversos auditables, con reglas de negocio/fiscales aprobadas.
-- [ ] Reportes y exportaciones autorizadas.
-- [ ] Transferencias entre almacenes/sucursales y ciclo completo de proveedores/compras.
-- [ ] UX responsive final y accesibilidad verificada por teclado y lector de pantalla.
+- [x] Catálogo de productos: lectura, búsqueda, creación/edición, importador CSV y escáner móvil.
+- [x] Inventario por almacén: ledger como fuente de verdad, Kardex, recepciones y conteos físicos atómicos.
+- [x] Apertura/cierre de caja y turnos asociados a sucursal; resumen y conciliación de cierres.
+- [x] POS USD/VES con checkout atómico, pagos, cantidades según quantity_mode, borrador recuperable y comprobante interno imprimible FISC-01 (PR #429). **Límite:** FISC-01 es control interno, no factura fiscal SENIAT.
+- [ ] Devoluciones y reversos auditables (capacidad futura v1.2).
+- [ ] Transferencias inter-sucursal y ciclo completo de proveedores/compras (capacidad futura v1.2).
+- [x] Reportes de ventas/cierres/inventario y exportaciones CSV (PR #402/#403).
+- [x] PWA instalable y probada en Android WebAPK; cache solo del shell estático y Network-Only para `/api/*` y `/auth/*`.
+- [x] Escáner móvil probado; Google OAuth same-origin con Brave Shields y navegación autenticada live.
+- [ ] Accesibilidad formal con lector de pantalla (pendiente v1.2; no afirmar certificación).
 
 ### Datos, integridad y operaciones
-- [x] Esquema SQL versionado 0001–0025 integrado en main y aplicado en Neon main según workflow protegido [run #43591333198](https://github.com/BTF14/Micro-app/actions/runs/43591333198); el resultado reportado fue `pending = 0`.
-- [x] Roles mínimos separados `migrator`, `runtime`, `bcv_sync` y `backup`; locks determinísticos para operaciones concurrentes e idempotencia de checkout.
-- [x] Ledger autoritativo con proyección de balances protegida por triggers (0019), más snapshots inmutables de precio y tasa asociados a la venta.
-- [x] Sincronización BCV aislada en Worker Cron, configuración dedicada `apps/api/wrangler.bcv.toml`, rol `microapp_bcv_sync` y migraciones 0021–0022.
-- [ ] Fixture oficial reproducible del cuerpo HTTP raw del BCV (status, headers y bytes originales) y calendario oficial SUDEBAN.
-- [ ] Contingencia manual de tasa BCV con PIN, reautenticación, permisos, recuperación y auditoría.
-- [ ] Tratamiento fiscal de IVA/IGTF y recibos fiscales revisados por asesoría competente.
+- [x] Esquema SQL versionado `0001–0034` aplicado en Neon `main`; `neon-main-migrations.yml` Run #21: 34 applied / 0 pending; assertions `0019–0034`.
+- [x] Roles mínimos, locks determinísticos, idempotencia, ledger autoritativo y snapshots inmutables de precio/tasa.
+- [x] Sincronización oficial BCV por `.github/workflows/bcv-sync.yml`, Runs #26–#31 SUCCESS; tasa `current` verificada en vivo. Worker Cloudflare `micro-app-bcv-sync` pausado (`BCV_SYNC_ENABLED=false`).
+- [ ] Fixture raw reproducible del cuerpo HTTP BCV y calendario oficial SUDEBAN (pendiente v1.2).
+- [x] Invitaciones seguras con UI `PendingInvitations`, controles platform admin y vista condicional Plataforma (10 vistas para platform admin).
+- [ ] Transferencias inter-sucursal/proveedores (futuro v1.2; no habilitado).
 
 ### Identidad, tenant y sucursal
-- [x] Autenticación y sesiones integradas con contexto tenant/sucursal; controles de acceso por rol y lifecycle de cajero cubiertos por suites de integración aisladas.
-- [x] Estructura organizacional owner-only para sucursales, almacenes y cajas integrada en migración 0024.
-- [ ] Aceptación end-to-end de aislamiento y operación real en staging/producción; CI PostgreSQL efímero no sustituye el smoke live ni la aprobación humana.
+- [x] Google OAuth same-origin, sesiones, allowlist y controles de rol/tenant/sucursal.
+- [x] Aislamiento y operación real aceptados: WebAPK Android, Brave Shields, escáner y flujos live; E2E CI integrado.
+- [x] Invitaciones y administración de plataforma integradas en PR #427/#428.
 
 ## Preparación para producción (gates)
 
-### P0 — bloqueantes para declarar producción READY
-- [x] CI, build/typecheck y pruebas automatizadas reproducibles en PostgreSQL efímero para los SHAs integrados; los checks de cada PR son evidencia de integración, no certificación live.
-- [x] Validación del esquema/migraciones SQL versionadas 0001–0025 y assertions en PostgreSQL efímero.
-- [x] Registro público y login por contraseña permanecen fail-closed; Google OAuth, allowlist, verificación de email y sesiones reforzadas están integrados.
-- [x] Proxy Pages/API same-origin y configuración de callback OAuth integrados en PR #339; la integración no sustituye el smoke autenticado real con Shields.
-- [x] Lifecycle autenticado de cajero (PR #347) y E2E comercial full-stack sin mocks contra API Hono real + PostgreSQL 18 efímero (PR #366) validados en CI; no equivalen a certificación de producción.
-- [x] Administración owner-only de sucursales/almacenes/cajas integrada (PR #350, 0024).
-- [x] Recepciones y ajustes de inventario integrados (PR #352, 0025); lectura/Kardex y conteos atómicos tienen suites de integración.
-- [x] POS y checkout atómico integrados (PR #357; 0015/0018); el alcance comercial sigue limitado por las notas del bloque de implementación.
-- [x] Migraciones 0001–0025 aplicadas en Neon main según el workflow protegido, run #43591333198; no inferir de ello que la aplicación esté aceptada para lanzamiento.
-- [x] Smoke autenticado live con Brave Shields ACTIVADO en móvil y escritorio: Google OAuth same-origin, sesión persistente en navegación de módulos reales y logout seguro confirmado por el propietario. La verificación de tasa BCV real persistida se mantiene como gate separado.
-- [x] Primera tasa BCV real persistida en Neon main y registro correspondiente en `bcv_sync_state`: PR #374 merge SHA `98e249778a52e9306a193e838edea4503e0343e6`; [BCV Node TLS sync #1](https://github.com/BTF14/Micro-app/actions/runs/43977544849) completó con `BCV_NODE_SYNC_COMPLETED` / `inserted`; observación API/panel del propietario a 2026-11-16T23:17:15Z confirmó `BCV_OFFICIAL_HTML_V1`, `effectiveDate: 2026-11-17`, `status: scheduled`. La tasa queda programada hasta 00:00 VET del 2026-11-17.
-- [x] E2E full-stack real en CI contra API Hono + PostgreSQL 18 efímero, sin mocks de `/api/*` (PR #366): catálogo, recepción, turno, checkout USD/VES, recibos, stock, cierre/recarga y rechazo de venta con caja cerrada. No valida producción real.
-- [x] Rate limiting runtime en rutas sensibles: integrado y probado en PostgreSQL 18 efímero para OAuth, checkout y 11 endpoints de escritura (PR #363; exact-HEAD y post-merge checks SUCCESS).
-- [x] RPO diario aproximado de 24 h aceptado por el propietario; evaluar post-estabilización una segunda corrida gratuita diaria después de 06:00 VET (p. ej. 11:00/12:00 UTC) para acercar el RPO a ~12 h sin modificar workflows durante el freeze.
-- [x] **RTO de plataforma aceptado por el propietario: <= 4 horas desde detección del incidente (Tier $0, best-effort, independiente del horario de cada tenant).** Evidencia: restore técnico aislado #5 en 1753 ms + ~15–30 min de cutover según `docs/DISASTER_RECOVERY_RUNBOOK.md`; no es un simulacro cronometrado de caída total del proveedor.
-- [ ] Revisión legal/fiscal/contable si cambia el alcance FISC-01 interno o se incorpora facturación fiscal SENIAT.
-- [x] Watchdog BCV read-only `17 * * * *`, endpoint y UI integrados en PR #364; pre-merge 16/16 check-runs y 13/13 workflows SUCCESS, post-merge 14/14 check-runs y 10/10 workflows SUCCESS. La suite PostgreSQL 18 usa login real `microapp_runtime` y comprueba privilegios de solo lectura.
-- [x] Seguimiento BCV mediante panel de la app y logs gratuitos de Cloudflare; correo de GitHub Workflows verificado por el propietario. No se usan alertas pagas de Cloudflare.
-- [ ] Estabilidad posterior de BCV: observar transición de la tasa `2026-11-17` a `current` desde 00:00 VET, siguiente corrida automática del runner Node en `main` y la inactividad inocua de `micro-app-bcv-sync` en Cloudflare.
-- [ ] Issue #53 P0: mantener abierto hasta demostrar todos sus criterios y obtener aceptación explícita de cierre.
-- [ ] Revisión final GO/NO-GO del propietario después de cerrar todos los gates de producción.
+### P0 — alcance autorizado FISC-01
+- [x] CI, build/typecheck y E2E automatizados en los SHAs integrados.
+- [x] Migraciones `0001–0034` aplicadas en Neon main (Run #21: 34 applied / 0 pending; assertions `0019–0034`).
+- [x] Smoke/operación real: Android WebAPK instalada y probada; OAuth same-origin con Brave Shields; escáner móvil; E2E CI.
+- [x] Reportes y exportaciones CSV integrados (PR #402/#403).
+- [x] Comprobante interno FISC-01 imprimible integrado (PR #429); no es factura fiscal SENIAT.
+- [x] Alcance interno FISC-01 aprobado explícitamente por el propietario sin facturación SENIAT. AC-6 OPEN sigue bloqueando `FX_CONTINGENCY_ENABLED=false` (contingencia manual) y cualquier facturación fiscal SENIAT.
+- [x] Estabilidad BCV: `bcv-sync.yml` Runs #26–#31 SUCCESS, tasa `current` verificada en vivo; Worker Cloudflare pausado (`BCV_SYNC_ENABLED=false`).
+- [x] Backups fail-closed `backup.yml` Runs #42–#46 SUCCESS y restore aislado `backup-real-restore.yml` Run #7 SUCCESS (3451 ms en PostgreSQL 18 efímero; no simulacro de caída total).
+- [x] Alertas humanas: propietario confirma recepción en tiempo real por correo de fallos GitHub Actions y alertas de seguridad del repositorio.
+- [x] Issue #53 cerrado por el propietario como `completed` el 2026-12-01.
+- [x] Aprobación explícita GO del propietario el 2026-12-01 para operación interna FISC-01; presupuesto $0.
+- [ ] Revisión legal/fiscal/contable AC-6 si se pretende habilitar contingencia manual o facturación fiscal SENIAT.
 
-### P1 — operación, resiliencia y UX
-- [x] Análisis Semgrep, Trivy, escaneo de historia de secretos y Dependency Review configurados en CI.
-- [x] Backup cifrado, restauración instrumentada aislada y canal de alerta/ACK humano tienen evidencia registrada; el restore técnico aislado no equivale a un simulacro de caída total. El RTO de plataforma Tier $0 best-effort ≤4 h fue aceptado por el propietario.
-- [ ] Pruebas E2E de ventas, inventario, caja y devoluciones en móvil/escritorio con API/DB reales de prueba.
-- [ ] Accesibilidad por teclado/lector y UX responsive final verificadas.
-- [ ] Logs operativos, retención y soporte revisados sin exponer secretos ni datos sensibles.
-- [x] Presupuesto $0 y Workers Free sin método de pago, según confirmación del propietario; revalidar límites gratuitos antes del GO/NO-GO.
+### Capacidades fuera del lanzamiento (v1.2)
+- [ ] Devoluciones y reversos auditables.
+- [ ] Transferencias inter-sucursal y ciclo de proveedores/compras.
+- [ ] Accesibilidad formal con lector de pantalla.
+- [ ] Fixture raw BCV y calendario oficial SUDEBAN.
 
-**Decisión vigente:** `PRODUCTION: NOT READY`. Los gates P0 pendientes son bloqueantes y no se pueden compensar con porcentajes, CI verde, previews ni migraciones aplicadas. Issue #53 permanece OPEN/P0.
+**Decisión vigente:** **`PRODUCTION: READY`** exclusivamente para operación comercial interna `FISC-01`; **Issue #53 CLOSED**; **AC-6 OPEN** solo bloquea `FX_CONTINGENCY_ENABLED=false` (contingencia manual) y facturación fiscal SENIAT. `BCV_SYNC_ENABLED=false` en Worker Cloudflare; sincronización oficial por GitHub Actions. Presupuesto **$0**.
+
 
 ## Bloqueos conocidos — corte 2026-11-14
 

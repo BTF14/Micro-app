@@ -1,169 +1,140 @@
 # Micro app
 
-## Estado vigente — 2026-12-01
+Sistema POS e inventario multi-sucursal para comercios en Venezuela: ventas y caja trazables, inventario basado en ledger y conversión USD/VES respaldada por la tasa oficial BCV.
 
-**`PRODUCTION: READY` exclusivamente para operación comercial interna `FISC-01`**; **Issue #53 CLOSED** (`completed`, 2026-12-01), por aprobación GO explícita del propietario. **FISC-01 NO es factura fiscal SENIAT.** El estado READY no habilita contingencia manual BCV ni facturación fiscal.
+[![CI](https://github.com/BTF14/Micro-app/actions/workflows/ci.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/ci.yml) [![Playwright E2E](https://github.com/BTF14/Micro-app/actions/workflows/playwright-e2e.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/playwright-e2e.yml)
+[![Semgrep](https://github.com/BTF14/Micro-app/actions/workflows/semgrep.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/semgrep.yml) [![Security scan](https://github.com/BTF14/Micro-app/actions/workflows/security-scan.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/security-scan.yml)
+![Node.js 24.22.2](https://img.shields.io/badge/Node.js-24.22.2-339933) ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1) ![FISC--01 READY](https://img.shields.io/badge/FISC--01-READY-16865B) ![Presupuesto $0](https://img.shields.io/badge/Presupuesto-%240-555555)
 
-- **Base exacta:** `main` = `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`.
-- **Datos:** migraciones `0001–0034` aplicadas; `neon-main-migrations.yml` Run #21: 34 applied / 0 pending; assertions `0019–0034`.
-- **Producto:** PWA instalable segura (shell estático cacheado; `/api/*` y `/auth/*` Network-Only), impresión FISC-01, Reportes/CSV (PR #402/#403), invitaciones mediante `PendingInvitations`, y vista condicional **Plataforma** para platform admin (10 vistas; 9 para otros perfiles). Escáner móvil y Google OAuth same-origin probados en Android con Brave Shields.
-- **Dependencias:** Vite `^8.3.8`; override resuelve `ws@8.23.1`.
-- **Operación:** BCV oficial sincronizado por `.github/workflows/bcv-sync.yml` (#26–#31) y tasa `current` verificada en vivo; Worker Cloudflare `micro-app-bcv-sync` pausado. Backups #42–#46 y restore aislado #7 SUCCESS; alertas humanas de Actions y seguridad recibidas por correo.
-- **Límites invariables:** `AC-6 OPEN`; `FX_CONTINGENCY_ENABLED=false`; `BCV_SYNC_ENABLED=false` en Cloudflare Worker; FISC-01 no fiscal/SENIAT; presupuesto **$0**.
+## Descripción ejecutiva
 
-**Alcance comercial:** el GO se limita a la operación interna FISC-01 descrita; devoluciones/reversos, transferencias inter-sucursal/proveedores, accesibilidad formal con lector de pantalla, fixture raw BCV/calendario SUDEBAN y cualquier contingencia manual o facturación SENIAT siguen fuera de alcance o bloqueados.
+Micro app integra POS e inventario por sucursal mediante un ledger inmutable, tasa BCV con comportamiento fail-closed y aritmética monetaria exacta basada en `bigint`, sin servicios de pago: el presupuesto operativo aprobado es **$0**. La aplicación publicada está en [micro-app-63i.pages.dev](https://micro-app-63i.pages.dev). **Estado vigente:** `PRODUCTION: READY` únicamente para operación comercial interna con el comprobante `FISC-01`; Issue #53 está **CLOSED**; **AC-6 permanece OPEN** y la contingencia manual continúa deshabilitada.
 
----
+> FISC-01 es un comprobante de control interno, no una factura fiscal SENIAT. La aprobación GO no habilita facturación fiscal ni contingencia manual BCV.
 
-Sistema **POS e inventario multi-sucursal** independiente para comercios en Venezuela, con precios base en **USD** y liquidación trazable en **VES** mediante la tasa oficial del BCV. Diseñado para escritorio, tablet y móvil bajo una arquitectura de **monolito modular** en el borde (Cloudflare) y consistencia transaccional en PostgreSQL (Neon).
+## Tabla de contenidos
 
-> **Estado técnico y comercial:** `PRODUCTION: READY` solo para operación comercial interna `FISC-01`. El comprobante es de control interno, **no una factura fiscal SENIAT**. Issue #53 está CLOSED por decisión del propietario (2026-12-01). Consulta [CURRENT_STATE.md](docs/CURRENT_STATE.md) y [PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md).
+- [Capacidades y vistas por rol](#capacidades-y-vistas-por-rol)
+- [Tecnologías](#tecnologías)
+- [Arquitectura del monorepo](#arquitectura-del-monorepo)
+- [Garantías de ingeniería, datos y seguridad](#garantías-de-ingeniería-datos-y-seguridad)
+- [Instalación y desarrollo local](#instalación-y-desarrollo-local)
+- [CI/CD, seguridad y recuperación](#cicd-seguridad-y-recuperación)
+- [Documentación y gobernanza](#documentación-y-gobernanza)
+- [Estado del producto, límites y licencia](#estado-del-producto-límites-y-licencia)
 
----
+## Capacidades y vistas por rol
 
-## Alcance v1.1 integrado en `main`
+La interfaz contiene **9 vistas comerciales** y **1 vista condicional, Plataforma**: 9 vistas para perfiles comerciales y 10 cuando accede `platform_admin`. La autorización se valida en servidor; ocultar una vista no sustituye controles API/DB.
 
-El importador CSV, escáner móvil, cierres de caja, Reportes/exportación CSV, quantity_mode, persistencia del borrador de Ventas, invitaciones y administración de plataforma están integrados. La navegación ofrece nueve vistas para perfiles comerciales y una décima vista condicional **Plataforma** para platform admin.
+| Vista | Capacidades | Acceso |
+|---|---|---|
+| Resumen | Indicadores y estado/fecha BCV | Perfiles comerciales autorizados |
+| Productos | Catálogo, precios USD/VES, importador CSV y escáner | Según permisos de catálogo |
+| Inventario | Existencias, Kardex, recepciones y conteos | Según rol y sucursal |
+| Consultar precio | Búsqueda rápida, disponibilidad y escáner | Perfiles comerciales autorizados |
+| Caja y turnos | Apertura, operación y cierre del turno propio | Owner, admin y cashier |
+| Ventas | POS, borrador persistente, calculadora de vuelto, checkout e impresión de FISC-01 | Owner, admin y cashier con turno abierto |
+| Estructura | Sucursales, almacenes, cajas y asignaciones | Owner |
+| Gestión cambiaria | Estado BCV, delegaciones y panel de contingencia | Owner y administradores autorizados; contingencia bloqueada por AC-6 |
+| Reportes | Cierres, ventas, inventario y CSV | Según permisos |
+| Plataforma | Provisión y suspensión de organizaciones | Solo `platform_admin`; vista condicional |
 
-La contingencia manual BCV está implementada técnicamente, pero permanece deshabilitada por **AC-6 OPEN**: `FX_CONTINGENCY_ENABLED=false`. La sincronización oficial BCV se ejecuta exclusivamente en GitHub Actions; el Worker Cloudflare está pausado (`BCV_SYNC_ENABLED=false`). No se habilita facturación SENIAT.
+La PWA es instalable y conserva únicamente el shell estático. `/api/*` y `/auth/*` son Network-Only. No existe POS offline; ventas y autenticación requieren conexión.
 
-**Estado vigente:** `PRODUCTION: READY` (solo operación interna FISC-01); Issue #53 CLOSED; AC-6 OPEN; presupuesto $0.
+## Tecnologías
 
----
+| Componente | Versión |
+|---|---|
+| Node.js / pnpm | `24.22.2` / `10.34.9` |
+| TypeScript / React | `^5.9.3` / `^19.1.1` |
+| Vite / Vitest | `^8.3.8` / `^5.1.1` |
+| Hono | `^4.13.20` (Cloudflare Workers) |
+| Neon driver | `@neondatabase/serverless ^1.2.1` |
+| Motor monetario | `@micro-app/money` con `bigint` |
+| Dependencias fijadas | `ws@8.23.1` (`ws >=8.23.0`); `undici 7.30.1` |
+| Base de datos | Neon PostgreSQL 18 |
 
 ## Arquitectura del monorepo
 
-El sistema separa interfaz estática, proxy same-origin, API de negocio, Cron de tasa BCV y librería monetaria compartida, sin introducir microservicios ni dependencias de ORM:
-
 ```text
-Navegador (React 19 + Vite ^8.3.8 + TypeScript)
-   │ same-origin (/api/*; cookies first-party; OAuth PKCE)
-   ▼
-Cloudflare Pages + Pages Functions (functions/api/[[path]].ts)
-   │ Service Binding API: solo producción; previews aisladas → 503
-   ▼
-Cloudflare Worker API (apps/api — Hono + TypeScript)
-   │ @neondatabase/serverless (SQL parametrizado + transacciones explícitas)
-   ├─────────────────────────────────────────────┐
-   ▼                                             ▼
-PostgreSQL 18 (Neon)                    Worker BCV aislado (pausado)
-Migraciones SQL 0001–0034               (apps/api/wrangler.bcv.toml)
-Roles: migrator / runtime /             Triggers conservados; BCV_SYNC_ENABLED=false
-       bcv_sync / backup
+Navegador React/Vite
+   | same-origin /api/*
+Cloudflare Pages + Functions
+   | functions/api/[[path]].ts (proxy Service Binding)
+Cloudflare Worker API (Hono)
+   | @neondatabase/serverless
+Neon PostgreSQL 18 (migraciones 0001–0034)
 
-Productor BCV temporal activo:
-GitHub Actions .github/workflows/bcv-sync.yml
-Node 24.22.2 · TLS estricto · Sectigo OV R36 pineada
-Credencial dedicada: DATABASE_URL_BCV_SYNC
-
-packages/money → aritmética decimal exacta con bigint, compartida entre Web y API
+GitHub Actions .github/workflows/bcv-sync.yml -> sincronización BCV oficial
+packages/money -> BigInt compartido entre Web y API
 ```
-
-### Estructura del repositorio
 
 | Ruta | Responsabilidad |
 |---|---|
-| `apps/web/` | SPA en React 19, Vite ^8.3.8 y TypeScript. Nueve vistas para perfiles comerciales y una décima vista condicional Plataforma para platform admin: Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas POS, Estructura organizacional, Gestión cambiaria, Reportes y Plataforma. Incluye importador CSV, escáner móvil, calculadora de vuelto, paginación alfabética de 25 elementos y recuperación del borrador de Ventas. |
-| `functions/api/[[path]].ts` | Proxy same-origin de Cloudflare Pages Functions hacia el Worker mediante Service Binding `API`; conserva `CF-Connecting-IP`, reescribe el `Path` de cookies PKCE y bloquea previews con `503`. |
-| `apps/api/` | API HTTP en Hono sobre Cloudflare Workers; migraciones SQL `0001–0034` y aserciones rollback-safe. Incluye `wrangler.toml` (API + limpieza horaria de metadatos de autenticación) y `wrangler.bcv.toml` (Worker Cron BCV aislado). |
-| `packages/money/` | Librería compartida `@micro-app/money` con aritmética decimal fija sobre `bigint`; evita punto flotante binario para dinero y cantidades. |
-| `scripts/` | Runner fail-closed de migraciones (`scripts/db/migrate.sh`), adopción de baseline, verificación/restauración cifrada con `age`, auditoría de privilegios PostgreSQL y pruebas de contrato. |
-| `docs/` y `odd/` | Constitución operativa, ADRs (`docs/decisions/`), especificaciones de dominio (`docs/sdd/`), continuidad, runbooks de DR/Neon y tareas ODD. |
-
----
-
-## Capacidades integradas y matriz de acceso
-
-La autorización es **server-side**: cada operación valida tenant, sucursal, permiso y pertenencia aplicable. La visibilidad de la interfaz no sustituye las comprobaciones de API y PostgreSQL.
-
-| Módulo | Capacidades implementadas en `main` | Acceso en UI |
-|---|---|---|
-| **Identidad y sesión** | Google OAuth con PKCE/state, allowlist, `email_verified` y sesiones revocables same-origin (`HttpOnly`, `SameSite=Lax`). Registro y login por contraseña bloqueados fail-closed. | Según `auth_allowlist` y membresía activa. |
-| **Resumen y BCV** | Tasa, fuente/fecha y estado de sincronización (`inserted` / `unchanged` / `failed`); refresco de lectura. Sin edición manual de tasa. | Resumen: todos. |
-| **Productos (catálogo)** | Listado con paginación alfabética de 25, búsqueda por nombre/SKU/código de barras, creación/edición, importador CSV con vista previa y aplicación, y escáner móvil. Precios base USD y equivalente VES. | Lectura: todos. Escritura/importación: `owner`, `admin`. |
-| **Inventario** | Existencias y movimientos Kardex por sucursal/almacén, recepción de mercancía y conteos físicos con confirmación atómica sobre el ledger; escáner móvil y paginación alfabética de 25. | Lectura: todos. Recepciones/conteos: `owner`, `admin`, `inventory`. |
-| **Consultar precio** | Búsqueda rápida de mostrador con escáner móvil, precio USD/VES y disponibilidad por sucursal/almacén. | `owner`, `admin`, `inventory`, `cashier`. |
-| **Caja y turnos** | Selección de sucursal/caja, apertura/cierre del turno propio, resumen de cierre y saldos inicial/esperado/contado con validación de pertenencia. | `owner`, `admin`, `cashier`; operaciones limitadas al turno propio. |
-| **Ventas (POS)** | Carrito con cantidades según `quantity_mode` (fraccionarias o enteras), escáner móvil desde el buscador integrado **Consultar precio** (`QuickProductLookup`, botón **Escanear**), calculadora de vuelto, recuperación del borrador, validación de existencias por almacén, total USD/VES, idempotencia y recibo. Admite hasta 10 líneas de pago en **una sola moneda de liquidación** (USD o VES). | `owner`, `admin`, `cashier`; requiere turno propio abierto. |
-| **Estructura organizacional** | Administración de sucursales, almacenes, cajas registradoras y asignaciones de miembros a sucursales. | Exclusivo `owner`. |
-| **Gestión cambiaria** | Estado de sincronización BCV, delegaciones y contingencia manual implementada en código pero deshabilitada por gate (`FX_CONTINGENCY_ENABLED=false`). | `owner` y administradores con permiso; sin habilitación comercial. |
-| **Reportes** | Cierres de caja, ventas e inventario; filtros y exportación CSV, con alcance por rol y sucursal. | Según permisos de reportes; valoración restringida. |
-
-**Importante sobre pagos:** una venta puede dividirse entre varios medios de pago, pero todas las líneas deben usar la misma moneda de liquidación (USD o VES). No se admite mezclar líneas USD y VES dentro de una misma venta.
-
----
+| `apps/web/` | SPA React: nueve vistas comerciales, Plataforma condicional, PWA, POS, reportes e impresión FISC-01. |
+| `functions/api/[[path]].ts` | Proxy same-origin de Pages Functions hacia la API. |
+| `apps/api/` | API Hono sobre Cloudflare Workers y migraciones SQL. |
+| `packages/money/` | `@micro-app/money`, aritmética decimal exacta con `bigint`. |
+| `scripts/` | Migraciones, auditoría de roles, backup/restore y validadores. |
+| `docs/` | Manuales, runbooks, arquitectura, seguridad y especificaciones. |
+| `odd/` | Organic Driven Development: tareas, evidencia y trazabilidad. |
 
 ## Garantías de ingeniería, datos y seguridad
 
-- **USD como moneda base y aritmética exacta:** importes/cantidades usan `bigint` en `@micro-app/money` y `NUMERIC` en PostgreSQL; no se usa `number` IEEE-754 para cálculos financieros.
-- **Tasa BCV fail-closed:** la ingestión automática temporal corre en `.github/workflows/bcv-sync.yml` con Node 24.22.2, TLS estricto y CA intermedia Sectigo OV R36 pineada; usa la credencial dedicada `DATABASE_URL_BCV_SYNC`. El Worker aislado `micro-app-bcv-sync` conserva sus triggers, pero está pausado (`BCV_SYNC_ENABLED=false`). La contingencia manual sigue deshabilitada (`FX_CONTINGENCY_ENABLED=false`) únicamente por **AC-6 OPEN**; **AC-7 ya está cerrado para el alcance técnico de PR 1**. Su habilitación no sustituye los gates globales de producción: Pre-prod Audit, `ve-fx-compliance-review` e Issue #53. El checkout valida el último intento exitoso (`inserted`/`unchanged`) y la fecha efectiva vigente en zona horaria Caracas; usa `FOR SHARE` y defensa SQL diferida en la migración `0021`. Un fallo de fuente no reemplaza una tasa válida.
-- **Integridad de ventas e inventario:** `POST /api/orgs/:organizationId/branches/:branchId/checkout` ejecuta locks determinísticos por organización/sucursal/almacén/producto, exige turno abierto, aplica `Idempotency-Key` y proyecta saldos desde el ledger mediante triggers SQL protegidos (`0019`).
-- **Mínimo privilegio en PostgreSQL:** separación de roles `microapp_migrator`, `microapp_runtime`, `microapp_bcv_sync` y `microapp_backup`; sin `SUPERUSER`, sin membresías salientes y con contratos SQL automatizados en CI.
-- **Aislamiento de previews:** Pages Preview y los entornos `workers.dev` de preview no tienen acceso a la API operativa ni a datos de aplicación; responden `503` fail-closed. El post-build bloquea referencias directas a `*.workers.dev` en el bundle.
-- **Presupuesto objetivo `$0`:** operación bajo planes gratuitos, sin activar planes de pago, add-ons ni cargos automáticos sin autorización explícita. El presupuesto aprobado es $0.
+- Dinero exacto: `bigint` en TypeScript y `NUMERIC` en PostgreSQL; no usar punto flotante binario para importes.
+- Inventario auditable: ledger append-only; los saldos son proyecciones.
+- BCV fail-closed: checkout requiere tasa oficial aplicable y validada. La sincronización oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`; `BCV_SYNC_ENABLED=false` mantiene pausado el Worker Cloudflare.
+- Contingencia manual bloqueada: `AC-6 OPEN` y `FX_CONTINGENCY_ENABLED=false`.
+- Aislamiento: validación server-side de tenant, sucursal, rol y permiso; roles PostgreSQL separados.
+- PWA segura: solo shell estático cacheado; API y autenticación requieren red.
+- Neon `main`: migraciones `0001–0034` aplicadas; `neon-main-migrations.yml` Run #21 informa 34 applied / 0 pending y assertions `0019–0034`.
+- Presupuesto operativo: $0; no activar planes, add-ons ni servicios de pago.
 
----
+## Instalación y desarrollo local
 
-## Empezar a trabajar en local
-
-### Requisitos
-
-- **Node.js `24.22.2`** (fijado en `.node-version`; rango `>=24.22.2 <25` en `package.json`).
-- **pnpm `10.34.9`** (fijado mediante `packageManager`; habilitar con `corepack enable`).
-- **PostgreSQL 18** local/desechable solo para runner de migraciones y pruebas de integración SQL.
-- Git.
-
-**Nunca apuntar el entorno local a Neon `main` ni usar datos reales.**
-
-### Instalación y comandos
+Requisitos: Node.js `24.22.2`, pnpm `10.34.9`, Git y PostgreSQL 18 desechable para pruebas SQL.
 
 ```bash
 corepack enable
 pnpm install --frozen-lockfile
 ```
 
-Configura `apps/web/.env.local` tomando como base `apps/web/.env.example` (`VITE_API_BASE_URL=http://localhost:8787`) y las variables locales de Wrangler en `apps/api/.dev.vars` (no versionadas).
+Configura `apps/web/.env.local` a partir de `apps/web/.env.example` y `apps/api/.dev.vars` con variables locales no versionadas.
 
 ```bash
-pnpm dev:web   # Vite en http://localhost:5173
-pnpm dev:api   # Wrangler dev en http://localhost:8787
-pnpm build     # Build frontend, validación CSP/bundle y typecheck API
-pnpm test      # Tests unitarios web/API y typecheck API
+pnpm dev:web
+pnpm dev:api
+pnpm build
+pnpm test
 ```
 
-Para variables, pruebas PostgreSQL y Playwright E2E, consulta [Desarrollo local](docs/LOCAL_DEVELOPMENT.md).
+**Nunca apuntes el entorno local, los tests ni un runner de migraciones a Neon `main` o a datos reales.** Consulta [Desarrollo local](docs/LOCAL_DEVELOPMENT.md).
 
----
+## CI/CD, seguridad y recuperación
 
-## CI, seguridad y recuperación ante desastres
+| Workflow | Propósito |
+|---|---|
+| [CI](.github/workflows/ci.yml) y [Playwright E2E](.github/workflows/playwright-e2e.yml) | Build, typecheck, pruebas unitarias e integración E2E. |
+| [Semgrep](.github/workflows/semgrep.yml) y [Security scan](.github/workflows/security-scan.yml) | Análisis estático y escaneo de seguridad. |
+| [Dependency review](.github/workflows/dependency-review.yml) y [Secret history scan](.github/workflows/secret-history-scan.yml) | Revisión de dependencias y detección de secretos. |
+| [Neon main migrations](.github/workflows/neon-main-migrations.yml) | Validación/aplicación controlada de migraciones. |
+| [Backup](.github/workflows/backup.yml), [Restore real](.github/workflows/backup-real-restore.yml) y [Restore smoke](.github/workflows/backup-restore-smoke.yml) | Respaldo cifrado y recuperación aislada. |
+| [BCV sync](.github/workflows/bcv-sync.yml) | Sincronización oficial BCV desde GitHub Actions. |
 
-Los cambios se verifican mediante workflows dedicados en `.github/workflows/`. Entre los principales:
+Runbooks: [Backup y recuperación](docs/BACKUP_AND_RECOVERY.md), [Disaster Recovery](docs/DISASTER_RECOVERY_RUNBOOK.md), [Auditoría Neon least privilege](docs/NEON_LEAST_PRIVILEGE_AUDIT_RUNBOOK.md) y [Readiness](docs/PRODUCTION_READINESS.md). Revisar siempre el SHA y run concretos; un workflow configurado no demuestra que haya pasado.
 
-| Área | Workflows | Propósito |
-|---|---|---|
-| **Calidad e integración** | [CI](.github/workflows/ci.yml), [Playwright E2E](.github/workflows/playwright-e2e.yml) | Build, post-build, unit tests, suites PostgreSQL 18 con roles mínimos, lifecycle de cajero y smoke E2E Chromium. |
-| **Base de datos y Neon** | [Migration check](.github/workflows/migration-check.yml), [Migration runner](.github/workflows/migration-runner.yml), [Neon main migrations](.github/workflows/neon-main-migrations.yml) | Validación limpia `0001–0034`, aserciones de permisos/ownership, runner idempotente con checksums SHA-256 y despacho protegido para Neon `main`. |
-| **Backup y DR** | [Backup](.github/workflows/backup.yml), [Restore real](.github/workflows/backup-real-restore.yml), [Restore smoke](.github/workflows/backup-restore-smoke.yml) | Respaldo cifrado con `age` + sidecar SHA-256, verificación de restauración aislada en PostgreSQL 18 y pruebas de contrato. |
-| **Seguridad y dependencias** | [Semgrep](.github/workflows/semgrep.yml), [Security scan](.github/workflows/security-scan.yml), [Secret history](.github/workflows/secret-history-scan.yml), [Dependency review](.github/workflows/dependency-review.yml), [Daily dependency watch](.github/workflows/daily-dependency-watch.yml) | SAST, Trivy, detección de secretos en historia Git y vigilancia diaria de solo lectura. |
+## Documentación y gobernanza
 
-Los resultados deben revisarse en GitHub para el SHA exacto. Un workflow configurado no prueba que se haya ejecutado correctamente; CI tampoco demuestra por sí solo despliegue, readiness comercial o recuperación operativa.
+- **Producto y operación:** [Plan](docs/PROJECT_PLAN.md), [Readiness](docs/PRODUCTION_READINESS.md), [Capacidad](docs/CAPACITY_AND_LIMITS.md), [Registro de recursos](docs/RESOURCE_REGISTRY.md).
+- **Arquitectura y API:** [Arquitectura SaaS](docs/SAAS_ARCHITECTURE_DECISIONS.md), [Evolución](docs/ARCHITECTURE_EVOLUTION_PLAN.md), [API](docs/API_INTEGRATION.md), [Esquema](docs/DATABASE_SCHEMA.md), [Revisión de esquema](docs/SCHEMA_REVIEW.md).
+- **Seguridad y cumplimiento:** [Seguridad](docs/SECURITY_ROADMAP.md), [Checklist release](docs/PUBLIC_RELEASE_SECURITY_CHECKLIST.md), [Cumplimiento](docs/COMPLIANCE_REQUIREMENTS.md).
+- **Uso y desarrollo:** [Manual](docs/USER_MANUAL.md), [Desarrollo local](docs/LOCAL_DEVELOPMENT.md).
+- **Especificaciones:** [Matriz de roles](docs/sdd/role-permission-decision-matrix.md), [Checkout](docs/sdd/SALES_CHECKOUT_MODEL.md), [Motor monetario](docs/sdd/MONETARY_ENGINE.md), [ADRs](docs/decisions/).
+- **Gobernanza:** el repositorio aplica ODD; las normas y políticas permanecen en sus documentos de gobernanza dedicados.
 
----
+## Estado del producto, límites y licencia
 
-## Gobernanza, continuidad y documentación
+`PRODUCTION: READY` se limita a operación interna bajo `FISC-01`; Issue #53 está CLOSED. FISC-01 no es factura fiscal SENIAT. AC-6 OPEN mantiene `FX_CONTINGENCY_ENABLED=false`; el Worker BCV permanece deshabilitado (`BCV_SYNC_ENABLED=false`) y la sincronización oficial corre en GitHub Actions. El backlog v1.2 incluye devoluciones/reversos, transferencias inter-sucursal, compras/proveedores, accesibilidad formal con lector de pantalla, fixture raw BCV y calendario oficial SUDEBAN.
 
-El repositorio sigue **Organic Driven Development (ODD)** con evidencia exacta por SHA para trabajo humano y asistido por IA.
-
-- **Normativa y flujo:** [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) · [Constitución](docs/CONSTITUTION.md) · [Flujo ODD](docs/ODD_WORKFLOW.md) · [Política de PRs](docs/AI_COLLABORATION_AND_PR_POLICY.md).
-- **Estado y continuidad:** [Estado actual](docs/CURRENT_STATE.md) · [Handoff vigente](docs/HANDOFF_NEXT_CHAT.md) · [Diario de estado](docs/STATE_JOURNAL.md) · [Plan maestro](docs/PROJECT_PLAN.md).
-- **Arquitectura y datos:** [Arquitectura y costo cero](docs/ARCHITECTURE_AND_ZERO_COST.md) · [Esquema de base de datos](docs/DATABASE_SCHEMA.md) · [Integración API](docs/API_INTEGRATION.md) · [Especificaciones de dominio](docs/sdd/) · [ADRs](docs/decisions/).
-- **Seguridad y operación:** [Guardrails de seguridad](docs/SECURITY.md) · [Hoja de ruta de seguridad](docs/SECURITY_ROADMAP.md) · [Preparación para producción](docs/PRODUCTION_READINESS.md) · [Checklist OWASP ASVS](docs/OWASP_ASVS_CHECKLIST.md) · [Backup y recuperación](docs/BACKUP_AND_RECOVERY.md) · [Runbook DR](docs/DISASTER_RECOVERY_RUNBOOK.md).
-- **Perfiles y skills versionados:** [Skills](.agents/skills/) · [Perfiles](.github/agents/). Son instrucciones reutilizables; su presencia no implica agentes autónomos activos.
-
----
-
-## Licencia y estado del producto
-
-El repositorio está **público en GitHub**. Revisa los avisos de licencia de las dependencias antes de redistribuir cualquier componente.
-
-**Estado de lanzamiento:** `PRODUCTION: READY` exclusivamente para operación comercial interna `FISC-01`. El comprobante no es factura fiscal SENIAT. AC-6 permanece OPEN y bloquea la contingencia manual y cualquier facturación fiscal. Presupuesto $0.
+El repositorio es público y **no contiene un archivo `LICENSE` en la raíz**. No inferir ni anunciar MIT u otra licencia no publicada. Presupuesto operativo: **$0**.

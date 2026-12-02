@@ -24,7 +24,7 @@ describe("PWA shell security",()=>{
   expect(robots).toContain("User-agent: *");
   expect(robots).toContain("Disallow: /");
   for (const bot of ["GPTBot", "ChatGPT-User", "OAI-SearchBot", "CCBot", "ClaudeBot", "anthropic-ai", "Google-Extended", "Bytespider", "PerplexityBot", "Applebot-Extended", "Amazonbot", "Meta-ExternalAgent"]) {
-   expect(robots).toContain(`User-agent: ${bot}\\nDisallow: /`);
+   expect(robots).toContain(`User-agent: ${bot}\nDisallow: /`);
   }
   const index = read("../index.html");
   expect(index).toContain('<meta name="robots" content="noindex, nofollow, noarchive, noai, noimageai" />');

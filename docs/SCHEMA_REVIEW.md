@@ -1,14 +1,14 @@
-# Estado del repositorio — 2026-11-20
+# Revisión del esquema — corte 2026-12-01
 
-## Reconciliación vigente — 2026-12-01 — 0034
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-Revisión de esquema actualizada hasta `0001–0034`, aplicadas en Neon `main` (Run #21: 34 applied / 0 pending; assertions 0019–0034). PR #427/#428 integrados.
+Neon main tiene aplicadas las migraciones `0001–0034`; Run #21 registra 34 applied / 0 pending y assertions `0019–0034`. El tramo 0031–0034 incorpora plataforma, invitaciones, hardening de membresías y productor BCV. Los roles separados son migrator/runtime/bcv_sync/backup.
 
-El tramo 0031–0034 incluye `platform_admins`, `organization_invitations` con estado `declined`, `list_user_pending_invitations`, `respond_organization_invitation`, `guard_bcv_exchange_rate_producer()` SECURITY INVOKER, `platform_set_organization_active()` y guardas `pg_has_role(..., 'SET')` para no requerir que `microapp_migrator` sea superusuario. Runtime pierde DML directo de tabla en `organization_members`; la ruta de bootstrap/membresía queda mediada por RPC/función autorizada. Mantener separación entre roles migrator/runtime/producer/backup.
 
-La evidencia de aplicación y assertions corresponde a Neon main Run #21; no inferir readiness de producción. Gates inmutables: PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; presupuesto $0.
+## Snapshots históricos supersedidos
 
----
+Los registros siguientes se conservan como trazabilidad histórica; sus estados y SHAs no son el corte operativo vigente.
+
 
 
 

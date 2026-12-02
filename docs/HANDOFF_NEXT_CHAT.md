@@ -1,15 +1,28 @@
-# Handoff vigente — sincronización post-PR #417 — 2026-11-25
+# Handoff vigente — 2026-12-01 — producción interna FISC-01
 
-## Handoff vigente — 2026-12-01 — documentación post #429
+## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 
-**Punto de partida obligatorio:** `main` SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`. PR #427/#428/#429 MERGED. Migraciones `0001–0034` aplicadas en Neon main (Run #21: 34 applied / 0 pending; assertions 0019–0034). Vite `^8.3.8`, `ws@8.23.1`.
+**Estado:** **`PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante `FISC-01`**. No es factura fiscal ni autorización de facturación SENIAT. El propietario cerró **Issue #53** como `completed` y aprobó explícitamente GO el 2026-12-01. Presupuesto total: **USD $0**.
 
-Estado integrado: hardening tenant/BCV/invitaciones y platform admin (#427); role guard en assertions 0034 (#428); PWA shell estático Network-Only para `/api/*` y `/auth/*`, aviso offline, recibo interno FISC-01 y footer limpio (#429). Invitaciones disponibles mediante `GET /api/auth/invitations` y `POST /api/auth/invitations/:invitationId/respond`; la UI es `PendingInvitations`.
+**Evidencia integrada:** PR #402/#403 (Reportes y exportaciones CSV); PR #429 (PWA instalable, cache solo del shell estático, `/api/*` y `/auth/*` Network-Only, impresión de FISC-01 y footer limpio); invitaciones seguras `PendingInvitations` y controles de platform admin (#427); vista condicional **Plataforma** (10 vistas cuando accede platform admin; 9 para los demás perfiles); migraciones `0001–0034` aplicadas en Neon `main`, `neon-main-migrations.yml` Run #21 (**34 applied / 0 pending**, assertions `0019–0034`); Vite `^8.3.8` y `ws@8.23.1`.
 
-Evidencia: backup Runs #45/#46 SUCCESS; restore real aislado Run #7 SUCCESS (3451 ms de restore del volcado, no caída total); BCV sync Run #31 SUCCESS. Environments de backup/BCV limitados a main sin Required reviewers bloqueantes.
+**Operación verificada:** Android WebAPK instalada y probada; Google OAuth same-origin con Brave Shields; escáner móvil; E2E CI; tasa BCV oficial en estado `current` en vivo; `bcv-sync.yml` Runs #26–#31 SUCCESS. Backups fail-closed `backup.yml` #42–#46 SUCCESS y restore aislado `backup-real-restore.yml` #7 SUCCESS (3451 ms sobre PostgreSQL 18 efímero; no equivale a simulacro de caída total). El propietario confirmó recepción en tiempo real de correos de fallo de GitHub Actions y alertas de seguridad del repositorio.
 
-No cambiar: `PRODUCTION: NOT READY`, Issue #53 OPEN/P0, AC-6 OPEN, `BCV_SYNC_ENABLED=false`, `FX_CONTINGENCY_ENABLED=false`, FISC-01 no fiscal/SENIAT y coste $0. No modificar `docs/PRODUCTION_READINESS.md`, `docs/progress/*`, ADRs ni snapshots históricos inferiores de STATE_JOURNAL/CURRENT_STATE. Para recuperación selectiva de un tenant, restaurar primero dump en PostgreSQL 18 efímero; nunca restaurar el dump global sobre Neon main.
+**Gates que permanecen congelados:** `AC-6 OPEN`; `FX_CONTINGENCY_ENABLED=false` (contingencia manual deshabilitada y bloqueada hasta revisión legal/contable); `BCV_SYNC_ENABLED=false` en Cloudflare Worker `micro-app-bcv-sync` (la sincronización oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`). FISC-01 sigue siendo control interno, no factura fiscal SENIAT. Capacidades fuera de alcance o bloqueadas por AC-6 no quedan habilitadas por este GO. Mantener presupuesto **$0**.
 
+---
+
+## Continuidad y próximos pasos
+- Fuente de estado: [CURRENT_STATE.md](CURRENT_STATE.md); evidencia funcional: [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
+- Monitoreo rutinario sin cambios de infraestructura ni gasto: BCV Actions, tasa current, backups/restore, CI y recepción de alertas.
+- Rotación opcional de credenciales a Environment secrets solo en PR/operación separada autorizada.
+- Capacidades v1.2 se priorizan por separado: devoluciones/reversos, transferencias/proveedores, accesibilidad formal y fixture raw BCV/calendario SUDEBAN.
+- Invariantes: AC-6 OPEN; FX_CONTINGENCY_ENABLED=false; BCV_SYNC_ENABLED=false en Worker Cloudflare; FISC-01 no fiscal SENIAT; presupuesto $0. No activar contingencia ni facturación SENIAT sin revisión legal/contable.
+
+## Snapshot histórico supersedido — handoff post-PR #417 — 2026-11-25
+El contenido inferior se conserva para trazabilidad y no representa instrucciones vigentes.
+
+---
 ---
 
 

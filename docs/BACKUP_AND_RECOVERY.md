@@ -1,3 +1,17 @@
+# Backup and Recovery — estado vigente 2026-12-01
+
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
+
+- Neon PostgreSQL 18: migraciones `0001–0034` aplicadas; Run #21: **34 applied / 0 pending**, assertions `0019–0034`.
+- `backup.yml` Runs **#42–#46** SUCCESS; `backup-real-restore.yml` Run **#7** SUCCESS; `bcv-sync.yml` Runs **#26–#31** SUCCESS.
+- Environment `production-backup` limitado a `main`, sin reviewers bloqueantes; roles de base separados: `migrator`, `runtime`, `bcv_sync`, `backup`.
+- El restore Run #7 fue aislado en PostgreSQL 18; no constituye simulacro total de desastre ni medición RPO/RTO integral.
+- El backup es multi-tenant. Para recuperar un comercio, restaurar primero en destino aislado y reconciliar selectivamente por `organization_id`; nunca restaurar el dump completo directamente en Neon `main`.
+
+## Snapshots históricos supersedidos
+
+Los siguientes registros preservan ejecuciones, diagnósticos y decisiones anteriores. PR #339 OPEN, estados 0025/0026 e Issue #53 OPEN/P0 no describen el corte vigente.
+
 ## Turno 59 — restore real cifrado de hoy y smoke poblado 0025/0026 (2026-11-18)
 
 ## Backup completo multi-tenant y recuperación selectiva

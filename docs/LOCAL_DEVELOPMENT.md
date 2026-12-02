@@ -4,7 +4,7 @@
 
 El frontend de `main` usa Vite `^8.3.8` (no Vite 7). El override de dependencias exige `ws >=8.23.0` y resuelve `ws@8.23.1` (Dependabot #17). El resto de los requisitos de Node/pnpm se rigen por `.node-version` y `package.json` vigentes; no inferir versiones desde cortes históricos.
 
-Esquema vigente: migraciones 0001–0034. Para pruebas de migración/restore usar PostgreSQL 18 efímero, nunca Neon main. PR #427–#429 integrados al SHA `f1b35fdc814d88a2afc935e549277f94de45ddb4`.
+Esquema vigente: migraciones 0001–0034. Para pruebas de migración/restore usar PostgreSQL 18 efímero, nunca Neon main. PR #427–#429 integrados al SHA `b9ed9ccf1482334bcada133b98e05376c5689230`.
 
 ---
 
@@ -54,7 +54,7 @@ pnpm test    # Vitest web/API (sin suites integration/manual) y typecheck API
 
 ### Pruebas adicionales en CI / entorno con PostgreSQL 18 y Chromium
 
-- **Validación de migraciones (`0001–0025`):** `scripts/db/migrate.sh` (requiere `MIGRATION_DATABASE_URL` apuntando a PostgreSQL desechable con roles `microapp_migrator` y `microapp_runtime`).
+- **Validación de migraciones (`0001–0034`):** `scripts/db/migrate.sh` (requiere `MIGRATION_DATABASE_URL` apuntando a PostgreSQL desechable con roles `microapp_migrator` y `microapp_runtime`).
 - **Pruebas de integración SQL:** archivos `apps/api/src/*.integration.test.ts`, ejecutados contra PostgreSQL 18 efímero en CI.
 - **Pruebas E2E de navegador:** suite Playwright en `apps/web/e2e/` (`.github/workflows/playwright-e2e.yml`).
 - **Validación documental ODD/gobernanza:** `python3 tools/validate-agent-docs.py` y `python3 -m unittest discover -s tools/tests -p 'test_validate_agent_docs.py' -v`.

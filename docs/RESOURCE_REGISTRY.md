@@ -1,17 +1,18 @@
-## Curación aprobada — 2026-11-17 (catalogar; no instalar paquetes globales)
+# Registro de recursos — estado vigente 2026-12-01
 
-## Registro vigente — corte main 2026-12-01
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-- Main SHA: `f1b35fdc814d88a2afc935e549277f94de45ddb4`; PR #427/#428/#429 integrados.
-- Esquema Neon main: migraciones 0001–0034; Run #21 = 34 applied / 0 pending y assertions 0019–0034.
-- Runtime/DB: `organization_members` sin DML directo para `microapp_runtime`; productor BCV con trigger SECURITY INVOKER; plataforma con `platform_admins` y `platform_set_organization_active()`; invitaciones con `declined` y funciones list/respond.
-- API invitaciones: `GET /api/auth/invitations`; `POST /api/auth/invitations/:invitationId/respond`; UI `PendingInvitations`.
-- Frontend/deps: Vite ^8.3.8; override `ws >=8.23.0` → `ws@8.23.1`; PWA shell-only y Network-Only para `/api/*`, `/auth/*`.
-- Evidencia: backup #45/#46 SUCCESS; restore #7 SUCCESS (3451 ms de restauración aislada PostgreSQL 18, no caída total); BCV #31 SUCCESS.
-- Environments cron: `production-backup` y `production-bcv-sync`, solo main, sin Required reviewers bloqueantes.
-- Gates: PRODUCTION NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; flags BCV/FX false; coste $0; FISC-01 no fiscal.
+- Neon PostgreSQL 18: migraciones `0001–0034`; Run #21: 34 applied / 0 pending; assertions `0019–0034`.
+- Roles DB: `migrator`, `runtime`, `bcv_sync`, `backup`.
+- Evidencia: `backup.yml` #42–#46; `backup-real-restore.yml` #7; `bcv-sync.yml` #26–#31.
+- Flags congeladas: `BCV_SYNC_ENABLED=false` (Worker Cloudflare) y `FX_CONTINGENCY_ENABLED=false`; AC-6 OPEN.
+- Coste aprobado: $0.
 
----
+
+## Snapshots históricos supersedidos
+
+Los registros siguientes se conservan como trazabilidad histórica; sus estados y SHAs no son el corte operativo vigente.
+
 
 
 

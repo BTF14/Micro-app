@@ -137,7 +137,7 @@ corepack enable
 pnpm install --frozen-lockfile
 ```
 
-Configura las variables locales a partir de `apps/web/.env.example` y `apps/api/.dev.vars.example`. Los archivos locales `.env.local` y `.dev.vars` no deben versionarse. Usa exclusivamente una base local/desechable para pruebas.
+Configura `apps/web/.env.local` tomando como referencia `apps/web/.env.example` y crea `apps/api/.dev.vars` para los secretos locales de Wrangler según las variables descritas en [Desarrollo local](docs/LOCAL_DEVELOPMENT.md). No versiones `.env.local` ni `.dev.vars`. Usa exclusivamente una base local/desechable para pruebas.
 
 ### Comandos
 

@@ -1,14 +1,13 @@
 # Runbook operativo — auditoría y aprovisionamiento Neon least-privilege
 
-## Perfil vigente — 0001–0034 / PR #427–#428
+## Perfil vigente — corte 2026-12-01
 
-La línea base actual en Neon `main` está en migraciones `0001–0034`; Run #21 de `neon-main-migrations.yml` confirma 34 applied / 0 pending y assertions `0019–0034`. No usar perfiles históricos 0030/0033 como esquema final vigente.
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-Verificar en auditorías: `microapp_runtime` sin escritura DML directa sobre `organization_members`; rutas mediadas para altas y respuesta a invitaciones; trigger `guard_bcv_exchange_rate_producer()` SECURITY INVOKER; `platform_admins` y `platform_set_organization_active()`; invitaciones con `declined`, `list_user_pending_invitations` y `respond_organization_invitation`. En `0034.assertions.sql`, `pg_has_role(current_user, 'microapp_bcv_sync', 'SET')` condiciona el uso dinámico de `SET LOCAL ROLE`; el runner `microapp_migrator` no necesita SUPERUSER. PR #427/#428 están integrados.
+Esquema Neon `main`: `0001–0034`, Run #21 (**34 applied / 0 pending**, assertions `0019–0034`). Los cuatro roles vigentes son `migrator`, `runtime`, `bcv_sync` y `backup`. Mantener separación de credenciales, permisos mínimos y assertions; el migrator no requiere SUPERUSER. Estos controles no habilitan la contingencia manual ni modifican AC-6.
 
-Los controles de mínimo privilegio no habilitan operaciones comerciales. Preservar Issue #53 OPEN/P0, AC-6 OPEN, BCV_SYNC_ENABLED=false, FX_CONTINGENCY_ENABLED=false y PRODUCTION: NOT READY.
+## Snapshots históricos supersedidos
 
----
 
 
 

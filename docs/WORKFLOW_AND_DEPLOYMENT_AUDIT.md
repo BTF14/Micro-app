@@ -1,3 +1,21 @@
+# Auditoría de workflows y despliegues — estado vigente 2026-12-01
+
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
+
+## Evidencia de workflows en main
+
+- `backup.yml`: Runs **#42–#46** SUCCESS.
+- `backup-real-restore.yml`: Run **#7** SUCCESS, restore aislado PostgreSQL 18.
+- `bcv-sync.yml`: Runs **#26–#31** SUCCESS.
+- `neon-main-migrations.yml`: Run **#21**, **34/34** migraciones aplicadas y 0 pendientes; assertions `0019–0034`.
+- Environments `production-backup` y `production-bcv-sync`: limitados a `main`, sin Required reviewers bloqueantes.
+
+La evidencia de restore no equivale a un simulacro de caída total ni certifica RPO/RTO operacional. Los checks se deben evaluar por SHA exacto; un run histórico no valida commits posteriores.
+
+## Snapshots históricos supersedidos
+
+Las entradas antiguas sobre PR #339, migración 0019 y Issue #53 OPEN/P0 describen cortes anteriores y no el estado vigente.
+
 ## Turno 39 — PR #339 integrada y verificación post-merge same-origin (2026-11-13 UTC)
 
 - PR #339 `feat/pages-same-origin-api-20261113` fusionada por squash en main. Merge SHA: `f635c01aacbe148030b3fd1d7e46851ae318f951`. HEAD reconciliado exacto previo al merge: `7e9f05b4e8783fb1707b7b78b6429bf58089e885`.

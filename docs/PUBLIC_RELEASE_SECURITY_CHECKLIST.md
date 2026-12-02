@@ -23,7 +23,7 @@ Los registros siguientes se conservan como trazabilidad histórica; sus estados 
 - Revisar PRs y ramas obsoletas antes de eliminarlas; no borrar evidencia ni trabajo útil sin verificarlo.
 - Revisar ejemplos de configuración, artefactos de Actions, logs, releases, issues y PRs por datos sensibles.
 - Verificar en GitHub Settings la protección de `main`, checks requeridos, permisos mínimos de Actions y disponibilidad/estado de Secret scanning y Push protection. La conexión de GitHub usada para esta auditoría no permite administrar todas esas opciones.
-- El repositorio se inventarió anteriormente con 78 ramas sin protección. Confirmar el estado vivo en Settings; no asumir que esta documentación aplica a ramas nuevas.
+- Los inventarios históricos de ramas no se consideran evidencia del estado actual de protección. Comprobar Settings antes de cualquier decisión sobre branch protection.
 - No activar facturación, planes de pago ni cambiar la visibilidad como workaround.
 
 ## Estado de los checks

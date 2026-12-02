@@ -12,9 +12,7 @@
 
 La restauración #7 demuestra recuperación técnica aislada, no un simulacro integral de caída ni un RTO operacional certificado. Nunca restaurar un dump multi-tenant completo directamente sobre Neon `main` para recuperar un solo comercio.
 
-## Runbook y procedimientos operativos
-
-# Disaster Recovery Runbook — Micro-app
+## Procedimientos operativos vigentes
 
 ## Alcance del backup multi-tenant y restauración selectiva
 
@@ -45,7 +43,7 @@ Evidencia al corte: backup fail-closed Runs #45/#46 SUCCESS; restore aislado Run
 
 
 **Status:** operator procedure / pre-production. This document is not evidence of a completed DR drill.  
-**Gate:** Snapshot histórico supersedido: Issue #53 OPEN/P0; PRODUCTION: NOT READY..  
+**Snapshot histórico supersedido — gate al corte antiguo:** Issue #53 OPEN/P0; PRODUCTION: NOT READY.  
 **Target:** PostgreSQL 18, clean isolated restore target.  
 **Budget:** USD 0. Never enable billing or paid storage to follow this runbook.
 
@@ -197,6 +195,6 @@ The repository contains synthetic PostgreSQL 18 backup/restore tests and histori
 
 Until a current operator-led restore drill and all Issue #53 requirements are verified:
 - Issue #53 stays OPEN/P0.
-- `PRODUCTION: NOT READY`.
+- Snapshot histórico supersedido: `PRODUCTION: NOT READY`.
 - Do not claim RPO <24h or RTO <15m as achieved.
 - Do not activate R2/S3 or incur any cost under this task.

@@ -1,14 +1,16 @@
 # Capacidad, límites y escalado seguro — Micro app
 
-## Límites operativos vigentes — PWA y backup
+## Límites operativos vigentes — 2026-12-01
 
-La PWA conserva exclusivamente el shell estático. Las rutas `/api/*` y `/auth/*` son Network-Only; la interfaz puede mostrar el shell y el aviso offline, pero no consultar tasas, acceder a datos del servidor ni registrar ventas sin conexión. No anunciar POS offline.
+**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
 
-El backup `backup.yml` cubre toda la base multi-tenant `neondb` (todas las organizaciones activas), excepto filas efímeras de `auth_sessions`, `auth_rate_limits` y `auth_bootstrap_attempts`. No es una copia por tenant. La recuperación de un solo comercio requiere restore aislado PostgreSQL 18 y reconciliación selectiva por `organization_id`, nunca restaurar el dump global directamente en Neon main.
+El alcance aprobado es operación interna FISC-01 con presupuesto $0. No existe modo offline transaccional ni facturación fiscal SENIAT. La PWA conserva solo el shell estático; `/api/*` y `/auth/*` son Network-Only. No anunciar POS offline, capacidad ilimitada ni SLA sin mediciones.
 
-Presupuesto técnico $0 y `PRODUCTION: NOT READY` se mantienen; no prometer capacidad ilimitada ni SLA.
 
----
+## Snapshots históricos supersedidos
+
+Los registros siguientes se conservan como trazabilidad histórica y no describen el estado operativo vigente.
+
 
 
 

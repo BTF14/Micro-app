@@ -507,6 +507,7 @@ describe.skipIf(!safeDb)("FX contingency PostgreSQL integration — PG-01..PG-33
     const branch = await createBranch("PG26");
     const authId = await createAuthorization(branch, "101.00000000");
     const auth = await admin.query<{ starts_at: Date }>("SELECT starts_at FROM public.fx_contingency_authorizations WHERE id=$1", [authId]);
+    await new Promise((resolve) => setTimeout(resolve, 10));
     await admin.query("UPDATE public.exchange_rates SET validation_status='valid',fetched_at=pg_catalog.clock_timestamp() WHERE id=$1", [currentRateId]);
     const oldSuccess = new Date(auth.rows[0]!.starts_at.getTime() - 1000);
     const attemptId = await updateSync("inserted", today, oldSuccess);

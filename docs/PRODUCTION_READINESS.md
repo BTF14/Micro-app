@@ -51,7 +51,7 @@ Los cortes, decisiones y checklists inferiores se conservan exclusivamente para 
 
 ---
 
-# Readiness para producción — corte vigente 2026-11-15
+# Snapshot histórico supersedido — readiness para producción — corte 2026-11-15
 
 ## Confirmaciones del propietario — CONFIRMADO — NO VOLVER A PEDIR
 
@@ -230,7 +230,7 @@ No se cambiaron secretos, Neon main, datos reales, Cloudflare production, DNS ni
 
 ---
 
-# Micro app — checklist de preparación para producción
+# Snapshot histórico supersedido — Micro app — checklist de preparación para producción
 
 ## Snapshot histórico — estado vivo 2026-11-14 UTC (supersedido por la reconciliación 2026-11-15)
 
@@ -254,7 +254,7 @@ Este archivo es la fuente de datos para el panel de avance. Un ítem solo puede 
 - Los criterios bloqueantes P0 se muestran aparte. No se puede declarar listo para producción mientras quede alguno pendiente.
 - No marcar una tarea completa basándose solo en un workflow de mocks.
 
-## Estado arquitectónico — histórico reconciliado al 2026-11-14
+## Snapshot histórico supersedido — estado arquitectónico reconciliado al 2026-11-14
 
 Los párrafos de 2026-10-30 describían el estado previo a los vertical slices integrados y quedan supersedidos por la evidencia de main `b469e05ec9d687f8f4fc98c3bdbf945ce7982370`. No deben reutilizarse para afirmar que no existen endpoints comerciales, almacenes, recepciones, conteos o checkout. El checklist siguiente distingue las funciones verificadas e integradas de los límites de producto que continúan abiertos.
 
@@ -278,7 +278,6 @@ Los párrafos de 2026-10-30 describían el estado previo a los vertical slices i
 - [x] Sincronización oficial BCV por `.github/workflows/bcv-sync.yml`, Runs #26–#31 SUCCESS; tasa `current` verificada en vivo. Worker Cloudflare `micro-app-bcv-sync` pausado (`BCV_SYNC_ENABLED=false`).
 - [ ] Fixture raw reproducible del cuerpo HTTP BCV y calendario oficial SUDEBAN (pendiente v1.2).
 - [x] Invitaciones seguras con UI `PendingInvitations`, controles platform admin y vista condicional Plataforma (10 vistas para platform admin).
-- [ ] Transferencias inter-sucursal/proveedores (futuro v1.2; no habilitado).
 
 ### Identidad, tenant y sucursal
 - [x] Google OAuth same-origin, sesiones, allowlist y controles de rol/tenant/sucursal.

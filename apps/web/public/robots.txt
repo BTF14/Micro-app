@@ -1,0 +1,4 @@
+# Micro app is an authenticated business application, not a public content site.
+# This is a crawler preference; X-Robots-Tag is also sent by the hosting layer.
+User-agent: *
+Disallow: /

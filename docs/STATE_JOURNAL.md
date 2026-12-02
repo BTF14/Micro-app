@@ -1,4 +1,27 @@
-## Turno 62 — sincronización documental post-PR #417 (2026-11-25)
+## Addendum vigente — 2026-12-01 — aprobación GO y cierre Issue #53
+
+## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+
+**Estado:** **`PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante `FISC-01`**. No es factura fiscal ni autorización de facturación SENIAT. El propietario cerró **Issue #53** como `completed` y aprobó explícitamente GO el 2026-12-01. Presupuesto total: **USD $0**.
+
+**Evidencia integrada:** PR #402/#403 (Reportes y exportaciones CSV); PR #429 (PWA instalable, cache solo del shell estático, `/api/*` y `/auth/*` Network-Only, impresión de FISC-01 y footer limpio); invitaciones seguras `PendingInvitations` y controles de platform admin (#427); vista condicional **Plataforma** (10 vistas cuando accede platform admin; 9 para los demás perfiles); migraciones `0001–0034` aplicadas en Neon `main`, `neon-main-migrations.yml` Run #21 (**34 applied / 0 pending**, assertions `0019–0034`); Vite `^8.3.8` y `ws@8.23.1`.
+
+**Operación verificada:** Android WebAPK instalada y probada; Google OAuth same-origin con Brave Shields; escáner móvil; E2E CI; tasa BCV oficial en estado `current` en vivo; `bcv-sync.yml` Runs #26–#31 SUCCESS. Backups fail-closed `backup.yml` #42–#46 SUCCESS y restore aislado `backup-real-restore.yml` #7 SUCCESS (3451 ms sobre PostgreSQL 18 efímero; no equivale a simulacro de caída total). El propietario confirmó recepción en tiempo real de correos de fallo de GitHub Actions y alertas de seguridad del repositorio.
+
+**Gates que permanecen congelados:** `AC-6 OPEN`; `FX_CONTINGENCY_ENABLED=false` (contingencia manual deshabilitada y bloqueada hasta revisión legal/contable); `BCV_SYNC_ENABLED=false` en Cloudflare Worker `micro-app-bcv-sync` (la sincronización oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`). FISC-01 sigue siendo control interno, no factura fiscal SENIAT. Capacidades fuera de alcance o bloqueadas por AC-6 no quedan habilitadas por este GO. Mantener presupuesto **$0**.
+
+---
+
+- El propietario cerró Issue #53 como `completed` y aprobó GO explícito para operación comercial interna FISC-01.
+- Evidencia de producto/operación: PR #402/#403 Reportes/CSV; PR #429 PWA/impresión FISC-01; Android WebAPK, Brave Shields, escáner móvil, E2E CI; invitaciones/Plataforma #427; Neon Run #21 34/34; BCV #26–#31 y tasa current; backup #42–#46 y restore #7; alertas por correo confirmadas.
+- Los 3451 ms son restauración de dump aislado en PostgreSQL 18 efímero, no un simulacro total ni RTO integral.
+- No se cambian AC-6 OPEN, FX_CONTINGENCY_ENABLED=false, BCV_SYNC_ENABLED=false en Worker Cloudflare, alcance FISC-01 no fiscal y presupuesto $0.
+- Continuidad: monitoreo rutinario; rotación opcional de credenciales a Environment secrets; priorización separada de v1.2.
+- Los turnos y addenda inferiores son snapshots históricos supersedidos cuando contradigan este corte.
+
+---
+
+## Snapshot histórico supersedido — Turno 62 — sincronización documental post-PR #417 (2026-11-25)
 
 # Addendum de estado vigente — 2026-12-01 — main #427–#429
 

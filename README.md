@@ -1,106 +1,145 @@
 # Micro app
 
-Sistema POS e inventario multi-sucursal para comercios en Venezuela: ventas y caja trazables, inventario basado en ledger y conversión USD/VES respaldada por la tasa oficial BCV.
+Sistema POS e inventario multi-sucursal para comercios: ventas y caja trazables, inventario respaldado por un ledger inmutable y liquidación USD/VES con tasa oficial BCV.
 
-[![CI](https://github.com/BTF14/Micro-app/actions/workflows/ci.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/ci.yml) [![Playwright E2E](https://github.com/BTF14/Micro-app/actions/workflows/playwright-e2e.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/playwright-e2e.yml)
-[![Semgrep](https://github.com/BTF14/Micro-app/actions/workflows/semgrep.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/semgrep.yml) [![Security scan](https://github.com/BTF14/Micro-app/actions/workflows/security-scan.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/security-scan.yml)
-![Node.js 24.22.2](https://img.shields.io/badge/Node.js-24.22.2-339933) ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1) ![FISC--01 READY](https://img.shields.io/badge/FISC--01-READY-16865B) ![Presupuesto $0](https://img.shields.io/badge/Presupuesto-%240-555555)
+Una plataforma web instalable, con controles de acceso por rol, operaciones monetarias exactas y arquitectura diseñada para mantener la integridad de los datos entre sucursales.
+
+[![CI](https://github.com/BTF14/Micro-app/actions/workflows/ci.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/ci.yml)
+[![Playwright E2E](https://github.com/BTF14/Micro-app/actions/workflows/playwright-e2e.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/playwright-e2e.yml)
+[![Semgrep](https://github.com/BTF14/Micro-app/actions/workflows/semgrep.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/semgrep.yml)
+[![Security scan](https://github.com/BTF14/Micro-app/actions/workflows/security-scan.yml/badge.svg)](https://github.com/BTF14/Micro-app/actions/workflows/security-scan.yml)
+
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6)
+![React](https://img.shields.io/badge/React-19-149ECA)
+![Hono](https://img.shields.io/badge/Hono-Workers-E36002)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1)
 
 ## Descripción ejecutiva
 
-Micro app integra POS e inventario por sucursal mediante un ledger inmutable, tasa BCV con comportamiento fail-closed y aritmética monetaria exacta basada en `bigint`, sin servicios de pago: el presupuesto operativo aprobado es **$0**. La aplicación publicada está en [micro-app-63i.pages.dev](https://micro-app-63i.pages.dev). **Estado vigente:** `PRODUCTION: READY` únicamente para operación comercial interna con el comprobante `FISC-01`; Issue #53 está **CLOSED**; **AC-6 permanece OPEN** y la contingencia manual continúa deshabilitada.
+Micro app centraliza el punto de venta, el control de caja, el catálogo y el inventario de organizaciones con múltiples sucursales. Registra los movimientos de existencias en un ledger auditable y conserva importes exactos, referencias de tasa y datos de operación para facilitar la trazabilidad.
 
-> FISC-01 es un comprobante de control interno, no una factura fiscal SENIAT. La aprobación GO no habilita facturación fiscal ni contingencia manual BCV.
+**Aplicación:** [micro-app-63i.pages.dev](https://micro-app-63i.pages.dev).
+
+> **Alcance de FISC-01:** es un comprobante de control interno operativo. No es una factura fiscal, no la sustituye ni está autorizado como documento fiscal SENIAT. El comercio debe cumplir por separado sus obligaciones de facturación fiscal.
 
 ## Tabla de contenidos
 
-- [Capacidades y vistas por rol](#capacidades-y-vistas-por-rol)
-- [Tecnologías](#tecnologías)
+- [Capacidades y acceso por rol](#capacidades-y-acceso-por-rol)
+- [PWA e instalación](#pwa-e-instalación)
+- [Stack tecnológico](#stack-tecnológico)
 - [Arquitectura del monorepo](#arquitectura-del-monorepo)
-- [Garantías de ingeniería, datos y seguridad](#garantías-de-ingeniería-datos-y-seguridad)
-- [Instalación y desarrollo local](#instalación-y-desarrollo-local)
-- [CI/CD, seguridad y recuperación](#cicd-seguridad-y-recuperación)
-- [Documentación y gobernanza](#documentación-y-gobernanza)
-- [Estado del producto, límites y licencia](#estado-del-producto-límites-y-licencia)
+- [Ingeniería, seguridad y confiabilidad](#ingeniería-seguridad-y-confiabilidad)
+- [Desarrollo local](#desarrollo-local)
+- [CI/CD y validación](#cicd-y-validación)
+- [Documentación](#documentación)
+- [Licencia y propiedad intelectual](#licencia-y-propiedad-intelectual)
 
-## Capacidades y vistas por rol
+## Capacidades y acceso por rol
 
-La interfaz contiene **9 vistas comerciales** y **1 vista condicional, Plataforma**: 9 vistas para perfiles comerciales y 10 cuando accede `platform_admin`. La autorización se valida en servidor; ocultar una vista no sustituye controles API/DB.
+La aplicación presenta nueve vistas comerciales. La décima vista, **Plataforma**, aparece únicamente para cuentas con el rol separado `platform_admin`. Los permisos efectivos se validan en servidor; ocultar una opción en la interfaz no reemplaza la autorización de API ni los controles de base de datos.
 
-| Vista | Capacidades | Acceso |
+| Vista | Función principal | Acceso comercial |
 |---|---|---|
-| Resumen | Indicadores y estado/fecha BCV | Perfiles comerciales autorizados |
-| Productos | Catálogo, precios USD/VES, importador CSV y escáner | Según permisos de catálogo |
-| Inventario | Existencias, Kardex, recepciones y conteos | Según rol y sucursal |
-| Consultar precio | Búsqueda rápida, disponibilidad y escáner | Perfiles comerciales autorizados |
-| Caja y turnos | Apertura, operación y cierre del turno propio | Owner, admin y cashier |
-| Ventas | POS, borrador persistente, calculadora de vuelto, checkout e impresión de FISC-01 | Owner, admin y cashier con turno abierto |
-| Estructura | Sucursales, almacenes, cajas y asignaciones | Owner |
-| Gestión cambiaria | Estado BCV, delegaciones y panel de contingencia | Owner y administradores autorizados; contingencia bloqueada por AC-6 |
-| Reportes | Cierres, ventas, inventario y CSV | Según permisos |
-| Plataforma | Provisión y suspensión de organizaciones | Solo `platform_admin`; vista condicional |
+| **Resumen** | Indicadores del negocio y estado/fecha de la tasa BCV | Owner, admin, inventory y cashier |
+| **Productos** | Catálogo, precios USD/VES, búsqueda, importación CSV y escáner | Lectura: todos los roles comerciales. Crear, editar e importar: owner y admin |
+| **Inventario** | Existencias, Kardex, recepciones y conteos por sucursal/almacén | Owner, admin e inventory operan; cashier dispone de consulta |
+| **Consultar precio** | Búsqueda rápida, disponibilidad y lectura de códigos | Todos los roles comerciales |
+| **Caja y turnos** | Apertura, operación y cierre de turnos | Owner, admin y cashier; sujeto a asignación |
+| **Ventas** | POS, carrito, borrador recuperable, checkout e impresión FISC-01 | Owner, admin y cashier con turno abierto |
+| **Estructura** | Sucursales, almacenes, cajas y asignaciones | Owner |
+| **Gestión cambiaria** | Estado BCV, delegaciones y controles de gestión cambiaria | Owner y admin con permisos; la contingencia manual permanece sujeta a autorización independiente |
+| **Reportes** | Cierres, ventas, inventario y exportación CSV | Según rol y alcance: owner/admin, inventory para inventario y cashier para sus operaciones |
+| **Plataforma** | Provisión y suspensión de organizaciones | Exclusivamente `platform_admin`; vista condicional, separada de los roles comerciales |
 
-La PWA es instalable y conserva únicamente el shell estático. `/api/*` y `/auth/*` son Network-Only. No existe POS offline; ventas y autenticación requieren conexión.
+Los roles comerciales son `owner`, `admin`, `inventory` y `cashier`. La pertenencia a una organización y las asignaciones de sucursal limitan el alcance de cada operación.
 
-## Tecnologías
+## PWA e instalación
 
-| Componente | Versión |
+Micro app puede instalarse como aplicación web progresiva (PWA) en navegadores compatibles. El service worker conserva únicamente los recursos estáticos de la interfaz para facilitar su apertura.
+
+**La PWA no ofrece operación transaccional offline.** Las rutas de API y autenticación son Network-Only: iniciar sesión, consultar datos, validar tasas, registrar ventas y actualizar inventario requieren conexión con el servidor. El shell visible sin conexión no significa que las operaciones estén disponibles.
+
+## Stack tecnológico
+
+| Capa | Tecnología |
 |---|---|
-| Node.js / pnpm | `24.22.2` / `10.34.9` |
-| TypeScript / React | `^5.9.3` / `^19.1.1` |
-| Vite / Vitest | `^8.3.8` / `^5.1.1` |
-| Hono | `^4.13.20` (Cloudflare Workers) |
-| Neon driver | `@neondatabase/serverless ^1.2.1` |
-| Motor monetario | `@micro-app/money` con `bigint` |
-| Dependencias fijadas | `ws@8.23.1` (`ws >=8.23.0`); `undici 7.30.1` |
-| Base de datos | Neon PostgreSQL 18 |
+| Interfaz | React 19, TypeScript 5.9 y Vite 8 |
+| API | Hono sobre Cloudflare Workers |
+| Hosting web y enrutamiento | Cloudflare Pages Functions, proxy same-origin |
+| Persistencia | Neon PostgreSQL 18 |
+| Acceso SQL | `@neondatabase/serverless`, consultas parametrizadas y transacciones explícitas |
+| Dominio monetario | `@micro-app/money`, aritmética exacta con `bigint` |
+| Pruebas | Vitest, Playwright y pruebas de integración con PostgreSQL |
+| Automatización | GitHub Actions |
 
 ## Arquitectura del monorepo
 
 ```text
-Navegador React/Vite
-   | same-origin /api/*
-Cloudflare Pages + Functions
-   | functions/api/[[path]].ts (proxy Service Binding)
-Cloudflare Worker API (Hono)
-   | @neondatabase/serverless
-Neon PostgreSQL 18 (migraciones 0001–0034)
+Navegador
+  React 19 + TypeScript + Vite 8
+          |
+          | solicitudes same-origin (/api/* y /auth/*)
+          v
+Cloudflare Pages Functions
+  proxy same-origin / Service Binding
+          |
+          v
+Cloudflare Worker API
+  Hono + TypeScript
+          |
+          | SQL parametrizado / transacciones
+          v
+Neon PostgreSQL 18
 
-GitHub Actions .github/workflows/bcv-sync.yml -> sincronización BCV oficial
-packages/money -> BigInt compartido entre Web y API
+packages/money
+  @micro-app/money — aritmética BigInt compartida por Web y API
+
+GitHub Actions
+  CI, Playwright E2E, análisis estático y controles de seguridad
 ```
 
-| Ruta | Responsabilidad |
+| Directorio | Responsabilidad |
 |---|---|
-| `apps/web/` | SPA React: nueve vistas comerciales, Plataforma condicional, PWA, POS, reportes e impresión FISC-01. |
-| `functions/api/[[path]].ts` | Proxy same-origin de Pages Functions hacia la API. |
-| `apps/api/` | API Hono sobre Cloudflare Workers y migraciones SQL. |
-| `packages/money/` | `@micro-app/money`, aritmética decimal exacta con `bigint`. |
-| `scripts/` | Migraciones, auditoría de roles, backup/restore y validadores. |
-| `docs/` | Manuales, runbooks, arquitectura, seguridad y especificaciones. |
-| `odd/` | Organic Driven Development: tareas, evidencia y trazabilidad. |
+| `apps/web/` | SPA React, vistas comerciales, PWA, POS, reportes e impresión FISC-01 |
+| `functions/api/` | Proxy same-origin de Pages Functions hacia la API |
+| `apps/api/` | API Hono para Cloudflare Workers, lógica de negocio y migraciones SQL |
+| `packages/money/` | Librería compartida de aritmética monetaria exacta con `bigint` |
+| `scripts/` | Herramientas de migración, validación y operaciones de respaldo/recuperación |
+| `docs/` | Arquitectura, desarrollo, seguridad, operación, especificaciones y documentación legal |
+| `odd/` | Registros de trabajo y trazabilidad de ingeniería |
 
-## Garantías de ingeniería, datos y seguridad
+## Ingeniería, seguridad y confiabilidad
 
-- Dinero exacto: `bigint` en TypeScript y `NUMERIC` en PostgreSQL; no usar punto flotante binario para importes.
-- Inventario auditable: ledger append-only; los saldos son proyecciones.
-- BCV fail-closed: checkout requiere tasa oficial aplicable y validada. La sincronización oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`; `BCV_SYNC_ENABLED=false` mantiene pausado el Worker Cloudflare.
-- Contingencia manual bloqueada: `AC-6 OPEN` y `FX_CONTINGENCY_ENABLED=false`.
-- Aislamiento: validación server-side de tenant, sucursal, rol y permiso; roles PostgreSQL separados.
-- PWA segura: solo shell estático cacheado; API y autenticación requieren red.
-- Neon `main`: migraciones `0001–0034` aplicadas; `neon-main-migrations.yml` Run #21 informa 34 applied / 0 pending y assertions `0019–0034`.
-- Presupuesto operativo: $0; no activar planes, add-ons ni servicios de pago.
+- **Aritmética exacta:** importes representados con `bigint` en TypeScript y `NUMERIC` en PostgreSQL. No se utiliza punto flotante binario para cálculos monetarios.
+- **Ledger de inventario:** movimientos append-only; los saldos son proyecciones y no sustituyen el historial de movimientos.
+- **Concurrencia e idempotencia:** locks determinísticos para operaciones de inventario/checkout y claves de idempotencia para evitar duplicación de operaciones.
+- **Tasa BCV fail-closed:** las operaciones que requieren conversión dependen de una tasa oficial aplicable y validada. La indisponibilidad o invalidez de la tasa no se sustituye silenciosamente por una tasa no verificada.
+- **Mínimo privilegio:** roles PostgreSQL separados para migración, ejecución, sincronización BCV y respaldo, con comprobaciones automatizadas de permisos.
+- **Aislamiento de previews:** los entornos de preview sin conexión operativa con la API responden `503` fail-closed; no deben acceder a datos operativos.
+- **Backups y recuperación:** flujos automatizados de respaldo cifrado y restauración aislada, con procedimientos documentados. La ejecución de un workflow no equivale por sí sola a una medición formal de RPO/RTO.
+- **PWA segura:** el service worker no intercepta API ni autenticación; la interfaz estática no se trata como fuente de verdad para caja, ventas o inventario.
 
-## Instalación y desarrollo local
+## Desarrollo local
 
-Requisitos: Node.js `24.22.2`, pnpm `10.34.9`, Git y PostgreSQL 18 desechable para pruebas SQL.
+### Requisitos
+
+- Node.js `24.22.2` (versión fijada en `.node-version`; rango `>=24.22.2 <25`).
+- pnpm `10.34.9` (declarado en `packageManager`).
+- Git.
+- PostgreSQL 18 local y desechable para las pruebas de integración SQL y migraciones.
+
+### Instalación
+
+Desde la raíz del repositorio:
 
 ```bash
 corepack enable
 pnpm install --frozen-lockfile
 ```
 
-Configura `apps/web/.env.local` a partir de `apps/web/.env.example` y `apps/api/.dev.vars` con variables locales no versionadas.
+Configura las variables locales a partir de `apps/web/.env.example` y `apps/api/.dev.vars.example`. Los archivos locales `.env.local` y `.dev.vars` no deben versionarse. Usa exclusivamente una base local/desechable para pruebas.
+
+### Comandos
 
 ```bash
 pnpm dev:web
@@ -109,32 +148,36 @@ pnpm build
 pnpm test
 ```
 
-**Nunca apuntes el entorno local, los tests ni un runner de migraciones a Neon `main` o a datos reales.** Consulta [Desarrollo local](docs/LOCAL_DEVELOPMENT.md).
+- `pnpm dev:web`: inicia Vite para la interfaz.
+- `pnpm dev:api`: inicia el Worker API local.
+- `pnpm build`: compila la interfaz, ejecuta post-build y verifica tipos de API.
+- `pnpm test`: ejecuta las suites Vitest de Web/API y el typecheck de API.
 
-## CI/CD, seguridad y recuperación
+**No apuntes el entorno local, los tests ni un runner de migraciones a producción o a datos reales.** Consulta [Desarrollo local](docs/LOCAL_DEVELOPMENT.md).
 
-| Workflow | Propósito |
+## CI/CD y validación
+
+Los workflows se ejecutan en GitHub Actions. El estado debe comprobarse para el SHA exacto que se pretende integrar; un badge o una ejecución histórica no certifican un commit posterior.
+
+| Workflow | Cobertura |
 |---|---|
-| [CI](.github/workflows/ci.yml) y [Playwright E2E](.github/workflows/playwright-e2e.yml) | Build, typecheck, pruebas unitarias e integración E2E. |
-| [Semgrep](.github/workflows/semgrep.yml) y [Security scan](.github/workflows/security-scan.yml) | Análisis estático y escaneo de seguridad. |
-| [Dependency review](.github/workflows/dependency-review.yml) y [Secret history scan](.github/workflows/secret-history-scan.yml) | Revisión de dependencias y detección de secretos. |
-| [Neon main migrations](.github/workflows/neon-main-migrations.yml) | Validación/aplicación controlada de migraciones. |
-| [Backup](.github/workflows/backup.yml), [Restore real](.github/workflows/backup-real-restore.yml) y [Restore smoke](.github/workflows/backup-restore-smoke.yml) | Respaldo cifrado y recuperación aislada. |
-| [BCV sync](.github/workflows/bcv-sync.yml) | Sincronización oficial BCV desde GitHub Actions. |
+| [CI](.github/workflows/ci.yml) | Build, typecheck, pruebas unitarias e integración configurada |
+| [Playwright E2E](.github/workflows/playwright-e2e.yml) | Flujos end-to-end en navegador |
+| [Semgrep](.github/workflows/semgrep.yml) | Análisis estático de seguridad |
+| [Security scan](.github/workflows/security-scan.yml) | Escaneo automatizado de seguridad |
+| [Frontend bundle verification](.github/workflows/frontend-bundle-verification.yml) | Comprobaciones del bundle frontend publicado |
+| [Dependency review](.github/workflows/dependency-review.yml) | Revisión de dependencias en cambios |
+| [Secret history scan](.github/workflows/secret-history-scan.yml) | Detección de secretos en el historial |
+| [Backup y recuperación](.github/workflows/backup.yml) · [Restore real](.github/workflows/backup-real-restore.yml) · [Restore smoke](.github/workflows/backup-restore-smoke.yml) | Respaldo cifrado y pruebas de restauración |
 
-Runbooks: [Backup y recuperación](docs/BACKUP_AND_RECOVERY.md), [Disaster Recovery](docs/DISASTER_RECOVERY_RUNBOOK.md), [Auditoría Neon least privilege](docs/NEON_LEAST_PRIVILEGE_AUDIT_RUNBOOK.md) y [Readiness](docs/PRODUCTION_READINESS.md). Revisar siempre el SHA y run concretos; un workflow configurado no demuestra que haya pasado.
+La suite frontend incluye `apps/web/src/pwa.test.ts`, que comprueba el manifiesto, los recursos PWA, los encabezados de seguridad y el comportamiento del service worker. Se ejecuta mediante las pruebas Vitest de Web invocadas por CI.
 
-## Documentación y gobernanza
+## Documentación
 
-- **Producto y operación:** [Plan](docs/PROJECT_PLAN.md), [Readiness](docs/PRODUCTION_READINESS.md), [Capacidad](docs/CAPACITY_AND_LIMITS.md), [Registro de recursos](docs/RESOURCE_REGISTRY.md).
-- **Arquitectura y API:** [Arquitectura SaaS](docs/SAAS_ARCHITECTURE_DECISIONS.md), [Evolución](docs/ARCHITECTURE_EVOLUTION_PLAN.md), [API](docs/API_INTEGRATION.md), [Esquema](docs/DATABASE_SCHEMA.md), [Revisión de esquema](docs/SCHEMA_REVIEW.md).
-- **Seguridad y cumplimiento:** [Seguridad](docs/SECURITY_ROADMAP.md), [Checklist release](docs/PUBLIC_RELEASE_SECURITY_CHECKLIST.md), [Cumplimiento](docs/COMPLIANCE_REQUIREMENTS.md).
-- **Uso y desarrollo:** [Manual](docs/USER_MANUAL.md), [Desarrollo local](docs/LOCAL_DEVELOPMENT.md).
-- **Especificaciones:** [Matriz de roles](docs/sdd/role-permission-decision-matrix.md), [Checkout](docs/sdd/SALES_CHECKOUT_MODEL.md), [Motor monetario](docs/sdd/MONETARY_ENGINE.md), [ADRs](docs/decisions/).
-- **Gobernanza:** el repositorio aplica ODD; las normas y políticas permanecen en sus documentos de gobernanza dedicados.
+El índice maestro está en **[docs/README.md](docs/README.md)**. Allí se organizan los documentos de producto, arquitectura, seguridad, desarrollo, operación, especificaciones y términos legales.
 
-## Estado del producto, límites y licencia
+## Licencia y propiedad intelectual
 
-`PRODUCTION: READY` se limita a operación interna bajo `FISC-01`; Issue #53 está CLOSED. FISC-01 no es factura fiscal SENIAT. AC-6 OPEN mantiene `FX_CONTINGENCY_ENABLED=false`; el Worker BCV permanece deshabilitado (`BCV_SYNC_ENABLED=false`) y la sincronización oficial corre en GitHub Actions. El backlog v1.2 incluye devoluciones/reversos, transferencias inter-sucursal, compras/proveedores, accesibilidad formal con lector de pantalla, fixture raw BCV y calendario oficial SUDEBAN.
+Consulta [LICENSE](./LICENSE) y el [borrador de acuerdo B2B para clientes](docs/legal/EULA_CLIENTE.md).
 
-El repositorio es público y **no contiene un archivo `LICENSE` en la raíz**. No inferir ni anunciar MIT u otra licencia no publicada. Presupuesto operativo: **$0**.
+Micro app es software propietario de **BTF14**, distribuido bajo un modelo *source-available*, no open source. La publicación del repositorio no concede permisos de copia, modificación, redistribución, despliegue ni explotación comercial. **Todos los derechos reservados.** Cualquier autorización requiere un acuerdo escrito y firmado por el titular.

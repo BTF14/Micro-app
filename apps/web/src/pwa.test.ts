@@ -15,7 +15,7 @@ describe("PWA shell security",()=>{
   expect(h).toContain("connect-src 'self'");
   expect(h).toContain("manifest-src 'self'");
   expect(h).toContain("worker-src 'self'");
-  expect(h).toContain("X-Robots-Tag: noindex, nofollow, noarchive");
+  expect(h).toContain("X-Robots-Tag: noindex, nofollow, noarchive, noai, noimageai");
   expect(h).toContain("/sw.js\n  Cache-Control: no-cache, no-store, must-revalidate");
   expect(h).toContain("/manifest.webmanifest\n  Cache-Control: no-cache");
  });
@@ -23,6 +23,11 @@ describe("PWA shell security",()=>{
   const robots=read("../public/robots.txt");
   expect(robots).toContain("User-agent: *");
   expect(robots).toContain("Disallow: /");
+  for (const bot of ["GPTBot", "ChatGPT-User", "OAI-SearchBot", "CCBot", "ClaudeBot", "anthropic-ai", "Google-Extended", "Bytespider", "PerplexityBot", "Applebot-Extended", "Amazonbot", "Meta-ExternalAgent"]) {
+   expect(robots).toContain(`User-agent: ${bot}\nDisallow: /`);
+  }
+  const index = read("../index.html");
+  expect(index).toContain('<meta name="robots" content="noindex, nofollow, noarchive, noai, noimageai" />');
  });
  it("registers the worker after load only outside Preview",()=>{
   const m=read("./main.tsx");

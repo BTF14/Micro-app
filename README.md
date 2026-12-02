@@ -1,34 +1,33 @@
 # Micro app
 
-## Corte documental vigente — 2026-12-01
+## Estado vigente — 2026-12-01
 
-**Base verificada:** `main` = `f1b35fdc814d88a2afc935e549277f94de45ddb4`; PR #427, #428 y #429 integrados. Migraciones SQL `0001–0034`; Neon `main` verificado por `neon-main-migrations.yml` Run #21: **34 applied / 0 pending**, con aserciones `0019–0034`. Frontend: Vite `^8.3.8`. Dependencia transitiva fijada por override `ws >=8.23.0` → `ws@8.23.1` (Dependabot #17).
+**`PRODUCTION: READY` exclusivamente para operación comercial interna `FISC-01`**; **Issue #53 CLOSED** (`completed`, 2026-12-01), por aprobación GO explícita del propietario. **FISC-01 NO es factura fiscal SENIAT.** El estado READY no habilita contingencia manual BCV ni facturación fiscal.
 
-**Cambios integrados:** hardening de membresías/invitaciones/BCV/plataforma de PR #427; guardas de rol para assertions de `0034` en PR #428; shell PWA estático, indicador offline, comprobante interno FISC-01 y footer comercial limpio en PR #429. El service worker no cachea ni intercepta `/api/*` ni `/auth/*`; no existe modo de ventas offline.
+- **Base exacta:** `main` = `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`.
+- **Datos:** migraciones `0001–0034` aplicadas; `neon-main-migrations.yml` Run #21: 34 applied / 0 pending; assertions `0019–0034`.
+- **Producto:** PWA instalable segura (shell estático cacheado; `/api/*` y `/auth/*` Network-Only), impresión FISC-01, Reportes/CSV (PR #402/#403), invitaciones mediante `PendingInvitations`, y vista condicional **Plataforma** para platform admin (10 vistas; 9 para otros perfiles). Escáner móvil y Google OAuth same-origin probados en Android con Brave Shields.
+- **Dependencias:** Vite `^8.3.8`; override resuelve `ws@8.23.1`.
+- **Operación:** BCV oficial sincronizado por `.github/workflows/bcv-sync.yml` (#26–#31) y tasa `current` verificada en vivo; Worker Cloudflare `micro-app-bcv-sync` pausado. Backups #42–#46 y restore aislado #7 SUCCESS; alertas humanas de Actions y seguridad recibidas por correo.
+- **Límites invariables:** `AC-6 OPEN`; `FX_CONTINGENCY_ENABLED=false`; `BCV_SYNC_ENABLED=false` en Cloudflare Worker; FISC-01 no fiscal/SENIAT; presupuesto **$0**.
 
-**Evidencia operativa reportada y verificada:** `backup.yml` Runs #45/#46 SUCCESS (fail-closed); `backup-real-restore.yml` Run #7 SUCCESS, restore de volcado en PostgreSQL 18 efímero con ventana observada de 3451 ms (no equivale a simulacro total de caída); `bcv-sync.yml` Run #31 SUCCESS. Environments `production-backup` y `production-bcv-sync` limitados a `main`, sin Required reviewers bloqueantes para crons.
-
-**Gates que no cambian:** `PRODUCTION: NOT READY`; Issue #53 OPEN/P0; AC-6 OPEN; `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; FISC-01 es control interno y NO factura fiscal SENIAT; presupuesto técnico USD 0. No interpretar los éxitos de CI/restore como autorización de producción.
-
-**Backups:** `backup.yml` respalda la base multi-tenant completa `neondb` (todas las organizaciones activas), excluyendo filas efímeras de `auth_sessions`, `auth_rate_limits` y `auth_bootstrap_attempts`. Para recuperar un solo comercio, nunca restaurar el dump completo directamente sobre Neon `main`; restaurar aislado en PostgreSQL 18 efímero y reconciliar solo el `organization_id` afectado respetando el ledger.
+**Alcance comercial:** el GO se limita a la operación interna FISC-01 descrita; devoluciones/reversos, transferencias inter-sucursal/proveedores, accesibilidad formal con lector de pantalla, fixture raw BCV/calendario SUDEBAN y cualquier contingencia manual o facturación SENIAT siguen fuera de alcance o bloqueados.
 
 ---
 
 Sistema **POS e inventario multi-sucursal** independiente para comercios en Venezuela, con precios base en **USD** y liquidación trazable en **VES** mediante la tasa oficial del BCV. Diseñado para escritorio, tablet y móvil bajo una arquitectura de **monolito modular** en el borde (Cloudflare) y consistencia transaccional en PostgreSQL (Neon).
 
-> **Estado técnico:** el núcleo funcional está integrado en `main`: autenticación Google OAuth same-origin, administración de sucursales/almacenes/cajas, catálogo, inventario con ledger y conteos/recepciones, turnos de caja, sincronización BCV aislada y checkout POS en USD o VES.
->
-> **Estado comercial:** **`PRODUCTION: NOT READY`**. No habilitar operación comercial ni datos reales. El lanzamiento permanece bloqueado hasta cerrar los gates del Issue `#53`: estabilidad BCV posterior, alertas/ACK de extremo a extremo, revisión legal/fiscal/contable (AC-6), medición operativa RPO/RTO, cierre del Issue `#53`, aprobación GO/NO-GO y verificación continua del coste total `$0`. [x] Smoke autenticado con Brave Shields y [x] aceptación propietaria de objetivos RPO/RTO confirmados; no equivalen a medición operativa formal. Consulta [CURRENT_STATE.md](docs/CURRENT_STATE.md) y [PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md).
+> **Estado técnico y comercial:** `PRODUCTION: READY` solo para operación comercial interna `FISC-01`. El comprobante es de control interno, **no una factura fiscal SENIAT**. Issue #53 está CLOSED por decisión del propietario (2026-12-01). Consulta [CURRENT_STATE.md](docs/CURRENT_STATE.md) y [PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md).
 
 ---
 
 ## Alcance v1.1 integrado en `main`
 
-El importador CSV, el escáner móvil, los cierres de caja, Reportes y la exportación CSV ya están integrados en `main`. También están integrados `quantity_mode` (incluidos sus snapshots en ventas), las mejoras de paginación alfabética y la persistencia/recuperación del borrador de Ventas. La interfaz expone nueve vistas: Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas, Estructura organizacional, Gestión cambiaria y Reportes.
+El importador CSV, escáner móvil, cierres de caja, Reportes/exportación CSV, quantity_mode, persistencia del borrador de Ventas, invitaciones y administración de plataforma están integrados. La navegación ofrece nueve vistas para perfiles comerciales y una décima vista condicional **Plataforma** para platform admin.
 
-La Contingencia Manual BCV está implementada en código y **AC-7 ya está cerrado para el alcance técnico de PR 1** tras la revisión independiente de seguridad. Su habilitación permanece bloqueada únicamente por **AC-6 abierto**: `FX_CONTINGENCY_ENABLED=false` se mantiene hasta recibir la validación escrita legal/contable del comprobante. Esto es independiente de los gates globales de producción: Pre-prod Audit, `ve-fx-compliance-review`, AC-6 e Issue #53. No equivale a una capacidad habilitada para operación comercial.
+La contingencia manual BCV está implementada técnicamente, pero permanece deshabilitada por **AC-6 OPEN**: `FX_CONTINGENCY_ENABLED=false`. La sincronización oficial BCV se ejecuta exclusivamente en GitHub Actions; el Worker Cloudflare está pausado (`BCV_SYNC_ENABLED=false`). No se habilita facturación SENIAT.
 
-El freeze comercial sigue activo; AC-6 OPEN; Issue #53 OPEN/P0; `BCV_SYNC_ENABLED=false`; `PRODUCTION: NOT READY`; presupuesto `$0`.
+**Estado vigente:** `PRODUCTION: READY` (solo operación interna FISC-01); Issue #53 CLOSED; AC-6 OPEN; presupuesto $0.
 
 ---
 
@@ -64,7 +63,7 @@ packages/money → aritmética decimal exacta con bigint, compartida entre Web y
 
 | Ruta | Responsabilidad |
 |---|---|
-| `apps/web/` | SPA en React 19, Vite ^8.3.8 y TypeScript. Nueve vistas: Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas POS, Estructura organizacional, Gestión cambiaria y Reportes. Incluye importador CSV, escáner móvil, calculadora de vuelto, paginación alfabética de 25 elementos y recuperación del borrador de Ventas. |
+| `apps/web/` | SPA en React 19, Vite ^8.3.8 y TypeScript. Nueve vistas para perfiles comerciales y una décima vista condicional Plataforma para platform admin: Resumen, Productos, Inventario, Consultar precio, Caja y turnos, Ventas POS, Estructura organizacional, Gestión cambiaria, Reportes y Plataforma. Incluye importador CSV, escáner móvil, calculadora de vuelto, paginación alfabética de 25 elementos y recuperación del borrador de Ventas. |
 | `functions/api/[[path]].ts` | Proxy same-origin de Cloudflare Pages Functions hacia el Worker mediante Service Binding `API`; conserva `CF-Connecting-IP`, reescribe el `Path` de cookies PKCE y bloquea previews con `503`. |
 | `apps/api/` | API HTTP en Hono sobre Cloudflare Workers; migraciones SQL `0001–0034` y aserciones rollback-safe. Incluye `wrangler.toml` (API + limpieza horaria de metadatos de autenticación) y `wrangler.bcv.toml` (Worker Cron BCV aislado). |
 | `packages/money/` | Librería compartida `@micro-app/money` con aritmética decimal fija sobre `bigint`; evita punto flotante binario para dinero y cantidades. |
@@ -101,7 +100,7 @@ La autorización es **server-side**: cada operación valida tenant, sucursal, pe
 - **Integridad de ventas e inventario:** `POST /api/orgs/:organizationId/branches/:branchId/checkout` ejecuta locks determinísticos por organización/sucursal/almacén/producto, exige turno abierto, aplica `Idempotency-Key` y proyecta saldos desde el ledger mediante triggers SQL protegidos (`0019`).
 - **Mínimo privilegio en PostgreSQL:** separación de roles `microapp_migrator`, `microapp_runtime`, `microapp_bcv_sync` y `microapp_backup`; sin `SUPERUSER`, sin membresías salientes y con contratos SQL automatizados en CI.
 - **Aislamiento de previews:** Pages Preview y los entornos `workers.dev` de preview no tienen acceso a la API operativa ni a datos de aplicación; responden `503` fail-closed. El post-build bloquea referencias directas a `*.workers.dev` en el bundle.
-- **Presupuesto objetivo `$0`:** no activar planes de pago, add-ons ni cargos automáticos sin autorización explícita. La verificación del coste recurrente total y de las cuotas vigentes sigue siendo un gate de producción; los planes gratuitos no garantizan capacidad ilimitada.
+- **Presupuesto objetivo `$0`:** operación bajo planes gratuitos, sin activar planes de pago, add-ons ni cargos automáticos sin autorización explícita. El presupuesto aprobado es $0.
 
 ---
 
@@ -167,4 +166,4 @@ El repositorio sigue **Organic Driven Development (ODD)** con evidencia exacta p
 
 El repositorio está **público en GitHub**. Revisa los avisos de licencia de las dependencias antes de redistribuir cualquier componente.
 
-**No es una versión aprobada para operación comercial ni una promesa de capacidad SaaS.** No se fijan límites comerciales de organizaciones, sucursales o cajas hasta completar pruebas de carga y auditar las cuotas gratuitas vigentes.
+**Estado de lanzamiento:** `PRODUCTION: READY` exclusivamente para operación comercial interna `FISC-01`. El comprobante no es factura fiscal SENIAT. AC-6 permanece OPEN y bloquea la contingencia manual y cualquier facturación fiscal. Presupuesto $0.

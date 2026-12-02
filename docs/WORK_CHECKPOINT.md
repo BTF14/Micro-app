@@ -1,15 +1,27 @@
-# Checkpoint vigente — post-PR #375 y resolución v1.1 (2026-11-17)
+# Checkpoint vigente — 2026-12-01 — `main` `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 
-## Checkpoint vigente — 2026-12-01 — PR #427–#429
+## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 
-- Base `main`: `f1b35fdc814d88a2afc935e549277f94de45ddb4`; #427, #428 y #429 integrados.
-- Migraciones 0001–0034 verificadas en Neon main, Run #21 (34 applied / 0 pending; assertions 0019–0034).
-- Seguridad: 0034 revoca DML de tabla en `organization_members` a runtime; BCV producer trigger SECURITY INVOKER; invitaciones sin oráculo con `declined`, list/respond RPC, API y UI; platform admin puede suspender organizaciones; UUID inventory-counts y preflight catalog-import reforzados; assertion 0034 usa `pg_has_role` para migrator no superusuario.
-- Web/deps: PWA cachea solo shell estático; API/auth Network-Only; aviso offline sin ventas offline; impresión FISC-01 interno; footer limpio. Vite ^8.3.8; override ws >=8.23.0 → ws@8.23.1.
-- Evidencia: backup Runs 45/46 SUCCESS; backup-real-restore Run 7 SUCCESS, 3451 ms de restore PostgreSQL 18 efímero (no caída total); bcv-sync Run 31 SUCCESS. Environments de cron limitados a main sin Required reviewers bloqueantes.
-- Backup global `neondb`: todas las organizaciones activas, excepto filas efímeras de auth_sessions/auth_rate_limits/auth_bootstrap_attempts. Restore de comercio individual exclusivamente aislado por organization_id; nunca dump completo sobre Neon main.
-- Gates: PRODUCTION: NOT READY; Issue #53 OPEN/P0; AC-6 OPEN; BCV_SYNC_ENABLED=false; FX_CONTINGENCY_ENABLED=false; FISC-01 no factura fiscal SENIAT; presupuesto $0.
+**Estado:** **`PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante `FISC-01`**. No es factura fiscal ni autorización de facturación SENIAT. El propietario cerró **Issue #53** como `completed` y aprobó explícitamente GO el 2026-12-01. Presupuesto total: **USD $0**.
 
+**Evidencia integrada:** PR #402/#403 (Reportes y exportaciones CSV); PR #429 (PWA instalable, cache solo del shell estático, `/api/*` y `/auth/*` Network-Only, impresión de FISC-01 y footer limpio); invitaciones seguras `PendingInvitations` y controles de platform admin (#427); vista condicional **Plataforma** (10 vistas cuando accede platform admin; 9 para los demás perfiles); migraciones `0001–0034` aplicadas en Neon `main`, `neon-main-migrations.yml` Run #21 (**34 applied / 0 pending**, assertions `0019–0034`); Vite `^8.3.8` y `ws@8.23.1`.
+
+**Operación verificada:** Android WebAPK instalada y probada; Google OAuth same-origin con Brave Shields; escáner móvil; E2E CI; tasa BCV oficial en estado `current` en vivo; `bcv-sync.yml` Runs #26–#31 SUCCESS. Backups fail-closed `backup.yml` #42–#46 SUCCESS y restore aislado `backup-real-restore.yml` #7 SUCCESS (3451 ms sobre PostgreSQL 18 efímero; no equivale a simulacro de caída total). El propietario confirmó recepción en tiempo real de correos de fallo de GitHub Actions y alertas de seguridad del repositorio.
+
+**Gates que permanecen congelados:** `AC-6 OPEN`; `FX_CONTINGENCY_ENABLED=false` (contingencia manual deshabilitada y bloqueada hasta revisión legal/contable); `BCV_SYNC_ENABLED=false` en Cloudflare Worker `micro-app-bcv-sync` (la sincronización oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`). FISC-01 sigue siendo control interno, no factura fiscal SENIAT. Capacidades fuera de alcance o bloqueadas por AC-6 no quedan habilitadas por este GO. Mantener presupuesto **$0**.
+
+---
+
+## Post-lanzamiento
+- Monitoreo rutinario BCV, backups/restore, E2E/CI y alertas por correo.
+- Rotación opcional de credenciales a GitHub Environment secrets mediante cambio separado y autorizado.
+- Preparar/priorizar v1.2 sin ampliar el alcance READY actual.
+- AC-6 sigue OPEN: contingencia manual y facturación SENIAT deshabilitadas.
+
+## Snapshot histórico supersedido — checkpoint post-PR #375 — 2026-11-17
+Los checkpoints inferiores son archivo histórico; prevalece el corte del 2026-12-01.
+
+---
 ---
 
 

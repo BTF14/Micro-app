@@ -25,7 +25,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     environment: production-bcv-sync
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -70,7 +70,17 @@ jobs:
             echo "::error::DATABASE_URL_BCV_SYNC is not configured."
             exit 1
           fi
-          pnpm --filter @micro-app/api exec vitest run src/bcv-node-runner.manual.test.ts
+          for attempt in 1 2; do
+            if pnpm --filter @micro-app/api exec vitest run src/bcv-node-runner.manual.test.ts; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 1 ]; then
+              echo "::warning::BCV sync runner failed once; starting one bounded recovery attempt."
+              sleep 5
+            fi
+          done
+          echo "::error::BCV synchronization failed after the bounded recovery attempt."
+          exit 1
       - name: Summarize failed BCV sync without credentials
         if: failure()
         shell: bash

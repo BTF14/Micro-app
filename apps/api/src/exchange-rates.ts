@@ -98,13 +98,21 @@ async function readBcvHtmlWithinLimit(response: Response): Promise<string> {
         await reader.cancel();
         throw new Error("BCV_HTML_SIZE_INVALID");
       }
-      html += decoder.decode(value, { stream: true });
+      try {
+        html += decoder.decode(value, { stream: true });
+      } catch {
+        throw new Error("BCV_HTML_ENCODING_INVALID");
+      }
     }
-    html += decoder.decode();
+    try {
+      html += decoder.decode();
+    } catch {
+      throw new Error("BCV_HTML_ENCODING_INVALID");
+    }
     return html;
   } catch (error) {
     try { await reader.cancel(); } catch { /* Preserve the original read/decode error. */ }
-    if (error instanceof TypeError) throw new Error("BCV_HTML_ENCODING_INVALID");
+    if (error instanceof Error && error.message === "BCV_HTML_ENCODING_INVALID") throw error;
     throw error;
   } finally {
     reader.releaseLock();
@@ -279,7 +287,18 @@ export async function fetchBcvOfficialRate(now = new Date()): Promise<BcvOfficia
   if (!(response.headers.get("content-type") ?? "").toLowerCase().includes("text/html")) {
     throw new Error("BCV_SOURCE_CONTENT_TYPE_INVALID");
   }
-  const html = await readBcvHtmlWithinLimit(response);
+  let html: string;
+  try {
+    html = await readBcvHtmlWithinLimit(response);
+  } catch (error) {
+    if (error instanceof Error &&
+        (error.message === "BCV_HTML_SIZE_INVALID" || error.message === "BCV_HTML_ENCODING_INVALID")) {
+      throw error;
+    }
+    // A transport interruption can happen after headers arrive, while the body
+    // is streaming. Keep it in the BCV source error family for safe classification.
+    throw new Error("BCV_SOURCE_FETCH_FAILED", { cause: error });
+  }
   return parseBcvOfficialRate(html, now);
 }
 

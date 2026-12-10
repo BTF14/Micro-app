@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import officialBcvHomepageHtml from "./fixtures/bcv-homepage-dom-2026-11-09.html?raw";
-import { fetchBcvOfficialRate, findApplicableBcvRate, findLatestBcvRate, parseBcvOfficialRate, persistBcvOfficialRate, syncBcvOfficialRate, type BcvOfficialRate } from "./exchange-rates";
+import { fetchBcvOfficialRate, findApplicableBcvRate, findLatestBcvRate, parseBcvOfficialRate, persistBcvOfficialRate, safeBcvSyncErrorCode, syncBcvOfficialRate, type BcvOfficialRate } from "./exchange-rates";
 import type { DatabaseClient } from "./database";
 import app from "./index";
 
@@ -265,6 +265,29 @@ describe("BCV effective-date persistence", () => {
   });
 
 describe("BCV official fetch bounds", () => {
+  it("classifies a transport abort while streaming the response body as a BCV source timeout", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      pull() {
+        throw new DOMException("The operation was aborted", "AbortError");
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    })));
+    try {
+      const error = await fetchBcvOfficialRate(NOW).then(
+        () => null,
+        (caught: unknown) => caught,
+      );
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toBe("BCV_SOURCE_FETCH_FAILED");
+      expect(safeBcvSyncErrorCode(error)).toBe("BCV_SOURCE_TIMEOUT");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("rejects BCV redirects instead of following an untrusted destination", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, {
       status: 302,

@@ -44,6 +44,10 @@ describe("BCV Node runner safety contract", () => {
     expect(safeBcvSyncErrorCode(timeout)).toBe("BCV_SYNC_DATABASE_TIMEOUT");
     expect(isRetryableBcvSyncFailure(timeout)).toBe(true);
 
+    const statementTimeout = Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014" });
+    expect(safeBcvSyncErrorCode(statementTimeout)).toBe("BCV_SYNC_DATABASE_TIMEOUT");
+    expect(isRetryableBcvSyncFailure(statementTimeout)).toBe(true);
+
     const socket = Object.assign(new Error("private database socket"), { code: "ECONNRESET" });
     const connectionError = new Error("DATABASE_QUERY_FAILED", { cause: socket });
     expect(safeBcvSyncErrorCode(connectionError)).toBe("BCV_SYNC_DATABASE_CONNECTION_FAILED");
@@ -52,6 +56,40 @@ describe("BCV Node runner safety contract", () => {
     const serialization = Object.assign(new Error("private database serialization"), { code: "40001" });
     expect(safeBcvSyncErrorCode(serialization)).toBe("BCV_SYNC_DATABASE_TRANSIENT");
     expect(isRetryableBcvSyncFailure(serialization)).toBe(true);
+  });
+
+  it("retries a transient Neon failure during the preflight before returning a confirmed skip", async () => {
+    let failFirstIdentityCheck = true;
+    const createClient = (() => ({
+      connect: async () => undefined,
+      end: async () => undefined,
+      query: async (statement: string) => {
+        if (statement.includes("SELECT current_user, session_user")) {
+          if (failFirstIdentityCheck) {
+            failFirstIdentityCheck = false;
+            throw Object.assign(new Error("private database socket"), { code: "ECONNRESET" });
+          }
+          return { rows: [{ current_user: "microapp_bcv_sync", session_user: "microapp_bcv_sync" }] };
+        }
+        if (statement.includes("FROM public.bcv_sync_state")) {
+          return { rows: [{ singleton: true, last_outcome: "unchanged" }] };
+        }
+        if (statement.includes("FROM public.exchange_rates")) {
+          return { rows: [{ id: "today", validation_status: "valid" }] };
+        }
+        throw new Error("Unexpected SQL in transient preflight test");
+      },
+    })) as unknown as DatabaseClientFactory;
+    const wait = vi.fn().mockResolvedValue(undefined);
+
+    await expect(runBcvNodeSync(
+      "postgres://mock:mock@localhost:5432/microapp_test",
+      false,
+      createClient,
+      new Date("2026-11-20T15:00:00.000Z"),
+      wait,
+    )).resolves.toEqual({ status: "skipped", outcome: "unchanged" });
+    expect(wait.mock.calls).toEqual([[150]]);
   });
 });
 

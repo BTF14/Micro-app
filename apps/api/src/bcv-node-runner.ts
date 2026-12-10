@@ -11,13 +11,19 @@ type StateRow = { singleton: boolean; last_outcome: string | null };
 type RateRow = { id: string; validation_status: "valid" | "stale" };
 
 export const BCV_SYNC_MAX_ATTEMPTS = 3;
+export const BCV_SYNC_CONNECTION_TIMEOUT_MS = 10_000;
+export const BCV_SYNC_STATEMENT_TIMEOUT_MS = 15_000;
+export const BCV_SYNC_QUERY_TIMEOUT_MS = 20_000;
 const BCV_SYNC_RETRY_BACKOFF_MS = [150, 350] as const;
 
 export function isRetryableBcvSyncFailure(error: unknown): boolean {
   const code = safeBcvSyncErrorCode(error);
   return code === "BCV_SOURCE_TIMEOUT" ||
     code === "BCV_SOURCE_TLS_OR_NETWORK_ERROR" ||
-    code === "BCV_SOURCE_HTTP_5XX";
+    code === "BCV_SOURCE_HTTP_5XX" ||
+    code === "BCV_SYNC_DATABASE_TIMEOUT" ||
+    code === "BCV_SYNC_DATABASE_CONNECTION_FAILED" ||
+    code === "BCV_SYNC_DATABASE_TRANSIENT";
 }
 
 export async function runWithBcvSyncRetries<T>(
@@ -75,7 +81,12 @@ export function createVerifiedBcvDatabaseClientFactory(
   createClient?: DatabaseClientFactory,
 ): DatabaseClientFactory {
   const underlying: DatabaseClientFactory = createClient ?? ((databaseUrl) =>
-    new Client(databaseUrl) as unknown as DatabaseClient);
+    new Client({
+      connectionString: databaseUrl,
+      connectionTimeoutMillis: BCV_SYNC_CONNECTION_TIMEOUT_MS,
+      statement_timeout: BCV_SYNC_STATEMENT_TIMEOUT_MS,
+      query_timeout: BCV_SYNC_QUERY_TIMEOUT_MS,
+    }) as unknown as DatabaseClient);
   return (databaseUrl) => {
     const client = underlying(databaseUrl);
     return {

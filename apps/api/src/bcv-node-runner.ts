@@ -165,22 +165,21 @@ export async function runBcvNodeSync(
 ): Promise<BcvNodeSyncResult> {
   if (!databaseUrl) throw new Error("BCV_SYNC_DATABASE_URL_MISSING");
   const verifiedFactory = createVerifiedBcvDatabaseClientFactory(createClient);
-  const shouldSkip = await shouldSkipBcvNodeSync(databaseUrl, forceSync, now, verifiedFactory);
-  if (shouldSkip) {
-    const state = await withDatabaseClient(databaseUrl, async (client) =>
-      client.query<StateRow>(
-        "SELECT singleton, last_outcome FROM public.bcv_sync_state WHERE singleton = true",
-      ), verifiedFactory);
-    const outcome = state.rows[0]?.last_outcome;
-    if (outcome === "inserted" || outcome === "unchanged") {
-      return { status: "skipped", outcome };
+  return runWithBcvSyncRetries(async () => {
+    const shouldSkip = await shouldSkipBcvNodeSync(databaseUrl, forceSync, now, verifiedFactory);
+    if (shouldSkip) {
+      const state = await withDatabaseClient(databaseUrl, async (client) =>
+        client.query<StateRow>(
+          "SELECT singleton, last_outcome FROM public.bcv_sync_state WHERE singleton = true",
+        ), verifiedFactory);
+      const outcome = state.rows[0]?.last_outcome;
+      if (outcome === "inserted" || outcome === "unchanged") {
+        return { status: "skipped", outcome } as const;
+      }
     }
-  }
-  return {
-    status: "synced",
-    outcome: await runWithBcvSyncRetries(
-      () => syncBcvOfficialRate(databaseUrl, verifiedFactory),
-      wait,
-    ),
-  };
+    return {
+      status: "synced",
+      outcome: await syncBcvOfficialRate(databaseUrl, verifiedFactory),
+    } as const;
+  }, wait);
 }

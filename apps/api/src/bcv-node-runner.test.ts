@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DatabaseClientFactory } from "./database";
-import { caracasHour, isCaracasWeekend, runBcvNodeSync, runWithBcvSyncRetries, shouldSkipBcvNodeSync } from "./bcv-node-runner";
+import { caracasHour, isCaracasWeekend, isRetryableBcvSyncFailure, runBcvNodeSync, runWithBcvSyncRetries, shouldSkipBcvNodeSync } from "./bcv-node-runner";
 import { safeBcvSyncErrorCode } from "./exchange-rates";
 
 describe("BCV Node runner safety contract", () => {
@@ -36,10 +36,22 @@ describe("BCV Node runner safety contract", () => {
     expect(safeBcvSyncErrorCode(new Error("private database detail"))).toBe("BCV_SYNC_UNKNOWN");
   });
 
-  it("does not interpret an arbitrary database cause as a BCV source failure", () => {
-    const cause = Object.assign(new Error("private"), { code: "ECONNRESET" });
-    expect(safeBcvSyncErrorCode(new Error("DATABASE_QUERY_FAILED", { cause })))
-      .toBe("BCV_SYNC_UNKNOWN");
+  it("classifies transient database failures separately from BCV source failures", () => {
+    const timeout = Object.assign(new Error("private database timeout"), {
+      name: "TimeoutError",
+      code: "ETIMEDOUT",
+    });
+    expect(safeBcvSyncErrorCode(timeout)).toBe("BCV_SYNC_DATABASE_TIMEOUT");
+    expect(isRetryableBcvSyncFailure(timeout)).toBe(true);
+
+    const socket = Object.assign(new Error("private database socket"), { code: "ECONNRESET" });
+    const connectionError = new Error("DATABASE_QUERY_FAILED", { cause: socket });
+    expect(safeBcvSyncErrorCode(connectionError)).toBe("BCV_SYNC_DATABASE_CONNECTION_FAILED");
+    expect(isRetryableBcvSyncFailure(connectionError)).toBe(true);
+
+    const serialization = Object.assign(new Error("private database serialization"), { code: "40001" });
+    expect(safeBcvSyncErrorCode(serialization)).toBe("BCV_SYNC_DATABASE_TRANSIENT");
+    expect(isRetryableBcvSyncFailure(serialization)).toBe(true);
   });
 });
 
@@ -126,6 +138,17 @@ describe("BCV bounded transient retries", () => {
     await expect(runWithBcvSyncRetries(operation, wait)).resolves.toBe("inserted");
     expect(operation).toHaveBeenCalledTimes(3);
     expect(wait.mock.calls).toEqual([[150], [350]]);
+  });
+
+  it("retries a transient database timeout and then succeeds", async () => {
+    const operation = vi.fn()
+      .mockRejectedValueOnce(new Error("BCV_SYNC_DATABASE_TIMEOUT"))
+      .mockResolvedValue("inserted");
+    const wait = vi.fn().mockResolvedValue(undefined);
+
+    await expect(runWithBcvSyncRetries(operation, wait)).resolves.toBe("inserted");
+    expect(operation).toHaveBeenCalledTimes(2);
+    expect(wait.mock.calls).toEqual([[150]]);
   });
 
   it("stops after three attempts when transient failures persist", async () => {

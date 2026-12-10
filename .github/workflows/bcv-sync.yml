@@ -70,17 +70,18 @@ jobs:
             echo "::error::DATABASE_URL_BCV_SYNC is not configured."
             exit 1
           fi
-          for attempt in 1 2; do
-            if pnpm --filter @micro-app/api exec vitest run src/bcv-node-runner.manual.test.ts; then
-              exit 0
-            fi
-            if [ "$attempt" -eq 1 ]; then
-              echo "::warning::BCV sync runner failed once; starting one bounded recovery attempt."
-              sleep 5
-            fi
-          done
-          echo "::error::BCV synchronization failed after the bounded recovery attempt."
-          exit 1
+          log_file="$(mktemp)"
+          trap 'rm -f "$log_file"' EXIT
+          if pnpm --filter @micro-app/api exec vitest run src/bcv-node-runner.manual.test.ts 2>&1 | tee "$log_file"; then
+            exit 0
+          fi
+          if ! grep -Eq 'BCV_SYNC_DATABASE_(TIMEOUT|CONNECTION_FAILED|TRANSIENT)|BCV_SOURCE_(TIMEOUT|TLS_OR_NETWORK_ERROR|HTTP_5XX)|Test timed out' "$log_file"; then
+            echo "::error::BCV sync failed with a non-transient error; automatic re-execution is disabled."
+            exit 1
+          fi
+          echo "::warning::BCV sync failed with a transient error; starting one bounded recovery attempt."
+          sleep 5
+          pnpm --filter @micro-app/api exec vitest run src/bcv-node-runner.manual.test.ts
       - name: Summarize failed BCV sync without credentials
         if: failure()
         shell: bash

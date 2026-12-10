@@ -364,7 +364,8 @@ export function safeBcvSyncErrorCode(error: unknown): string {
     "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH",
     "UND_ERR_CONNECT", "UND_ERR_SOCKET", "ECONNABORTED",
   ]);
-  const transientSqlStates = new Set(["40001", "40P01", "08000", "08003", "08006", "57P01"]);
+  const timeoutSqlStates = new Set(["57014"]);
+  const transientSqlStates = new Set(["40001", "40P01", "08000", "08003", "08006", "55P03", "57P01"]);
   let current: unknown = isSourceFetchFailure ? error.cause : error;
   for (let depth = 0; depth < 5 && current; depth += 1) {
     if (typeof current !== "object") break;
@@ -374,6 +375,9 @@ export function safeBcvSyncErrorCode(error: unknown): string {
     if (candidate.name === "TimeoutError" || candidate.name === "AbortError" ||
         (code !== null && timeoutCodes.has(code)) || /\btimeout\b/i.test(message)) {
       return isSourceFetchFailure ? "BCV_SOURCE_TIMEOUT" : "BCV_SYNC_DATABASE_TIMEOUT";
+    }
+    if (!isSourceFetchFailure && code !== null && timeoutSqlStates.has(code)) {
+      return "BCV_SYNC_DATABASE_TIMEOUT";
     }
     if (code !== null && transportCodes.has(code)) {
       return isSourceFetchFailure

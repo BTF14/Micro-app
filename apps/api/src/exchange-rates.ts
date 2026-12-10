@@ -98,13 +98,21 @@ async function readBcvHtmlWithinLimit(response: Response): Promise<string> {
         await reader.cancel();
         throw new Error("BCV_HTML_SIZE_INVALID");
       }
-      html += decoder.decode(value, { stream: true });
+      try {
+        html += decoder.decode(value, { stream: true });
+      } catch {
+        throw new Error("BCV_HTML_ENCODING_INVALID");
+      }
     }
-    html += decoder.decode();
+    try {
+      html += decoder.decode();
+    } catch {
+      throw new Error("BCV_HTML_ENCODING_INVALID");
+    }
     return html;
   } catch (error) {
     try { await reader.cancel(); } catch { /* Preserve the original read/decode error. */ }
-    if (error instanceof TypeError) throw new Error("BCV_HTML_ENCODING_INVALID");
+    if (error instanceof Error && error.message === "BCV_HTML_ENCODING_INVALID") throw error;
     throw error;
   } finally {
     reader.releaseLock();
@@ -279,7 +287,18 @@ export async function fetchBcvOfficialRate(now = new Date()): Promise<BcvOfficia
   if (!(response.headers.get("content-type") ?? "").toLowerCase().includes("text/html")) {
     throw new Error("BCV_SOURCE_CONTENT_TYPE_INVALID");
   }
-  const html = await readBcvHtmlWithinLimit(response);
+  let html: string;
+  try {
+    html = await readBcvHtmlWithinLimit(response);
+  } catch (error) {
+    if (error instanceof Error &&
+        (error.message === "BCV_HTML_SIZE_INVALID" || error.message === "BCV_HTML_ENCODING_INVALID")) {
+      throw error;
+    }
+    // A transport interruption can happen after headers arrive, while the body
+    // is streaming. Keep it in the BCV source error family for safe classification.
+    throw new Error("BCV_SOURCE_FETCH_FAILED", { cause: error });
+  }
   return parseBcvOfficialRate(html, now);
 }
 
@@ -341,6 +360,9 @@ const SAFE_BCV_SYNC_ERROR_CODES = new Set([
   "BCV_SOURCE_TLS_OR_NETWORK_ERROR",
   "BCV_SYNC_DATABASE_URL_MISSING",
   "BCV_SYNC_DATABASE_ROLE_INVALID",
+  "BCV_SYNC_DATABASE_TIMEOUT",
+  "BCV_SYNC_DATABASE_CONNECTION_FAILED",
+  "BCV_SYNC_DATABASE_TRANSIENT",
   "BCV_SOURCE_REDIRECT_REJECTED",
   "BCV_SOURCE_CONTENT_TYPE_INVALID",
   "BCV_USD_RATE_MISSING",
@@ -352,30 +374,45 @@ const SAFE_BCV_SYNC_ERROR_CODES = new Set([
 export function safeBcvSyncErrorCode(error: unknown): string {
   if (!(error instanceof Error)) return "BCV_SYNC_UNKNOWN";
   if (SAFE_BCV_SYNC_ERROR_CODES.has(error.message)) return error.message;
-  if (error.message !== "BCV_SOURCE_FETCH_FAILED") return "BCV_SYNC_UNKNOWN";
 
+  const isSourceFetchFailure = error.message === "BCV_SOURCE_FETCH_FAILED";
   const timeoutCodes = new Set(["ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"]);
   const transportCodes = new Set([
     "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID",
     "ERR_TLS_CERT_ALTNAME_INVALID", "ERR_SSL_WRONG_VERSION_NUMBER", "ECONNRESET",
-    "ECONNREFUSED", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH",
-    "ENETUNREACH", "UND_ERR_CONNECT", "UND_ERR_SOCKET", "ECONNABORTED",
+    "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH",
+    "UND_ERR_CONNECT", "UND_ERR_SOCKET", "ECONNABORTED",
   ]);
-  let current: unknown = error.cause;
+  const timeoutSqlStates = new Set(["57014"]);
+  const transientSqlStates = new Set(["40001", "40P01", "08000", "08003", "08006", "55P03", "57P01"]);
+  let current: unknown = isSourceFetchFailure ? error.cause : error;
   for (let depth = 0; depth < 5 && current; depth += 1) {
     if (typeof current !== "object") break;
-    const candidate = current as { name?: unknown; code?: unknown; cause?: unknown };
+    const candidate = current as { name?: unknown; code?: unknown; message?: unknown; cause?: unknown };
+    const code = typeof candidate.code === "string" ? candidate.code : null;
+    const message = typeof candidate.message === "string" ? candidate.message : "";
     if (candidate.name === "TimeoutError" || candidate.name === "AbortError" ||
-        (typeof candidate.code === "string" && timeoutCodes.has(candidate.code))) {
-      return "BCV_SOURCE_TIMEOUT";
+        (code !== null && timeoutCodes.has(code)) || /\btimeout\b/i.test(message)) {
+      return isSourceFetchFailure ? "BCV_SOURCE_TIMEOUT" : "BCV_SYNC_DATABASE_TIMEOUT";
     }
-    if (typeof candidate.code === "string" && transportCodes.has(candidate.code)) {
-      return "BCV_SOURCE_TLS_OR_NETWORK_ERROR";
+    if (!isSourceFetchFailure && code !== null && timeoutSqlStates.has(code)) {
+      return "BCV_SYNC_DATABASE_TIMEOUT";
+    }
+    if (code !== null && transportCodes.has(code)) {
+      return isSourceFetchFailure
+        ? "BCV_SOURCE_TLS_OR_NETWORK_ERROR"
+        : "BCV_SYNC_DATABASE_CONNECTION_FAILED";
+    }
+    if (!isSourceFetchFailure && code !== null && transientSqlStates.has(code)) {
+      return "BCV_SYNC_DATABASE_TRANSIENT";
     }
     current = candidate.cause;
   }
-  // Node fetch reports DNS/TLS/socket failures as TypeError with a nested cause.
-  return "BCV_SOURCE_TLS_OR_NETWORK_ERROR";
+  if (isSourceFetchFailure) {
+    // Node fetch reports DNS/TLS/socket failures as TypeError with a nested cause.
+    return "BCV_SOURCE_TLS_OR_NETWORK_ERROR";
+  }
+  return "BCV_SYNC_UNKNOWN";
 }
 
 /**

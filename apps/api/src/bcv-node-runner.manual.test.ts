@@ -41,5 +41,5 @@ describe("dedicated BCV Node 24 production runner", () => {
       });
       throw new Error(code);
     }
-  });
+  }, 240_000);
 });

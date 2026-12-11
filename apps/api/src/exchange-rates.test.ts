@@ -624,10 +624,11 @@ describe("BCV synchronization failure and cleanup semantics", () => {
         end: vi.fn(async () => undefined),
       } as unknown as DatabaseClient;
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(officialBcvHomepageHtml, {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(officialBcvHomepageHtml, {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8" },
-    })));
+    }));
+    vi.stubGlobal("fetch", fetchMock);
 
     try {
       await expect(syncBcvOfficialRate(

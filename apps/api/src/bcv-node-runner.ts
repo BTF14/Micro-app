@@ -199,32 +199,44 @@ export async function runBcvNodeSync(
 ): Promise<BcvNodeSyncResult> {
   if (!databaseUrl) throw new Error("BCV_SYNC_DATABASE_URL_MISSING");
   const verifiedFactory = createVerifiedBcvDatabaseClientFactory(createClient);
-  return runWithBcvSyncRetries(async () => {
-    const skipCandidate = await findSkipCandidate(databaseUrl, forceSync, now, verifiedFactory);
-    if (skipCandidate) {
-      return { status: "skipped", ...skipCandidate } as const;
-    }
 
-    const outcome = await syncBcvOfficialRate(databaseUrl, verifiedFactory);
-    // A superseded attempt no longer owns the singleton state. Never let its
-    // postcondition inspect or invalidate the newer attempt that replaced it.
-    if (outcome === "superseded") {
-      return { status: "synced", outcome } as const;
-    }
-    // A completed fetch is not operational success unless the authoritative
-    // selector can now provide an applicable, durably confirmed rate.
-    const applicable = await withDatabaseClient(databaseUrl, (client) =>
-      readApplicableBcvRate(client, now), verifiedFactory);
-    if (!applicable) {
-      try {
-        await markCurrentBcvAttemptUnusable(databaseUrl, verifiedFactory);
-      } catch (markError) {
-        // A transient state-write failure must remain retryable; otherwise the
-        // latest mutable state could incorrectly continue to report success.
-        if (isRetryableBcvSyncFailure(markError)) throw markError;
+  // Retry each database/network phase independently. In particular, a
+  // transient postcondition or state-write failure must never repeat the
+  // already completed official BCV HTTP fetch and persistence transaction.
+  const skipCandidate = await runWithBcvSyncRetries(
+    () => findSkipCandidate(databaseUrl, forceSync, now, verifiedFactory),
+    wait,
+  );
+  if (skipCandidate) return { status: "skipped", ...skipCandidate } as const;
+
+  const outcome = await runWithBcvSyncRetries(
+    () => syncBcvOfficialRate(databaseUrl, verifiedFactory),
+    wait,
+  );
+  // A superseded attempt no longer owns the singleton state. Never let its
+  // postcondition inspect or invalidate the newer attempt that replaced it.
+  if (outcome === "superseded") return { status: "synced", outcome } as const;
+
+  // A completed fetch is not operational success unless the authoritative
+  // selector can now provide an applicable, durably confirmed rate. Retry
+  // only this read if Neon has a transient failure; do not fetch BCV again.
+  const applicable = await runWithBcvSyncRetries(
+    () => withDatabaseClient(databaseUrl, (client) => readApplicableBcvRate(client, now), verifiedFactory),
+    wait,
+  );
+  if (!applicable) {
+    try {
+      // Retry only the conditional state update, never the BCV fetch.
+      await runWithBcvSyncRetries(
+        () => markCurrentBcvAttemptUnusable(databaseUrl, verifiedFactory),
+        wait,
+      );
+    } catch (markError) {
+      if (isRetryableBcvSyncFailure(markError)) {
+        throw new Error(safeBcvSyncErrorCode(markError));
       }
-      throw new Error("BCV_RATE_NOT_APPLICABLE_AFTER_SYNC");
     }
-    return { status: "synced", outcome } as const;
-  }, wait);
+    throw new Error("BCV_RATE_NOT_APPLICABLE_AFTER_SYNC");
+  }
+  return { status: "synced", outcome } as const;
 }

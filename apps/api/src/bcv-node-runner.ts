@@ -206,10 +206,15 @@ export async function runBcvNodeSync(
     }
 
     const outcome = await syncBcvOfficialRate(databaseUrl, verifiedFactory);
+    // A superseded attempt no longer owns the singleton state. Never let its
+    // postcondition inspect or invalidate the newer attempt that replaced it.
+    if (outcome === "superseded") {
+      return { status: "synced", outcome } as const;
+    }
     // A completed fetch is not operational success unless the authoritative
     // selector can now provide an applicable, durably confirmed rate.
     const applicable = await withDatabaseClient(databaseUrl, (client) =>
-      readApplicableBcvRate(client), verifiedFactory);
+      readApplicableBcvRate(client, now), verifiedFactory);
     if (!applicable) {
       try {
         await markCurrentBcvAttemptUnusable(databaseUrl, verifiedFactory);

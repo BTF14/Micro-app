@@ -79,4 +79,41 @@ REVOKE ALL ON FUNCTION public.get_bcv_current_applicable_rate_for_sync(timestamp
 GRANT EXECUTE ON FUNCTION public.get_bcv_current_applicable_rate_for_sync(timestamptz)
   TO microapp_bcv_sync;
 
+
+-- The producer must not receive direct SELECT on last_effective_date. These
+-- helpers expose only the minimum attempt metadata and keep row locking inside
+-- the trusted migration-owned function boundary.
+CREATE FUNCTION public.lock_bcv_sync_attempt()
+RETURNS TABLE(attempt_id uuid, last_effective_date date)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $lock_bcv_sync_attempt$
+  SELECT state.attempt_id, state.last_effective_date
+    FROM public.bcv_sync_state AS state
+   WHERE state.singleton = true
+   FOR UPDATE;
+$lock_bcv_sync_attempt$;
+
+ALTER FUNCTION public.lock_bcv_sync_attempt() OWNER TO microapp_migrator;
+REVOKE ALL ON FUNCTION public.lock_bcv_sync_attempt()
+  FROM PUBLIC, microapp_runtime, microapp_bcv_sync;
+GRANT EXECUTE ON FUNCTION public.lock_bcv_sync_attempt() TO microapp_bcv_sync;
+
+CREATE FUNCTION public.read_bcv_sync_attempt_state()
+RETURNS TABLE(attempt_id uuid, last_outcome text, last_effective_date date)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $read_bcv_sync_attempt_state$
+  SELECT state.attempt_id, state.last_outcome, state.last_effective_date
+    FROM public.bcv_sync_state AS state
+   WHERE state.singleton = true;
+$read_bcv_sync_attempt_state$;
+
+ALTER FUNCTION public.read_bcv_sync_attempt_state() OWNER TO microapp_migrator;
+REVOKE ALL ON FUNCTION public.read_bcv_sync_attempt_state()
+  FROM PUBLIC, microapp_runtime, microapp_bcv_sync;
+GRANT EXECUTE ON FUNCTION public.read_bcv_sync_attempt_state() TO microapp_bcv_sync;
+
 COMMIT;

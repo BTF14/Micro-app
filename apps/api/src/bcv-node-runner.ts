@@ -4,7 +4,7 @@ import {
   type DatabaseClient,
   type DatabaseClientFactory,
 } from "./database";
-import { safeBcvSyncErrorCode, syncBcvOfficialRate } from "./exchange-rates";
+import { safeBcvSyncErrorCode, syncBcvOfficialRateAttempt } from "./exchange-rates";
 
 type IdentityRow = { current_user: string; session_user: string };
 type StateRow = { singleton: boolean; last_outcome: string | null };
@@ -81,8 +81,9 @@ export async function runWithBcvSyncRetries<T>(
 }
 
 export type BcvNodeSyncResult =
-  | { status: "skipped"; outcome: "inserted" | "unchanged"; operationDate: string; effectiveDate: string; priority: string }
-  | { status: "synced"; outcome: "inserted" | "unchanged" | "older" | "superseded" };
+  | { status: "skipped"; outcome: "inserted" | "unchanged"; operationDate: string; effectiveDate: string; syncedEffectiveDate: null; priority: string }
+  | { status: "synced"; outcome: "inserted" | "unchanged"; attemptId: string; operationDate: string; effectiveDate: string; syncedEffectiveDate: string; priority: string }
+  | { status: "superseded"; outcome: "superseded"; attemptId: string; syncedEffectiveDate: string };
 
 type ApplicableBcvRateRow = { operation_date: string; effective_date: string; priority: string };
 type SkipCandidate = {
@@ -158,6 +159,7 @@ async function findSkipCandidate(
       outcome,
       operationDate: applicable.operation_date,
       effectiveDate: applicable.effective_date,
+      syncedEffectiveDate: null,
       priority: applicable.priority,
     };
   }, createClient);
@@ -165,31 +167,18 @@ async function findSkipCandidate(
 
 async function markCurrentBcvAttemptUnusable(
   databaseUrl: string,
+  attemptId: string,
   createClient: DatabaseClientFactory,
 ): Promise<void> {
   await withDatabaseClient(databaseUrl, async (client) => {
-    const state = await client.query<{
-      attempt_id: string | null;
-      last_outcome: string | null;
-    }>(
-      `SELECT attempt_id::text AS attempt_id, last_outcome
-         FROM public.bcv_sync_state
-        WHERE singleton = true`,
-    );
-    const row = state.rows[0];
-    if (!row?.attempt_id ||
-        !["inserted", "unchanged", "older"].includes(row.last_outcome ?? "")) return;
-    // Compare the attempt identity so a concurrent newer run
-    // cannot be overwritten by this postcondition failure.
     await client.query(
       `UPDATE public.bcv_sync_state
           SET last_outcome = 'failed',
               last_error_code = 'BCV_RATE_NOT_APPLICABLE_AFTER_SYNC',
               updated_at = clock_timestamp()
-        WHERE singleton = true
-          AND attempt_id = $1::uuid
-          AND last_outcome = $2`,
-      [row.attempt_id, row.last_outcome],
+        WHERE singleton = true AND attempt_id = $1::uuid
+          AND last_outcome IN ('inserted', 'unchanged', 'older')`,
+      [attemptId],
     );
   }, createClient);
 }
@@ -228,13 +217,15 @@ export async function runBcvNodeSync(
   );
   if (skipCandidate) return { status: "skipped", ...skipCandidate } as const;
 
-  const outcome = await runWithBcvSyncRetries(
-    () => syncBcvOfficialRate(databaseUrl, verifiedFactory),
+  const attempt = await runWithBcvSyncRetries(
+    () => syncBcvOfficialRateAttempt(databaseUrl, verifiedFactory),
     wait,
   );
   // A superseded attempt no longer owns the singleton state. Never let its
   // postcondition inspect or invalidate the newer attempt that replaced it.
-  if (outcome === "superseded") return { status: "synced", outcome } as const;
+  if (attempt.outcome === "superseded") {
+    return { status: "superseded", outcome: "superseded", attemptId: attempt.attemptId, syncedEffectiveDate: attempt.effectiveDate } as const;
+  }
 
   // A completed fetch is not operational success unless the authoritative
   // selector can now provide an applicable, durably confirmed rate. Retry
@@ -246,15 +237,21 @@ export async function runBcvNodeSync(
   if (!applicable) {
     try {
       await runWithBcvSyncRetries(
-        () => markCurrentBcvAttemptUnusable(databaseUrl, verifiedFactory),
+        () => markCurrentBcvAttemptUnusable(databaseUrl, attempt.attemptId, verifiedFactory),
         wait,
       );
     } catch (markError) {
-      if (isRetryableBcvSyncFailure(markError)) {
-        throw new Error(safeBcvSyncErrorCode(markError));
-      }
+      throw new Error(safeBcvSyncErrorCode(markError));
     }
     throw new Error("BCV_RATE_NOT_APPLICABLE_AFTER_SYNC");
   }
-  return { status: "synced", outcome } as const;
+  return {
+    status: "synced",
+    outcome: attempt.outcome as "inserted" | "unchanged",
+    attemptId: attempt.attemptId,
+    operationDate: applicable.operation_date,
+    effectiveDate: applicable.effective_date,
+    syncedEffectiveDate: attempt.effectiveDate,
+    priority: applicable.priority,
+  } as const;
 }

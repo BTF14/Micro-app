@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Client } from "pg";
 import { findApplicableBcvRate, persistBcvOfficialRate, syncBcvOfficialRate } from "./exchange-rates";
 import type { DatabaseClient } from "./database";

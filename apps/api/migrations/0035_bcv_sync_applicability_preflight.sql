@@ -14,7 +14,8 @@ $preflight$;
 
 -- Expose only the decision metadata needed by the isolated producer. The
 -- helper delegates to the exact durable-observation selector used by checkout
--- and derives the target date from the database clock (same clock as the API).
+-- and evaluates the actual Caracas operation date. The selector itself owns
+-- weekend/future-effective-date policy; do not shift the operation date here.
 -- The producer receives neither direct access to the evidence table nor the
 -- selected exchange-rate amount/identifier.
 CREATE FUNCTION public.get_bcv_applicable_rate_for_sync(p_now timestamptz DEFAULT NULL)
@@ -27,21 +28,13 @@ DECLARE
   v_now timestamptz := COALESCE(p_now, pg_catalog.clock_timestamp());
   v_caracas timestamp without time zone;
   v_operation_date date;
-  v_target_date date;
 BEGIN
   v_caracas := v_now AT TIME ZONE 'America/Caracas';
   v_operation_date := v_caracas::date;
 
-  IF EXTRACT(ISODOW FROM v_caracas) BETWEEN 1 AND 5
-     AND EXTRACT(HOUR FROM v_caracas) >= 16 THEN
-    v_target_date := v_operation_date + 1;
-  ELSE
-    v_target_date := v_operation_date;
-  END IF;
-
   RETURN QUERY
-    SELECT v_target_date, selected.effective_date, selected.priority
-      FROM public.select_bcv_rate_for_operation(v_target_date) AS selected;
+    SELECT v_operation_date, selected.effective_date, selected.priority
+      FROM public.select_bcv_rate_for_operation(v_operation_date) AS selected;
 END;
 $get_bcv_applicable_rate_for_sync$;
 

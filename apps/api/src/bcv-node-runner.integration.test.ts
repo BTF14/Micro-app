@@ -242,8 +242,24 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
       `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,30000000</strong></div></div><p>Fecha Valor: ${dateLabel}</p></body></html>`,
       { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
     )));
+    let failPostconditionOnce = true;
+    const flakyPostconditionFactory: DatabaseClientFactory = (url) => {
+      const client = pgFactory(url);
+      return {
+        connect: () => client.connect(),
+        end: () => client.end(),
+        query: async <Row = unknown>(statement: string, values?: unknown[]) => {
+          if (failPostconditionOnce && statement.includes("public.get_bcv_applicable_rate_for_sync")) {
+            failPostconditionOnce = false;
+            throw Object.assign(new Error("transient postcondition socket failure"), { code: "ECONNRESET" });
+          }
+          return client.query<Row>(statement, values);
+        },
+      };
+    };
     try {
-      const result = await runBcvNodeSync(producerUrl, false, pgFactory, injectedNow);
+      const result = await runBcvNodeSync(producerUrl, false, flakyPostconditionFactory, injectedNow, async () => undefined);
+      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
       expect(result).toEqual({
         status: "pending",
         outcome: "inserted",

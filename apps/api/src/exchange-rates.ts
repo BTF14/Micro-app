@@ -370,6 +370,7 @@ const SAFE_BCV_SYNC_ERROR_CODES = new Set([
   "BCV_RATE_VARIATION_OUT_OF_RANGE",
   "BCV_SYNC_STATE_ROW_MISSING",
   "BCV_RATE_NOT_APPLICABLE_AFTER_SYNC",
+  "BCV_SOURCE_EFFECTIVE_DATE_REGRESSION",
 ]);
 
 export function safeBcvSyncErrorCode(error: unknown): string {
@@ -421,10 +422,17 @@ export function safeBcvSyncErrorCode(error: unknown): string {
  * both operational state and exchange_rates: a superseded fetch must not
  * invalidate or insert a rate after a newer attempt has taken ownership.
  */
-export async function syncBcvOfficialRate(
+export type BcvOfficialSyncAttempt = {
+  outcome: "inserted" | "unchanged" | "older" | "superseded";
+  attemptId: string;
+  effectiveDate: string;
+};
+
+/** Execute one sync and retain the exact attempt identity and source date. */
+export async function syncBcvOfficialRateAttempt(
   databaseUrl: string | undefined,
   createClient?: DatabaseClientFactory,
-): Promise<"inserted" | "unchanged" | "older" | "superseded"> {
+): Promise<BcvOfficialSyncAttempt> {
   const attemptId = crypto.randomUUID();
 
   // Phase A: claim the singleton attempt, then close the DB connection before
@@ -472,12 +480,16 @@ export async function syncBcvOfficialRate(
 
   // Phase C: use a fresh connection and one transaction. The row lock and
   // attemptId comparison prevent a superseded fetch from touching any rate.
-  let terminal: { kind: "superseded" } | { kind: "success"; outcome: "inserted" | "unchanged" | "older" } | { kind: "failed"; errorCode: string };
+  let terminal: { kind: "superseded" } | { kind: "success"; outcome: "inserted" | "unchanged"; attemptId: string; effectiveDate: string } | { kind: "failed"; errorCode: string };
   try {
     terminal = await withDatabaseClient(databaseUrl, async (client) => {
       return withDatabaseTransaction(client, async (tx) => {
-        const current = await tx.query<{ attempt_id: string | null }>(
-          `SELECT attempt_id::text AS attempt_id
+        const current = await tx.query<{
+          attempt_id: string | null;
+          last_effective_date: string | null;
+        }>(
+          `SELECT attempt_id::text AS attempt_id,
+                  last_effective_date::text AS last_effective_date
              FROM public.bcv_sync_state
             WHERE singleton = true
             FOR UPDATE`,
@@ -488,6 +500,21 @@ export async function syncBcvOfficialRate(
         }
 
         try {
+          // Never let a cached older BCV page move the successful watermark
+          // backwards. This check runs under the singleton lock before rate
+          // persistence or append-only success observation capture.
+          const lastEffectiveDate = current.rows[0]?.last_effective_date;
+          if (lastEffectiveDate && rate.effectiveDate < lastEffectiveDate) {
+            const errorCode = "BCV_SOURCE_EFFECTIVE_DATE_REGRESSION";
+            await tx.query(
+              `UPDATE public.bcv_sync_state
+                  SET last_outcome = 'failed', last_error_code = $2, updated_at = now()
+                WHERE singleton = true AND attempt_id = $1::uuid`,
+              [attemptId, errorCode],
+            );
+            return { kind: "failed" as const, errorCode };
+          }
+
           // Anti-corruption guard: compare only with the latest valid official
           // observation from the preceding 15 effective-date days. A first
           // historical observation has no baseline and is accepted; a jump
@@ -501,6 +528,16 @@ export async function syncBcvOfficialRate(
             throw new Error("BCV_RATE_VARIATION_OUT_OF_RANGE");
           }
           const outcome = await persistBcvOfficialRate(tx, rate);
+          if (outcome === "older") {
+            const errorCode = "BCV_SOURCE_EFFECTIVE_DATE_REGRESSION";
+            await tx.query(
+              `UPDATE public.bcv_sync_state
+                  SET last_outcome = 'failed', last_error_code = $2, updated_at = now()
+                WHERE singleton = true AND attempt_id = $1::uuid`,
+              [attemptId, errorCode],
+            );
+            return { kind: "failed" as const, errorCode };
+          }
           await tx.query(
             `UPDATE public.bcv_sync_state
                 SET last_success_at = now(),
@@ -511,7 +548,7 @@ export async function syncBcvOfficialRate(
               WHERE singleton = true AND attempt_id = $1::uuid`,
             [attemptId, outcome, rate.effectiveDate],
           );
-          return { kind: "success" as const, outcome };
+          return { kind: "success" as const, outcome: outcome as "inserted" | "unchanged", attemptId, effectiveDate: rate.effectiveDate };
         } catch (error) {
           // A changed value for an existing effective date deliberately marks
           // the row stale. Commit that invalidation and the failed attempt state
@@ -555,9 +592,17 @@ export async function syncBcvOfficialRate(
     throw error;
   }
 
-  if (terminal.kind === "superseded") return "superseded";
+  if (terminal.kind === "superseded") return { outcome: "superseded", attemptId, effectiveDate: rate.effectiveDate };
   if (terminal.kind === "failed") throw new Error(terminal.errorCode);
-  return terminal.outcome;
+  return { outcome: terminal.outcome, attemptId: terminal.attemptId, effectiveDate: terminal.effectiveDate };
+}
+
+/** Backwards-compatible outcome-only facade for existing callers. */
+export async function syncBcvOfficialRate(
+  databaseUrl: string | undefined,
+  createClient?: DatabaseClientFactory,
+): Promise<"inserted" | "unchanged" | "older" | "superseded"> {
+  return (await syncBcvOfficialRateAttempt(databaseUrl, createClient)).outcome;
 }
 
 /**

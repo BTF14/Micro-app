@@ -1,3 +1,42 @@
+## Incidente 2026-12-11 — preflight BCV y tasa no aplicable
+
+**Estado:** corrección implementada en PR #438, OPEN / Draft. Requiere CI exact-HEAD, revisión independiente solicitada por el propietario y autorización separada antes de aplicar la migración 0035 en Neon main.
+
+### Hallazgos verificados
+- El workflow #57 (run 48713364111, 2026-12-11) terminó con BCV_NODE_SYNC_COMPLETED outcome: skipped_inserted y force_sync=false. Ese resultado no demuestra que se descargara el BCV: la ruta de skip no hizo fetch ni INSERT.
+- En la base de código del incidente, el preflight comprobaba bcv_sync_state.last_outcome y una fila exchange_rates.validation_status='valid'; no exigía la observación append-only que consume findLatestBcvRate / select_bcv_rate_for_operation. Por eso el productor podía omitir una sincronización que la API/checkout no podían respaldar.
+- La política horaria también importa: por la mañana se protege la fecha Caracas actual; después de las 16:00 VET se debe proteger la fecha siguiente; fines de semana se debe comprobar la próxima fecha efectiva publicada. Mirar solo la tasa del día que termina puede saltarse la prepublicación necesaria.
+- GET /api/exchange-rates/latest responde Cache-Control: no-store y la interfaz consume esa ruta. El panel administrativo usa /api/orgs/:organizationId/bcv/sync-state; el watchdog horario ya detecta running estancado con umbral de 300 s.
+
+### Decisión e implementación propuesta en PR #438
+- Añadir migración aditiva 0035 con get_bcv_applicable_rate_for_sync(date), función SECURITY DEFINER que delega en el selector SQL autoritativo y expone solo fecha/priority al productor. No concede SELECT sobre bcv_sync_success_observations ni EXECUTE sobre el selector completo.
+- Hacer que el preflight use ese helper; no omitir si falta la observación duradera aunque exista una fila marcada valid.
+- Calcular el objetivo de preflight después de leer el estado para evitar reutilizar una fecha anterior si la consulta cruza medianoche o las 16:00.
+- Tras una descarga, exigir que el mismo selector pueda devolver una tasa aplicable para el objetivo operativo. Si no, marcar el intento actual como fallido mediante attempt_id y hacer fallar el workflow.
+- Los logs distinguen skipped_applicable_rate de una sincronización real e incluyen fecha efectiva y prioridad.
+
+### Criterios de aceptación
+1. Una fila valid sin observación append-only nunca permite skip.
+2. El preflight matutino consulta la fecha actual; el vespertino la siguiente; fines de semana la próxima fecha efectiva.
+3. Un fetch sin tasa aplicable no termina como workflow exitoso ni deja el estado operativo como succeeded.
+4. El helper SQL conserva owner, search_path=pg_catalog y EXECUTE solo para microapp_bcv_sync; runtime/PUBLIC y acceso directo a la tabla de observaciones siguen denegados.
+5. Unit tests, integración PostgreSQL 18, migración/assertions, restore profiles, CI, SAST y E2E pasan en el SHA final exacto.
+6. Revisión independiente solicitada por el propietario completada antes de sacar de Draft.
+
+### Riesgos y límites residuales
+- La disponibilidad, hora de publicación y contenido del sitio oficial BCV siguen siendo dependencias externas. Si no hay tasa oficial aplicable, el comportamiento correcto es fallar cerrado y mantener bloqueada la conversión; no usar mirrors ni tasas inventadas.
+- La migración 0035 está en el PR y no se ha aplicado a Neon main. El código nuevo necesita esa función; no fusionar/activar el workflow nuevo antes de aplicar la migración mediante el proceso y autorización específicos de producción.
+- No se configuró Monitor de Cloudflare ni destino externo nuevo; el watchdog y logs existentes no equivalen a una entrega de alerta externa confirmada.
+- No se ejecutó force_sync=true, no se lanzó otro workflow BCV, no se accedió ni escribió en Neon main, no se cambiaron secretos/Cloudflare y no se desplegó.
+
+### Evidencia de continuidad
+- Repo: BTF14/Micro-app; base: 5c8f391b267354dacf61eb66c7d7f33da2bcf740.
+- Rama: fix/bcv-applicability-guard-20261211; PR: #438.
+- Implementación actual registrada en commit a4990b3721c9eb61a353fa0693cd3c60881fc995; revalidar el HEAD vivo después de cada actualización documental.
+- Check-runs del SHA final: pendientes de consulta exacta; no reutilizar resultados de SHAs anteriores.
+
+---
+
 > **Reconciliación de continuidad — 2026-11-17:** distinguir (1) productor BCV temporal en `.github/workflows/bcv-sync.yml` (Node 24.22.2, TLS estricto); (2) Worker `micro-app-bcv-sync`, con triggers conservados pero pausado (`BCV_SYNC_ENABLED=false`); (3) watchdog horario read-only de intentos `running` stale integrado en `apps/api/src/index.ts`, independiente del productor. El watchdog detecta estado stale; no equivale a alertas externas BCV. La configuración/entrega/ACK de alertas externas sigue pendiente hasta prueba end-to-end.
 
 ---

@@ -83,6 +83,43 @@ BEGIN
      OR pg_catalog.strpos(fn_def, 'exchange_rate_id') > 0 THEN
     RAISE EXCEPTION 'BCV_0035_HELPER_DOES_NOT_DELEGATE_NARROWLY_OR_USE_CARACAS_CLOCK';
   END IF;
+
+  -- Producer state reads must remain behind narrow SECURITY DEFINER helpers.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc p
+    WHERE p.oid='public.lock_bcv_sync_attempt()'::regprocedure
+      AND p.prosecdef=true
+      AND p.proowner=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname='microapp_migrator')
+      AND 'search_path=pg_catalog'=ANY(p.proconfig)
+      AND pg_catalog.pg_get_function_result(p.oid)='TABLE(attempt_id uuid, last_effective_date date)'
+      AND pg_catalog.has_function_privilege('microapp_bcv_sync',p.oid,'EXECUTE')
+      AND NOT pg_catalog.has_function_privilege('microapp_runtime',p.oid,'EXECUTE')
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_catalog.aclexplode(COALESCE(p.proacl,pg_catalog.acldefault('f',p.proowner))) acl
+        WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'
+      )
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc p
+    WHERE p.oid='public.read_bcv_sync_attempt_state()'::regprocedure
+      AND p.prosecdef=true
+      AND p.proowner=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname='microapp_migrator')
+      AND 'search_path=pg_catalog'=ANY(p.proconfig)
+      AND pg_catalog.pg_get_function_result(p.oid)='TABLE(attempt_id uuid, last_outcome text, last_effective_date date)'
+      AND pg_catalog.has_function_privilege('microapp_bcv_sync',p.oid,'EXECUTE')
+      AND NOT pg_catalog.has_function_privilege('microapp_runtime',p.oid,'EXECUTE')
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_catalog.aclexplode(COALESCE(p.proacl,pg_catalog.acldefault('f',p.proowner))) acl
+        WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'
+      )
+  ) THEN
+    RAISE EXCEPTION 'BCV_0035_PRODUCER_STATE_HELPER_SECURITY_CONTRACT_INVALID';
+  END IF;
+
+  IF pg_catalog.has_column_privilege('microapp_bcv_sync','public.bcv_sync_state','last_effective_date','SELECT')
+     OR pg_catalog.has_table_privilege('microapp_bcv_sync','public.bcv_sync_state','SELECT') THEN
+    RAISE EXCEPTION 'BCV_0035_PRODUCER_DIRECT_STATE_READ_FORBIDDEN';
+  END IF;
+
 END;
 $bcv_0035_assertions$;
 ROLLBACK;

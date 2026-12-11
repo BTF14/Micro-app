@@ -425,7 +425,7 @@ export function safeBcvSyncErrorCode(error: unknown): string {
 export type BcvOfficialSyncAttempt = {
   outcome: "inserted" | "unchanged" | "older" | "superseded";
   attemptId: string;
-  effectiveDate: string;
+  effectiveDate: string | null;
 };
 
 /** Execute one sync and retain the exact attempt identity and source date. */
@@ -470,7 +470,7 @@ export async function syncBcvOfficialRateAttempt(
           [attemptId, safeBcvSyncErrorCode(error)],
         );
       }, createClient);
-      if (markedFailed.rows.length === 0) return "superseded";
+      if (markedFailed.rows.length === 0) return { outcome: "superseded", attemptId, effectiveDate: null };
     } catch {
       // Keep the original BCV error. If DB is unavailable, the watchdog can
       // detect the still-running attempt without exposing driver details.

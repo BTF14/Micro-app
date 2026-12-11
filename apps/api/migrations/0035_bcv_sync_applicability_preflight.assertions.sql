@@ -7,6 +7,7 @@ DECLARE
   pending_fn oid := 'public.get_bcv_pending_prepublication_for_sync(timestamptz)'::regprocedure::oid;
   pending_def text;
   owner_name text;
+  pending_owner text;
 BEGIN
   SELECT pg_catalog.pg_get_userbyid(proowner), pg_catalog.pg_get_functiondef(oid)
     INTO owner_name, fn_def
@@ -46,13 +47,23 @@ BEGIN
     RAISE EXCEPTION 'BCV_0035_PRODUCER_RECEIVED_BROAD_EVIDENCE_ACCESS';
   END IF;
 
-  SELECT pg_catalog.pg_get_functiondef(oid) INTO pending_def
+  SELECT pg_catalog.pg_get_userbyid(proowner), pg_catalog.pg_get_functiondef(oid)
+    INTO pending_owner, pending_def
     FROM pg_catalog.pg_proc WHERE oid = pending_fn;
 
-  IF NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = pending_fn)
+  IF pending_owner <> 'microapp_migrator'
+     OR NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = pending_fn)
      OR NOT (SELECT proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_catalog.pg_proc WHERE oid = pending_fn)
      OR NOT pg_catalog.has_function_privilege('microapp_bcv_sync', pending_fn, 'EXECUTE')
      OR pg_catalog.has_function_privilege('microapp_runtime', pending_fn, 'EXECUTE')
+     OR EXISTS (
+       SELECT 1
+         FROM pg_catalog.aclexplode(COALESCE(
+           (SELECT proacl FROM pg_catalog.pg_proc WHERE oid = pending_fn),
+           pg_catalog.acldefault('f', (SELECT proowner FROM pg_catalog.pg_proc WHERE oid = pending_fn))
+         )) acl
+        WHERE acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'
+     )
      OR pg_catalog.strpos(pending_def, 'bcv_sync_success_observations') = 0
      OR pg_catalog.strpos(pending_def, 'validation_status') = 0
      OR pg_catalog.strpos(pending_def, 'last_success_at') = 0

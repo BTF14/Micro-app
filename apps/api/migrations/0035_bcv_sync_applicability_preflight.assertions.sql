@@ -4,10 +4,10 @@ DO $bcv_0035_assertions$
 DECLARE
   fn oid := 'public.get_bcv_applicable_rate_for_sync(timestamptz)'::regprocedure::oid;
   fn_def text;
-  pending_fn oid := 'public.get_bcv_pending_prepublication_for_sync(timestamptz)'::regprocedure::oid;
-  pending_def text;
+  current_fn oid := 'public.get_bcv_current_applicable_rate_for_sync(timestamptz)'::regprocedure::oid;
+  current_def text;
   owner_name text;
-  pending_owner text;
+  current_owner text;
 BEGIN
   SELECT pg_catalog.pg_get_userbyid(proowner), pg_catalog.pg_get_functiondef(oid)
     INTO owner_name, fn_def
@@ -48,27 +48,25 @@ BEGIN
   END IF;
 
   SELECT pg_catalog.pg_get_userbyid(proowner), pg_catalog.pg_get_functiondef(oid)
-    INTO pending_owner, pending_def
-    FROM pg_catalog.pg_proc WHERE oid = pending_fn;
+    INTO current_owner, current_def
+    FROM pg_catalog.pg_proc WHERE oid = current_fn;
 
-  IF pending_owner <> 'microapp_migrator'
-     OR NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = pending_fn)
-     OR NOT (SELECT proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_catalog.pg_proc WHERE oid = pending_fn)
-     OR NOT pg_catalog.has_function_privilege('microapp_bcv_sync', pending_fn, 'EXECUTE')
-     OR pg_catalog.has_function_privilege('microapp_runtime', pending_fn, 'EXECUTE')
+  IF current_owner <> 'microapp_migrator'
+     OR NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = current_fn)
+     OR NOT (SELECT proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_catalog.pg_proc WHERE oid = current_fn)
+     OR NOT pg_catalog.has_function_privilege('microapp_bcv_sync', current_fn, 'EXECUTE')
+     OR pg_catalog.has_function_privilege('microapp_runtime', current_fn, 'EXECUTE')
      OR EXISTS (
        SELECT 1
          FROM pg_catalog.aclexplode(COALESCE(
-           (SELECT proacl FROM pg_catalog.pg_proc WHERE oid = pending_fn),
-           pg_catalog.acldefault('f', (SELECT proowner FROM pg_catalog.pg_proc WHERE oid = pending_fn))
+           (SELECT proacl FROM pg_catalog.pg_proc WHERE oid = current_fn),
+           pg_catalog.acldefault('f', (SELECT proowner FROM pg_catalog.pg_proc WHERE oid = current_fn))
          )) acl
         WHERE acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'
      )
-     OR pg_catalog.strpos(pending_def, 'bcv_sync_success_observations') = 0
-     OR pg_catalog.strpos(pending_def, 'validation_status') = 0
-     OR pg_catalog.strpos(pending_def, 'last_success_at') = 0
-     OR pg_catalog.strpos(pending_def, 'weekday') > 0 THEN
-    RAISE EXCEPTION 'BCV_0035_PENDING_PREPUBLICATION_HELPER_SECURITY_INVALID';
+     OR pg_catalog.strpos(current_def, 'public.select_bcv_rate_for_operation') = 0
+     OR pg_catalog.strpos(current_def, 'v_operation_date') = 0 THEN
+    RAISE EXCEPTION 'BCV_0035_CURRENT_APPLICABILITY_HELPER_SECURITY_INVALID';
   END IF;
 
   IF pg_catalog.strpos(fn_def, 'public.select_bcv_rate_for_operation') = 0

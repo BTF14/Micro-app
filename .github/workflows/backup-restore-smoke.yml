@@ -92,7 +92,7 @@ jobs:
       - name: Prove remote restore target guard fails closed
         shell: bash
         run: bash scripts/db/test_restore_remote_backup_target_guard.sh
-      - name: Preserve historical main and BCV 0023–0030 ACL profiles
+      - name: Preserve historical main and BCV 0023–0035 ACL profiles
         shell: bash
         run: bash scripts/db/test_restore_role_grants_profiles.sh
       - name: Prove backup artifact name and checksum validation

@@ -90,6 +90,7 @@ type SkipCandidate = {
   outcome: "inserted" | "unchanged";
   operationDate: string;
   effectiveDate: string;
+  syncedEffectiveDate: null;
   priority: string;
 };
 

@@ -276,13 +276,76 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     try {
       const result = await runBcvNodeSync(producerUrl, false, flakyPostconditionFactory, injectedNow, async () => undefined);
       expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
-      expect(result).toEqual({ status: "synced", outcome: "unchanged" });
+      expect(result).toMatchObject({
+        status: "synced",
+        outcome: "unchanged",
+        operationDate: "2026-12-09",
+        effectiveDate,
+        syncedEffectiveDate: effectiveDate,
+        priority: "weekday_same_day_sync",
+      });
       const checkout = await admin.query(
         "SELECT * FROM public.select_bcv_rate_for_operation('2026-12-09'::date)",
       );
       expect(checkout.rows).toHaveLength(1);
       expect(new Date(checkout.rows[0].effective_date).toISOString().slice(0, 10)).toBe(effectiveDate);
       expect(checkout.rows[0].priority).toBe("weekday_same_day_sync");
+    } finally {
+      vi.unstubAllGlobals();
+      await clearBcvFixtures();
+    }
+  });
+
+  it("rejects an older cached BCV page without regressing today's confirmed state", async () => {
+    const injectedNow = new Date("2026-12-14T22:23:00.000Z");
+    const today = "2026-12-14";
+    const yesterday = "2026-12-11";
+    await clearBcvFixtures();
+    await admin.query(
+      `INSERT INTO public.exchange_rates
+         (base_currency, quote_currency, rate, source, effective_date, fetched_at, validation_status)
+       VALUES ('USD','VES',895.0,$1,$2::date,now(),'valid'),
+              ('USD','VES',896.0,$1,$3::date,now(),'valid')`,
+      [source, yesterday, today],
+    );
+    await admin.query(
+      `UPDATE public.bcv_sync_state
+          SET attempt_id = gen_random_uuid(), last_attempt_at = now() - interval '1 hour',
+              last_success_at = now() - interval '1 hour', last_outcome = 'unchanged',
+              last_error_code = NULL, last_effective_date = $1::date, updated_at = now()
+        WHERE singleton = true`,
+      [today],
+    );
+    const observationsBefore = await admin.query<{ count: string }>(
+      "SELECT count(*)::text AS count FROM public.bcv_sync_success_observations",
+    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,00000000</strong></div></div><p>Fecha Valor: viernes, 11 diciembre 2026</p></body></html>`,
+      { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+    )));
+    try {
+      await expect(runBcvNodeSync(producerUrl, true, pgFactory, injectedNow, async () => undefined))
+        .rejects.toThrow("BCV_SOURCE_EFFECTIVE_DATE_REGRESSION");
+      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+      const state = await admin.query<{ last_outcome: string; last_error_code: string; last_effective_date: string }>(
+        `SELECT last_outcome, last_error_code, last_effective_date::text
+           FROM public.bcv_sync_state WHERE singleton = true`,
+      );
+      expect(state.rows[0]).toEqual({
+        last_outcome: "failed",
+        last_error_code: "BCV_SOURCE_EFFECTIVE_DATE_REGRESSION",
+        last_effective_date: today,
+      });
+      const observationsAfter = await admin.query<{ count: string }>(
+        "SELECT count(*)::text AS count FROM public.bcv_sync_success_observations",
+      );
+      expect(observationsAfter.rows[0]?.count).toBe(observationsBefore.rows[0]?.count);
+      const checkout = await admin.query(
+        "SELECT * FROM public.select_bcv_rate_for_operation($1::date)",
+        [today],
+      );
+      expect(checkout.rows).toHaveLength(1);
+      expect(new Date(checkout.rows[0].effective_date).toISOString().slice(0, 10)).toBe(today);
     } finally {
       vi.unstubAllGlobals();
       await clearBcvFixtures();

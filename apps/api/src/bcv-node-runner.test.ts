@@ -74,8 +74,8 @@ describe("BCV Node runner safety contract", () => {
         if (statement.includes("FROM public.bcv_sync_state")) {
           return { rows: [{ singleton: true, last_outcome: "unchanged" }] };
         }
-        if (statement.includes("FROM public.exchange_rates")) {
-          return { rows: [{ id: "today", validation_status: "valid" }] };
+        if (statement.includes("public.get_bcv_applicable_rate_for_sync")) {
+          return { rows: [{ effective_date: "2026-11-20", priority: "today_exact" }] };
         }
         throw new Error("Unexpected SQL in transient preflight test");
       },
@@ -88,7 +88,12 @@ describe("BCV Node runner safety contract", () => {
       createClient,
       new Date("2026-11-20T15:00:00.000Z"),
       wait,
-    )).resolves.toEqual({ status: "skipped", outcome: "unchanged" });
+    )).resolves.toEqual({
+      status: "skipped",
+      outcome: "unchanged",
+      effectiveDate: "2026-11-20",
+      priority: "today_exact",
+    });
     expect(wait.mock.calls).toEqual([[150]]);
   });
 });
@@ -224,6 +229,7 @@ describe("BCV bounded transient retries", () => {
     "BCV_EFFECTIVE_DATE_INVALID",
     "BCV_SOURCE_HTTP_ERROR",
     "BCV_RATE_CHANGED_FOR_EXISTING_EFFECTIVE_DATE",
+    "BCV_RATE_NOT_APPLICABLE_AFTER_SYNC",
   ])("does not retry non-transient failure %s", async (code) => {
     const operation = vi.fn().mockRejectedValue(new Error(code));
     const wait = vi.fn().mockResolvedValue(undefined);

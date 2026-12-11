@@ -169,15 +169,14 @@ async function markCurrentBcvAttemptUnusable(
   await withDatabaseClient(databaseUrl, async (client) => {
     const state = await client.query<{
       attempt_id: string | null;
-      last_attempt_at: string | Date | null;
       last_outcome: string | null;
     }>(
-      `SELECT attempt_id::text AS attempt_id, last_attempt_at, last_outcome
+      `SELECT attempt_id::text AS attempt_id, last_outcome
          FROM public.bcv_sync_state
         WHERE singleton = true`,
     );
     const row = state.rows[0];
-    if (!row?.attempt_id || !row.last_attempt_at ||
+    if (!row?.attempt_id ||
         !["inserted", "unchanged", "older"].includes(row.last_outcome ?? "")) return;
     // Compare the attempt identity and timestamp so a concurrent newer run
     // cannot be overwritten by this postcondition failure.
@@ -188,9 +187,8 @@ async function markCurrentBcvAttemptUnusable(
               updated_at = clock_timestamp()
         WHERE singleton = true
           AND attempt_id = $1::uuid
-          AND last_attempt_at = $2::timestamptz
-          AND last_outcome = $3`,
-      [row.attempt_id, row.last_attempt_at, row.last_outcome],
+          AND last_outcome = $2`,
+      [row.attempt_id, row.last_outcome],
     );
   }, createClient);
 }

@@ -242,6 +242,8 @@ describe("BCV bounded transient retries", () => {
     "BCV_SOURCE_HTTP_ERROR",
     "BCV_RATE_CHANGED_FOR_EXISTING_EFFECTIVE_DATE",
     "BCV_RATE_NOT_APPLICABLE_AFTER_SYNC",
+    "BCV_SOURCE_EFFECTIVE_DATE_REGRESSION",
+    "BCV_SYNC_COMMIT_OUTCOME_UNKNOWN",
   ])("does not retry non-transient failure %s", async (code) => {
     const operation = vi.fn().mockRejectedValue(new Error(code));
     const wait = vi.fn().mockResolvedValue(undefined);

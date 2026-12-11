@@ -425,7 +425,7 @@ export function safeBcvSyncErrorCode(error: unknown): string {
  */
 export type BcvOfficialSyncAttempt =
   | { outcome: "inserted" | "unchanged"; attemptId: string; effectiveDate: string }
-  | { outcome: "older" | "superseded"; attemptId: string; effectiveDate: string | null };
+  | { outcome: "superseded"; attemptId: string; effectiveDate: string | null };
 
 /** Execute one sync and retain the exact attempt identity and source date. */
 export async function syncBcvOfficialRateAttempt(

@@ -3802,3 +3802,12 @@ Nota de continuidad: el SHA anterior indicado es el último HEAD completamente v
 - Playwright E2E run `44625740976` terminó SUCCESS en ambos jobs.
 - Esta última reconciliación documental produce un nuevo HEAD; su SHA debe verificarse de forma independiente con 22/22 check-runs completed / success. No reutilizar el resultado del padre.
 - PR #383 continúa OPEN / Draft, sin merge ni auto-merge. Issue #53 OPEN/P0. AC-6 OPEN; `FX_CONTINGENCY_ENABLED=false`; freeze v1.1; Neon `main` en 0025 sin acceso/cambios; `PRODUCTION: NOT READY`.
+
+
+## 2026-12-11 — PR #438 BCV sync reliability continuation
+
+- Separated the next-date preflight contract from the current-operation-date postcondition. The latter delegates to the unchanged authoritative selector through a narrowly scoped migration-0035 helper.
+- Isolated transient retry boundaries so a postcondition database error does not repeat the official BCV HTTP fetch/persistence.
+- Added PostgreSQL integration coverage for a weekday prepublication and a transient postcondition socket failure with exactly one HTTP fetch.
+- Exact-HEAD CI remains pending at this entry; validate the final PR HEAD before declaring completion.
+- PR #438 remains OPEN / Draft. Migration 0035 is not applied to Neon; no production, secrets, Cloudflare, Cron, merge or deployment changes.

@@ -371,6 +371,7 @@ const SAFE_BCV_SYNC_ERROR_CODES = new Set([
   "BCV_SYNC_STATE_ROW_MISSING",
   "BCV_RATE_NOT_APPLICABLE_AFTER_SYNC",
   "BCV_SOURCE_EFFECTIVE_DATE_REGRESSION",
+  "BCV_SYNC_COMMIT_OUTCOME_UNKNOWN",
 ]);
 
 export function safeBcvSyncErrorCode(error: unknown): string {
@@ -570,24 +571,44 @@ export async function syncBcvOfficialRateAttempt(
     }, createClient);
   } catch (error) {
     // COMMIT can be ambiguous if PostgreSQL committed but its response was
-    // lost. Reconcile through a fresh connection and only mark a still-running
-    // attempt failed; never overwrite a terminal success from an ambiguous
-    // commit. If DB is unavailable, leave running for watchdog reconciliation.
+    // lost. Reconcile the exact attempt before allowing any retry to fetch BCV.
     try {
-      await withDatabaseClient(databaseUrl, async (client) => {
-        await client.query(
-          `UPDATE public.bcv_sync_state
-              SET last_outcome = 'failed',
-                  last_error_code = $2,
-                  updated_at = now()
-            WHERE singleton = true
-              AND attempt_id = $1::uuid
-              AND last_outcome = 'running'`,
-          [attemptId, safeBcvSyncErrorCode(error)],
+      const reconciliation = await withDatabaseClient(databaseUrl, async (client) => {
+        const state = await client.query<{
+          attempt_id: string | null;
+          last_outcome: string | null;
+          last_effective_date: string | null;
+        }>(
+          `SELECT attempt_id::text AS attempt_id, last_outcome,
+                  last_effective_date::text AS last_effective_date
+             FROM public.bcv_sync_state WHERE singleton = true`,
         );
+        const row = state.rows[0];
+        if (!row || row.attempt_id !== attemptId) return { kind: "superseded" as const };
+        if ((row.last_outcome === "inserted" || row.last_outcome === "unchanged") &&
+            row.last_effective_date === rate.effectiveDate) {
+          return { kind: "committed" as const, outcome: row.last_outcome };
+        }
+        if (row.last_outcome === "running") {
+          await client.query(
+            `UPDATE public.bcv_sync_state
+                SET last_outcome = 'failed', last_error_code = $2, updated_at = now()
+              WHERE singleton = true AND attempt_id = $1::uuid AND last_outcome = 'running'`,
+            [attemptId, safeBcvSyncErrorCode(error)],
+          );
+        }
+        return { kind: "not_committed" as const };
       }, createClient);
+      if (reconciliation.kind === "superseded") {
+        return { outcome: "superseded", attemptId, effectiveDate: rate.effectiveDate };
+      }
+      if (reconciliation.kind === "committed") {
+        return { outcome: reconciliation.outcome, attemptId, effectiveDate: rate.effectiveDate };
+      }
     } catch {
-      // Preserve the original terminal-phase failure.
+      // If commit outcome cannot be established, do not repeat the external
+      // BCV GET. Leave the attempt for watchdog/operator reconciliation.
+      throw new Error("BCV_SYNC_COMMIT_OUTCOME_UNKNOWN");
     }
     throw error;
   }

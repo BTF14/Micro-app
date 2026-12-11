@@ -47,10 +47,10 @@ BEGIN
   IF pg_catalog.strpos(fn_def, 'public.select_bcv_rate_for_operation') = 0
      OR pg_catalog.strpos(fn_def, 'clock_timestamp') = 0
      OR pg_catalog.strpos(fn_def, 'America/Caracas') = 0
+     OR pg_catalog.strpos(fn_def, 'ISODOW') = 0
+     OR pg_catalog.strpos(fn_def, '>= 16') = 0
      OR pg_catalog.strpos(fn_def, 'selected.effective_date') = 0
      OR pg_catalog.strpos(fn_def, 'selected.priority') = 0
-     OR pg_catalog.strpos(fn_def, 'v_operation_date') = 0
-     OR pg_catalog.strpos(fn_def, 'v_target_date') > 0
      OR pg_catalog.strpos(fn_def, 'selected.rate') > 0
      OR pg_catalog.strpos(fn_def, 'exchange_rate_id') > 0 THEN
     RAISE EXCEPTION 'BCV_0035_HELPER_DOES_NOT_DELEGATE_NARROWLY_OR_USE_CARACAS_CLOCK';

@@ -95,23 +95,28 @@ describe("BCV Node runner safety contract", () => {
 
 
 describe("BCV Node runner Caracas schedule preflight", () => {
-  function mockDatabase(lastOutcome: string, rates: Array<{ id: string; validation_status: "valid" | "stale" }>, futureRates = rates) {
+  function mockDatabase(
+    lastOutcome: string,
+    applicableRows: Array<{ effective_date: string; priority: string }>,
+  ) {
     const statements: string[] = [];
+    const values: unknown[][] = [];
     const createClient = (() => ({
       connect: async () => undefined,
       end: async () => undefined,
-      query: async (statement: string) => {
+      query: async (statement: string, parameters?: unknown[]) => {
         statements.push(statement);
+        values.push(parameters ?? []);
         if (statement.includes("FROM public.bcv_sync_state")) {
           return { rows: [{ singleton: true, last_outcome: lastOutcome }] };
         }
-        if (statement.includes("FROM public.exchange_rates")) {
-          return { rows: statement.includes("effective_date > $2::date") ? futureRates : rates };
+        if (statement.includes("public.get_bcv_applicable_rate_for_sync")) {
+          return { rows: applicableRows };
         }
         throw new Error("Unexpected SQL in BCV preflight test");
       },
     })) as unknown as DatabaseClientFactory;
-    return { createClient, statements };
+    return { createClient, statements, values };
   }
 
   it("classifies Caracas hour and weekend independently of the host timezone", () => {
@@ -121,46 +126,59 @@ describe("BCV Node runner Caracas schedule preflight", () => {
     expect(isCaracasWeekend(new Date("2026-11-20T22:23:00.000Z"))).toBe(false);
   });
 
-  it("skips a valid same-day rate on a weekday morning", async () => {
-    const mock = mockDatabase("inserted", [{ id: "today", validation_status: "valid" }]);
+  it("does not skip a valid stored rate when its durable success observation is missing", async () => {
+    const mock = mockDatabase("inserted", []);
     await expect(shouldSkipBcvNodeSync(
-      "postgres://mock:mock@localhost:5432/microapp_test", false, new Date("2026-11-20T15:00:00.000Z"), mock.createClient,
-    )).resolves.toBe(true);
-    expect(mock.statements[1]).toContain("effective_date = $2::date");
-    expect(mock.statements[1]).not.toContain("effective_date > $2::date");
-  });
-
-  it("does not skip a weekday evening with only today's valid rate", async () => {
-    const mock = mockDatabase("unchanged", [{ id: "today", validation_status: "valid" }], []);
-    await expect(shouldSkipBcvNodeSync(
-      "postgres://mock:mock@localhost:5432/microapp_test", false, new Date("2026-11-20T22:23:00.000Z"), mock.createClient,
+      "postgres://mock:mock@localhost:5432/microapp_test",
+      false,
+      new Date("2026-11-20T15:00:00.000Z"),
+      mock.createClient,
     )).resolves.toBe(false);
-    expect(mock.statements[1]).toContain("effective_date > $2::date");
-    expect(mock.statements[1]).toContain("effective_date <= ($2::date + 5)");
+    expect(mock.statements.some((statement) => statement.includes("public.get_bcv_applicable_rate_for_sync"))).toBe(true);
+    expect(mock.statements.some((statement) => statement.includes("FROM public.exchange_rates"))).toBe(false);
+    expect(mock.values.at(-1)).toEqual(["2026-11-20"]);
   });
 
-  it("skips a weekday evening after a valid future rate has been captured", async () => {
-    const mock = mockDatabase("inserted", [{ id: "monday", validation_status: "valid" }]);
+  it("skips only when the authoritative SQL selector confirms an applicable rate", async () => {
+    const mock = mockDatabase("unchanged", [{
+      effective_date: "2026-11-23",
+      priority: "weekday_same_day_sync",
+    }]);
     await expect(shouldSkipBcvNodeSync(
-      "postgres://mock:mock@localhost:5432/microapp_test", false, new Date("2026-11-20T22:23:00.000Z"), mock.createClient,
+      "postgres://mock:mock@localhost:5432/microapp_test",
+      false,
+      new Date("2026-11-20T22:23:00.000Z"),
+      mock.createClient,
     )).resolves.toBe(true);
-    expect(mock.statements[1]).toContain("effective_date > $2::date");
+    expect(mock.statements[1]).toContain("public.get_bcv_applicable_rate_for_sync");
+    expect(mock.values[1]).toEqual(["2026-11-20"]);
   });
 
-  it("recovers on Saturday when no future valid rate exists", async () => {
-    const mock = mockDatabase("unchanged", []);
+  it("does not skip a failed, running, or older latest attempt", async () => {
+    for (const outcome of ["failed", "running", "older"]) {
+      const mock = mockDatabase(outcome, [{
+        effective_date: "2026-11-20",
+        priority: "today_exact",
+      }]);
+      await expect(shouldSkipBcvNodeSync(
+        "postgres://mock:mock@localhost:5432/microapp_test",
+        false,
+        new Date("2026-11-20T15:00:00.000Z"),
+        mock.createClient,
+      )).resolves.toBe(false);
+      expect(mock.statements).toHaveLength(1);
+    }
+  });
+
+  it("force_sync bypasses both state and applicability preflight", async () => {
+    const createClient = vi.fn() as unknown as DatabaseClientFactory;
     await expect(shouldSkipBcvNodeSync(
-      "postgres://mock:mock@localhost:5432/microapp_test", false, new Date("2026-11-21T11:17:00.000Z"), mock.createClient,
+      "postgres://unused",
+      true,
+      new Date("2026-11-20T15:00:00.000Z"),
+      createClient,
     )).resolves.toBe(false);
-    expect(mock.statements[1]).toContain("effective_date > $2::date");
-  });
-
-  it("skips on Saturday once Monday's valid rate is already present", async () => {
-    const mock = mockDatabase("unchanged", [{ id: "monday", validation_status: "valid" }]);
-    await expect(shouldSkipBcvNodeSync(
-      "postgres://mock:mock@localhost:5432/microapp_test", false, new Date("2026-11-21T11:17:00.000Z"), mock.createClient,
-    )).resolves.toBe(true);
-    expect(mock.statements[1]).toContain("effective_date > $2::date");
+    expect(createClient).not.toHaveBeenCalled();
   });
 });
 

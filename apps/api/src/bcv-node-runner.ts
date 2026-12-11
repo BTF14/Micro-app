@@ -8,7 +8,6 @@ import { BCV_SOURCE_ID, safeBcvSyncErrorCode, syncBcvOfficialRate } from "./exch
 
 type IdentityRow = { current_user: string; session_user: string };
 type StateRow = { singleton: boolean; last_outcome: string | null };
-type RateRow = { id: string; validation_status: "valid" | "stale" };
 
 export const BCV_SYNC_MAX_ATTEMPTS = 3;
 export const BCV_SYNC_CONNECTION_TIMEOUT_MS = 10_000;
@@ -45,7 +44,7 @@ export async function runWithBcvSyncRetries<T>(
 }
 
 export type BcvNodeSyncResult =
-  | { status: "skipped"; outcome: "inserted" | "unchanged" }
+  | { status: "skipped"; outcome: "inserted" | "unchanged"; effectiveDate: string; priority: string }
   | { status: "synced"; outcome: "inserted" | "unchanged" | "older" | "superseded" };
 
 export function caracasHour(now = new Date()): number {
@@ -113,42 +112,97 @@ export function createVerifiedBcvDatabaseClientFactory(
   };
 }
 
-/** Read only the columns explicitly granted to microapp_bcv_sync by migration 0022. */
+type ApplicableBcvRateRow = { effective_date: string; priority: string };
+type SkipCandidate = {
+  outcome: "inserted" | "unchanged";
+  effectiveDate: string;
+  priority: string;
+};
+
+/** Read the same durable, fail-closed applicability decision used by checkout. */
+async function readApplicableBcvRate(
+  client: DatabaseClient,
+  operationDate: string,
+): Promise<ApplicableBcvRateRow | null> {
+  const result = await client.query<ApplicableBcvRateRow>(
+    `SELECT effective_date::text AS effective_date, priority
+       FROM public.get_bcv_applicable_rate_for_sync($1::date)`,
+    [operationDate],
+  );
+  return result.rows[0] ?? null;
+}
+
+async function findSkipCandidate(
+  databaseUrl: string,
+  forceSync = false,
+  now = new Date(),
+  createClient: DatabaseClientFactory = createVerifiedBcvDatabaseClientFactory(),
+): Promise<SkipCandidate | null> {
+  if (forceSync) return null;
+  const operationDate = caracasCalendarDate(now);
+  return withDatabaseClient(databaseUrl, async (client) => {
+    const state = await client.query<StateRow>(
+      "SELECT singleton, last_outcome FROM public.bcv_sync_state WHERE singleton = true",
+    );
+    const outcome = state.rows[0]?.last_outcome;
+    // A failed/running/older latest attempt must be retried even if an older
+    // durable observation still allows checkout to continue.
+    if (outcome !== "inserted" && outcome !== "unchanged") return null;
+
+    // Do not infer applicability from exchange_rates.validation_status alone.
+    // This SECURITY DEFINER helper delegates to the exact SQL selector used
+    // by sale triggers and validates the append-only success observation.
+    const applicable = await readApplicableBcvRate(client, operationDate);
+    if (!applicable) return null;
+    return {
+      outcome,
+      effectiveDate: applicable.effective_date,
+      priority: applicable.priority,
+    };
+  }, createClient);
+}
+
+async function markCurrentBcvAttemptUnusable(
+  databaseUrl: string,
+  createClient: DatabaseClientFactory,
+): Promise<void> {
+  await withDatabaseClient(databaseUrl, async (client) => {
+    const state = await client.query<{
+      attempt_id: string | null;
+      last_attempt_at: string | Date | null;
+      last_outcome: string | null;
+    }>(
+      `SELECT attempt_id::text AS attempt_id, last_attempt_at, last_outcome
+         FROM public.bcv_sync_state
+        WHERE singleton = true`,
+    );
+    const row = state.rows[0];
+    if (!row?.attempt_id || !row.last_attempt_at ||
+        !["inserted", "unchanged", "older"].includes(row.last_outcome ?? "")) return;
+    // Compare the attempt identity and timestamp so a concurrent newer run
+    // cannot be overwritten by this postcondition failure.
+    await client.query(
+      `UPDATE public.bcv_sync_state
+          SET last_outcome = 'failed',
+              last_error_code = 'BCV_RATE_NOT_APPLICABLE_AFTER_SYNC',
+              updated_at = clock_timestamp()
+        WHERE singleton = true
+          AND attempt_id = $1::uuid
+          AND last_attempt_at = $2::timestamptz
+          AND last_outcome = $3`,
+      [row.attempt_id, row.last_attempt_at, row.last_outcome],
+    );
+  }, createClient);
+}
+
+/** Public boolean preflight retained for callers/tests; false always means fetch. */
 export async function shouldSkipBcvNodeSync(
   databaseUrl: string,
   forceSync = false,
   now = new Date(),
   createClient: DatabaseClientFactory = createVerifiedBcvDatabaseClientFactory(),
 ): Promise<boolean> {
-  if (forceSync) return false;
-  const today = caracasCalendarDate(now);
-  const useFutureRate = isCaracasWeekend(now) || caracasHour(now) >= 16;
-  return withDatabaseClient(databaseUrl, async (client) => {
-    const state = await client.query<StateRow>(
-      "SELECT singleton, last_outcome FROM public.bcv_sync_state WHERE singleton = true",
-    );
-    const outcome = state.rows[0]?.last_outcome;
-    if (outcome !== "inserted" && outcome !== "unchanged") return false;
-
-    const rate = useFutureRate
-      ? await client.query<RateRow>(
-          `SELECT id, validation_status
-             FROM public.exchange_rates
-            WHERE source = $1
-              AND effective_date > $2::date
-              AND effective_date <= ($2::date + 5)
-            LIMIT 1`,
-          [BCV_SOURCE_ID, today],
-        )
-      : await client.query<RateRow>(
-          `SELECT id, validation_status
-             FROM public.exchange_rates
-            WHERE source = $1 AND effective_date = $2::date
-            LIMIT 1`,
-          [BCV_SOURCE_ID, today],
-        );
-    return rate.rows.some((row) => row.validation_status === "valid");
-  }, createClient);
+  return (await findSkipCandidate(databaseUrl, forceSync, now, createClient)) !== null;
 }
 
 /**
@@ -166,20 +220,25 @@ export async function runBcvNodeSync(
   if (!databaseUrl) throw new Error("BCV_SYNC_DATABASE_URL_MISSING");
   const verifiedFactory = createVerifiedBcvDatabaseClientFactory(createClient);
   return runWithBcvSyncRetries(async () => {
-    const shouldSkip = await shouldSkipBcvNodeSync(databaseUrl, forceSync, now, verifiedFactory);
-    if (shouldSkip) {
-      const state = await withDatabaseClient(databaseUrl, async (client) =>
-        client.query<StateRow>(
-          "SELECT singleton, last_outcome FROM public.bcv_sync_state WHERE singleton = true",
-        ), verifiedFactory);
-      const outcome = state.rows[0]?.last_outcome;
-      if (outcome === "inserted" || outcome === "unchanged") {
-        return { status: "skipped", outcome } as const;
-      }
+    const skipCandidate = await findSkipCandidate(databaseUrl, forceSync, now, verifiedFactory);
+    if (skipCandidate) {
+      return { status: "skipped", ...skipCandidate } as const;
     }
-    return {
-      status: "synced",
-      outcome: await syncBcvOfficialRate(databaseUrl, verifiedFactory),
-    } as const;
+
+    const outcome = await syncBcvOfficialRate(databaseUrl, verifiedFactory);
+    // A completed fetch is not operational success unless the authoritative
+    // selector can now provide an applicable, durably confirmed rate.
+    const operationDate = caracasCalendarDate(new Date());
+    const applicable = await withDatabaseClient(databaseUrl, (client) =>
+      readApplicableBcvRate(client, operationDate), verifiedFactory);
+    if (!applicable) {
+      try {
+        await markCurrentBcvAttemptUnusable(databaseUrl, verifiedFactory);
+      } catch {
+        // Preserve the applicability failure; the workflow itself must still fail closed.
+      }
+      throw new Error("BCV_RATE_NOT_APPLICABLE_AFTER_SYNC");
+    }
+    return { status: "synced", outcome } as const;
   }, wait);
 }

@@ -369,6 +369,7 @@ const SAFE_BCV_SYNC_ERROR_CODES = new Set([
   "BCV_RATE_CHANGED_FOR_EXISTING_EFFECTIVE_DATE",
   "BCV_RATE_VARIATION_OUT_OF_RANGE",
   "BCV_SYNC_STATE_ROW_MISSING",
+  "BCV_RATE_NOT_APPLICABLE_AFTER_SYNC",
 ]);
 
 export function safeBcvSyncErrorCode(error: unknown): string {

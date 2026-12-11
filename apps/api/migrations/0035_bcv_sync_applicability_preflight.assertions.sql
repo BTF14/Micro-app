@@ -1,0 +1,56 @@
+-- Run after migration 0035 on disposable PostgreSQL 18.
+BEGIN;
+DO $bcv_0035_assertions$
+DECLARE
+  fn oid := 'public.get_bcv_applicable_rate_for_sync(date)'::regprocedure::oid;
+  fn_def text;
+  owner_name text;
+BEGIN
+  SELECT pg_catalog.pg_get_userbyid(proowner), pg_catalog.pg_get_functiondef(oid)
+    INTO owner_name, fn_def
+    FROM pg_catalog.pg_proc
+   WHERE oid = fn;
+
+  IF owner_name <> 'microapp_migrator'
+     OR NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = fn)
+     OR NOT (SELECT proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_catalog.pg_proc WHERE oid = fn)
+     OR pg_catalog.pg_get_function_result(fn) <> 'TABLE(effective_date date, priority text)' THEN
+    RAISE EXCEPTION 'BCV_0035_APPLICABILITY_HELPER_SECURITY_CONTRACT_INVALID';
+  END IF;
+
+  IF NOT pg_catalog.has_function_privilege('microapp_bcv_sync', fn, 'EXECUTE')
+     OR pg_catalog.has_function_privilege('microapp_runtime', fn, 'EXECUTE')
+     OR EXISTS (
+       SELECT 1
+         FROM pg_catalog.aclexplode(COALESCE(
+           (SELECT proacl FROM pg_catalog.pg_proc WHERE oid = fn),
+           pg_catalog.acldefault('f', (SELECT proowner FROM pg_catalog.pg_proc WHERE oid = fn))
+         )) acl
+        WHERE acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'BCV_0035_APPLICABILITY_HELPER_EXECUTE_ACL_INVALID';
+  END IF;
+
+  IF pg_catalog.has_function_privilege(
+       'microapp_bcv_sync',
+       'public.select_bcv_rate_for_operation(date)',
+       'EXECUTE'
+     )
+     OR pg_catalog.has_table_privilege(
+       'microapp_bcv_sync',
+       'public.bcv_sync_success_observations',
+       'SELECT'
+     ) THEN
+    RAISE EXCEPTION 'BCV_0035_PRODUCER_RECEIVED_BROAD_EVIDENCE_ACCESS';
+  END IF;
+
+  IF pg_catalog.strpos(fn_def, 'public.select_bcv_rate_for_operation') = 0
+     OR pg_catalog.strpos(fn_def, 'selected.effective_date') = 0
+     OR pg_catalog.strpos(fn_def, 'selected.priority') = 0
+     OR pg_catalog.strpos(fn_def, 'selected.rate') > 0
+     OR pg_catalog.strpos(fn_def, 'exchange_rate_id') > 0 THEN
+    RAISE EXCEPTION 'BCV_0035_HELPER_DOES_NOT_DELEGATE_NARROWLY';
+  END IF;
+END;
+$bcv_0035_assertions$;
+ROLLBACK;

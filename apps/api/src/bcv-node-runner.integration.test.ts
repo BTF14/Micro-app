@@ -110,12 +110,84 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     await admin.query("UPDATE public.bcv_sync_state SET attempt_id = gen_random_uuid(), last_attempt_at = now() - interval '1 hour', last_success_at = now() - interval '1 hour', last_outcome = 'unchanged', last_error_code = NULL, last_effective_date = $1::date, updated_at = now() WHERE singleton = true", [today]);
     await expect(shouldSkipBcvNodeSync(producerUrl!, false, evening, pgFactory)).resolves.toBe(false);
     await admin.query("INSERT INTO public.exchange_rates (base_currency, quote_currency, rate, source, effective_date, fetched_at, validation_status) VALUES ('USD','VES',895.2,$1,$2::date,now(),'valid')", [source, monday]);
+    await admin.query("UPDATE public.bcv_sync_state SET last_success_at = clock_timestamp(), last_outcome = 'unchanged', last_error_code = NULL, last_effective_date = $1::date WHERE singleton = true", [monday]);
     const before = await admin.query("SELECT attempt_id::text, last_attempt_at::text, last_success_at::text, last_outcome, last_error_code, last_effective_date::text, updated_at::text FROM public.bcv_sync_state WHERE singleton = true");
     const result = await runBcvNodeSync(producerUrl, false, pgFactory, evening);
-    expect(result).toEqual({ status: "skipped", outcome: "unchanged" });
+    expect(result).toMatchObject({ status: "skipped", outcome: "unchanged", effectiveDate: monday, priority: "weekday_same_day_sync" });
     const after = await admin.query("SELECT attempt_id::text, last_attempt_at::text, last_success_at::text, last_outcome, last_error_code, last_effective_date::text, updated_at::text FROM public.bcv_sync_state WHERE singleton = true");
     expect(after.rows).toEqual(before.rows);
   });
+  it("does not skip a valid rate when its append-only success observation is absent", async () => {
+    const todayResult = await admin.query<{ today: string }>(
+      "SELECT (now() AT TIME ZONE 'America/Caracas')::date::text AS today",
+    );
+    const today = todayResult.rows[0]!.today;
+    await clearBcvFixtures();
+    await admin.query(
+      `INSERT INTO public.exchange_rates
+         (base_currency, quote_currency, rate, source, effective_date, fetched_at, validation_status)
+       VALUES ('USD','VES',895.1,$1,$2::date,now(),'valid')`,
+      [source, today],
+    );
+    await admin.query(
+      `UPDATE public.bcv_sync_state
+          SET attempt_id = gen_random_uuid(), last_attempt_at = now(),
+              last_success_at = now(), last_outcome = 'inserted',
+              last_error_code = NULL, last_effective_date = $1::date, updated_at = now()
+        WHERE singleton = true`,
+      [today],
+    );
+    await admin.query("ALTER TABLE public.bcv_sync_success_observations DISABLE TRIGGER ALL");
+    try {
+      await admin.query("DELETE FROM public.bcv_sync_success_observations");
+    } finally {
+      await admin.query("ALTER TABLE public.bcv_sync_success_observations ENABLE TRIGGER ALL");
+      await admin.query("ALTER TABLE public.bcv_sync_success_observations ENABLE ALWAYS TRIGGER bcv_sync_success_observations_10_append_only_rows");
+      await admin.query("ALTER TABLE public.bcv_sync_success_observations ENABLE ALWAYS TRIGGER bcv_sync_success_observations_20_append_only_truncate");
+    }
+
+    await expect(shouldSkipBcvNodeSync(producerUrl!, false, new Date(), pgFactory)).resolves.toBe(false);
+  });
+
+  it("fails the workflow and marks the attempt failed when BCV returns only an older effective date", async () => {
+    const todayResult = await admin.query<{ today: string }>(
+      "SELECT (now() AT TIME ZONE 'America/Caracas')::date::text AS today",
+    );
+    const today = todayResult.rows[0]!.today;
+    const yesterday = new Date(Date.parse(`${today}T00:00:00.000Z`) - 86_400_000).toISOString().slice(0, 10);
+    const dateLabel = new Intl.DateTimeFormat("es-VE", {
+      weekday: "long", day: "2-digit", month: "long", year: "numeric",
+      timeZone: "America/Caracas",
+    }).format(new Date(`${yesterday}T16:00:00.000Z`));
+    await clearBcvFixtures();
+    await admin.query(
+      `UPDATE public.bcv_sync_state
+          SET attempt_id = gen_random_uuid(), last_attempt_at = now(),
+              last_success_at = NULL, last_outcome = 'failed',
+              last_error_code = 'BCV_SOURCE_HTTP_ERROR',
+              last_effective_date = NULL, updated_at = now()
+        WHERE singleton = true`,
+    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,10000000</strong></div></div><p>Fecha Valor: ${dateLabel}</p></body></html>`,
+      { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+    )));
+    try {
+      await expect(runBcvNodeSync(producerUrl, false, pgFactory))
+        .rejects.toThrow("BCV_RATE_NOT_APPLICABLE_AFTER_SYNC");
+      const state = await admin.query<{ last_outcome: string; last_error_code: string | null }>(
+        "SELECT last_outcome, last_error_code FROM public.bcv_sync_state WHERE singleton = true",
+      );
+      expect(state.rows[0]).toEqual({
+        last_outcome: "failed",
+        last_error_code: "BCV_RATE_NOT_APPLICABLE_AFTER_SYNC",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      await clearBcvFixtures();
+    }
+  });
+
   it("recovers a failed state by confirming the current official rate", async () => {
     const dateResult = await admin.query<{ today: string }>(
       "SELECT (now() AT TIME ZONE 'America/Caracas')::date::text AS today",

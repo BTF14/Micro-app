@@ -163,6 +163,8 @@ jobs:
         run: psql "$DATABASE_URL_ADMIN" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0030_fx_expiration_transition_fix.assertions.sql
       - name: Verify security hardening migration 0034 contract
         run: psql "$DATABASE_URL_ADMIN" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0034_security_hardening_tenant_bcv_shifts.assertions.sql
+      - name: Verify BCV applicability preflight migration 0035 contract
+        run: psql "$DATABASE_URL_ADMIN" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0035_bcv_sync_applicability_preflight.assertions.sql
       - name: Run BCV 0027 PostgreSQL 18 effective-date matrix
         run: pnpm --filter @micro-app/api test:bcv-0027
       - name: Install pinned Playwright runner in an isolated temporary directory

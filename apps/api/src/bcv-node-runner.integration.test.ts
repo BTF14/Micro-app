@@ -230,6 +230,45 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     }
   });
 
+  it("keeps a durable future weekday publication pending instead of marking the successful fetch failed", async () => {
+    const injectedNow = new Date("2026-12-14T22:23:00.000Z");
+    const effectiveDate = "2026-12-18";
+    const dateLabel = new Intl.DateTimeFormat("es-VE", {
+      weekday: "long", day: "2-digit", month: "long", year: "numeric",
+      timeZone: "America/Caracas",
+    }).format(new Date(`${effectiveDate}T16:00:00.000Z`));
+    await clearBcvFixtures();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,30000000</strong></div></div><p>Fecha Valor: ${dateLabel}</p></body></html>`,
+      { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+    )));
+    try {
+      const result = await runBcvNodeSync(producerUrl, false, pgFactory, injectedNow);
+      expect(result).toEqual({
+        status: "pending",
+        outcome: "inserted",
+        operationDate: "2026-12-15",
+        effectiveDate,
+        priority: "weekday_prepublication_pending",
+      });
+      const state = await admin.query<{ last_outcome: string; last_error_code: string | null; last_effective_date: string }>(
+        "SELECT last_outcome, last_error_code, last_effective_date::text FROM public.bcv_sync_state WHERE singleton = true",
+      );
+      expect(state.rows[0]).toEqual({
+        last_outcome: "inserted",
+        last_error_code: null,
+        last_effective_date: effectiveDate,
+      });
+      const applicable = await admin.query(
+        "SELECT * FROM public.select_bcv_rate_for_operation('2026-12-15'::date)",
+      );
+      expect(applicable.rows).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+      await clearBcvFixtures();
+    }
+  });
+
   it("rejects the runtime principal before reading producer-only state", async () => {
     await expect(runBcvNodeSync(runtimeUrl, false, pgFactory))
       .rejects.toThrow("BCV_SYNC_DATABASE_ROLE_INVALID");

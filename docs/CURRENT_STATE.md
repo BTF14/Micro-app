@@ -4084,3 +4084,12 @@ Nota de continuidad: el SHA anterior indicado es el último HEAD completamente v
 ### Pendiente inmediato
 
 Los 22/22 anteriores pertenecen únicamente al SHA de código `af422a0f...`. Esta actualización documental y los commits que la siguen cambian el HEAD; ejecutar y verificar nuevamente 22/22 sobre el SHA documental definitivo antes de entregar el cierre para revisión de merge. No inferir checks de un SHA anterior.
+
+
+## PR #438 — BCV applicability preflight hardening (2026-12-11)
+
+- PR #438 remains OPEN / Draft, base `5c8f391b267354dacf61eb66c7d7f33da2bcf740`. Work is limited to GitHub branch `fix/bcv-applicability-guard-20261211`.
+- Preflight uses the next target date after 16:00 VET; postcondition uses the current Caracas operation date via a separate SECURITY DEFINER helper. Checkout selector 0031/0027 is not relaxed or changed.
+- Transient retries are isolated so postcondition database failures do not repeat the official BCV HTTP fetch.
+- PostgreSQL integration covers weekday future-effective-date publication and the single-fetch retry invariant. Exact-HEAD workflows are pending at the time of this note; do not claim CI green until all runs/checks for the final SHA finish.
+- Migration 0035 is not applied to Neon main. No Neon main writes, secrets, Cloudflare manual changes, production deploys, Cron activation or merge were performed. Production remains governed by existing gates.

@@ -112,6 +112,15 @@ export function createVerifiedBcvDatabaseClientFactory(
   };
 }
 
+/** Date the scheduled sync must protect: today's rate in the morning, next day after 16:00, and next business-effective candidate on weekends. */
+export function bcvPreflightDate(now = new Date()): string {
+  const today = caracasCalendarDate(now);
+  if (isCaracasWeekend(now)) return today;
+  if (caracasHour(now) < 16) return today;
+  const [year, month, day] = today.split("-").map(Number);
+  return new Date(Date.UTC(year!, month! - 1, day! + 1)).toISOString().slice(0, 10);
+}
+
 type ApplicableBcvRateRow = { effective_date: string; priority: string };
 type SkipCandidate = {
   outcome: "inserted" | "unchanged";
@@ -139,7 +148,7 @@ async function findSkipCandidate(
   createClient: DatabaseClientFactory = createVerifiedBcvDatabaseClientFactory(),
 ): Promise<SkipCandidate | null> {
   if (forceSync) return null;
-  const operationDate = caracasCalendarDate(now);
+  const operationDate = bcvPreflightDate(now);
   return withDatabaseClient(databaseUrl, async (client) => {
     const state = await client.query<StateRow>(
       "SELECT singleton, last_outcome FROM public.bcv_sync_state WHERE singleton = true",
@@ -178,7 +187,7 @@ async function markCurrentBcvAttemptUnusable(
     const row = state.rows[0];
     if (!row?.attempt_id ||
         !["inserted", "unchanged", "older"].includes(row.last_outcome ?? "")) return;
-    // Compare the attempt identity and timestamp so a concurrent newer run
+    // Compare the attempt identity so a concurrent newer run
     // cannot be overwritten by this postcondition failure.
     await client.query(
       `UPDATE public.bcv_sync_state
@@ -226,7 +235,7 @@ export async function runBcvNodeSync(
     const outcome = await syncBcvOfficialRate(databaseUrl, verifiedFactory);
     // A completed fetch is not operational success unless the authoritative
     // selector can now provide an applicable, durably confirmed rate.
-    const operationDate = caracasCalendarDate(new Date());
+    const operationDate = bcvPreflightDate(new Date());
     const applicable = await withDatabaseClient(databaseUrl, (client) =>
       readApplicableBcvRate(client, operationDate), verifiedFactory);
     if (!applicable) {

@@ -147,7 +147,7 @@ describe("BCV Node runner Caracas schedule preflight", () => {
   it("skips only when the authoritative SQL selector confirms an applicable rate", async () => {
     const mock = mockDatabase("unchanged", [{
       effective_date: "2026-11-23",
-      priority: "weekday_same_day_sync",
+      priority: "weekend_prepublished",
     }]);
     await expect(shouldSkipBcvNodeSync(
       "postgres://mock:mock@localhost:5432/microapp_test",
@@ -156,7 +156,7 @@ describe("BCV Node runner Caracas schedule preflight", () => {
       mock.createClient,
     )).resolves.toBe(true);
     expect(mock.statements[1]).toContain("public.get_bcv_applicable_rate_for_sync");
-    expect(mock.values[1]).toEqual(["2026-11-20"]);
+    expect(mock.values[1]).toEqual(["2026-11-21"]);
   });
 
   it("does not skip a failed, running, or older latest attempt", async () => {

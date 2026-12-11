@@ -113,7 +113,7 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     await admin.query("UPDATE public.bcv_sync_state SET last_success_at = clock_timestamp(), last_outcome = 'unchanged', last_error_code = NULL, last_effective_date = $1::date WHERE singleton = true", [monday]);
     const before = await admin.query("SELECT attempt_id::text, last_attempt_at::text, last_success_at::text, last_outcome, last_error_code, last_effective_date::text, updated_at::text FROM public.bcv_sync_state WHERE singleton = true");
     const result = await runBcvNodeSync(producerUrl, false, pgFactory, evening);
-    expect(result).toMatchObject({ status: "skipped", outcome: "unchanged", effectiveDate: monday, priority: "weekday_same_day_sync" });
+    expect(result).toMatchObject({ status: "skipped", outcome: "unchanged", effectiveDate: monday, priority: "weekend_prepublished" });
     const after = await admin.query("SELECT attempt_id::text, last_attempt_at::text, last_success_at::text, last_outcome, last_error_code, last_effective_date::text, updated_at::text FROM public.bcv_sync_state WHERE singleton = true");
     expect(after.rows).toEqual(before.rows);
   });

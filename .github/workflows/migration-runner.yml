@@ -64,6 +64,8 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 --dbname "$ADMIN_DATABASE_URL" -f apps/api/migrations/0033_platform_admins_and_tenant_provisioning.assertions.sql
       - name: Verify security hardening migration 0034 contract
         run: psql -X -v ON_ERROR_STOP=1 --dbname "$ADMIN_DATABASE_URL" -f apps/api/migrations/0034_security_hardening_tenant_bcv_shifts.assertions.sql
+      - name: Verify BCV applicability preflight migration 0035 contract
+        run: psql -X -v ON_ERROR_STOP=1 --dbname "$ADMIN_DATABASE_URL" -f apps/api/migrations/0035_bcv_sync_applicability_preflight.assertions.sql
       - name: Verify Carril B1 0028 quantity-mode and sale-snapshot contract
         run: psql -X -v ON_ERROR_STOP=1 --dbname "$ADMIN_DATABASE_URL" -f apps/api/migrations/0028_carril_b1_quantity_mode_and_sale_snapshots.assertions.sql
       - name: Verify catalog import batches migration 0029 contract

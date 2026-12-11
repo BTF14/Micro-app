@@ -67,5 +67,6 @@ run_profile bcv-0031 31
 run_profile bcv-0032 32
 run_profile bcv-0033 33
 run_profile bcv-0034 34
+run_profile bcv-0035 35
 
-echo "PASS: historical main 0001–0016 and BCV 0001–0023 through 0001–0034 ACL profiles remain supported."
+echo "PASS: historical main 0001–0016 and BCV 0001–0023 through 0001–0035 ACL profiles remain supported."

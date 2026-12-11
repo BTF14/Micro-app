@@ -213,8 +213,10 @@ export async function runBcvNodeSync(
     if (!applicable) {
       try {
         await markCurrentBcvAttemptUnusable(databaseUrl, verifiedFactory);
-      } catch {
-        // Preserve the applicability failure; the workflow itself must still fail closed.
+      } catch (markError) {
+        // A transient state-write failure must remain retryable; otherwise the
+        // latest mutable state could incorrectly continue to report success.
+        if (isRetryableBcvSyncFailure(markError)) throw markError;
       }
       throw new Error("BCV_RATE_NOT_APPLICABLE_AFTER_SYNC");
     }

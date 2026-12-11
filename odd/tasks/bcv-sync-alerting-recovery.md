@@ -341,3 +341,12 @@ En el HEAD `27dab416a92a71f2ccf9b0310f24a80f7f6b4420`:
 - Capturar respuesta HTTP raw oficial del BCV con status/headers/cuerpo exacto; la captura DOM existente no la sustituye.
 - Completar identidad efectiva del Worker, recuperación aislada y revisión legal/contable.
 - Mantener Cron desactivado, PR Draft y producción NOT READY.
+
+
+## BCV applicability guard follow-up — 2026-12-11 (PR #438)
+
+- Preflight and postcondition now have deliberately different date contracts. The preflight checks the next target date after 16:00 VET to decide whether a fresh official fetch is needed. After fetch/persist, the postcondition checks the current Caracas operation date, matching checkout's selector.
+- Added `get_bcv_current_applicable_rate_for_sync(timestamptz DEFAULT NULL)` as a narrowly scoped SECURITY DEFINER helper owned by `microapp_migrator`; EXECUTE is granted only to `microapp_bcv_sync`. The checkout selector itself is unchanged.
+- Retries are isolated by phase: transient postcondition failures retry only the database read and do not repeat the BCV HTTP request or rate persistence.
+- PostgreSQL integration test covers a Monday effective-date prepublication captured Wednesday evening, the next-day target remaining unconfirmed, current-day checkout becoming valid after the Wednesday sync, and exactly one HTTP fetch despite a transient postcondition socket failure.
+- CI exact-HEAD for the final code/documentation SHA is pending; PR remains Draft. Migration 0035 is not applied to Neon; no production, secrets, Cloudflare or Cron changes.

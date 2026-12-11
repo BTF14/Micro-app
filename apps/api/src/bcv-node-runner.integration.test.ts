@@ -44,6 +44,15 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
       await admin.query("ALTER TABLE public.bcv_sync_success_observations ENABLE ALWAYS TRIGGER bcv_sync_success_observations_20_append_only_truncate");
     }
     await admin.query("DELETE FROM public.exchange_rates WHERE source = $1", [source]);
+    // Reset the operational watermark between scenarios; deleting rate rows
+    // alone would leave a later test vulnerable to a prior future-date sync.
+    await admin.query(
+      `UPDATE public.bcv_sync_state
+          SET attempt_id = NULL, last_attempt_at = NULL, last_success_at = NULL,
+              last_outcome = NULL, last_error_code = NULL, last_effective_date = NULL,
+              updated_at = now()
+        WHERE singleton = true`,
+    );
   }
 
   beforeAll(async () => {
@@ -357,17 +366,13 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     const today = "2026-12-11";
     await clearBcvFixtures();
     let loseCommitResponse = true;
-    const queryTrace: string[] = [];
-    const reconciliationRows: unknown[] = [];
     const ambiguousCommitFactory: DatabaseClientFactory = (url) => {
       const client = pgFactory(url);
       return {
         connect: () => client.connect(),
         end: () => client.end(),
         query: async <Row = unknown>(statement: string, values?: unknown[]) => {
-          queryTrace.push(statement.trim());
           const result = await client.query<Row>(statement, values);
-          if (statement.includes("read_bcv_sync_attempt_state")) reconciliationRows.push(result.rows);
           if (loseCommitResponse && /^COMMIT$/i.test(statement.trim())) {
             loseCommitResponse = false;
             throw Object.assign(new Error("simulated lost COMMIT response"), { code: "ECONNRESET" });
@@ -382,18 +387,7 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     ));
     vi.stubGlobal("fetch", fetchMock);
     try {
-      let result;
-      try {
-        result = await runBcvNodeSync(producerUrl, true, ambiguousCommitFactory, injectedNow, async () => undefined);
-      } catch (error) {
-        console.error("BCV_AMBIGUOUS_COMMIT_DIAGNOSTIC", {
-          error: error instanceof Error ? error.message : String(error),
-          fetchCalls: fetchMock.mock.calls.length,
-          queryTrace,
-          reconciliationRows,
-        });
-        throw error;
-      }
+      const result = await runBcvNodeSync(producerUrl, true, ambiguousCommitFactory, injectedNow, async () => undefined);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(result).toMatchObject({
         status: "synced",

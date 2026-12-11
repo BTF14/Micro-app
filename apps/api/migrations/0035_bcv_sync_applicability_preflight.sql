@@ -13,23 +13,42 @@ END;
 $preflight$;
 
 -- Expose only the decision metadata needed by the isolated producer. The
--- helper delegates to the exact durable-observation selector used by checkout;
--- the producer receives neither direct access to the evidence table nor the
+-- helper delegates to the exact durable-observation selector used by checkout
+-- and derives the target date from the database clock (same clock as the API).
+-- The producer receives neither direct access to the evidence table nor the
 -- selected exchange-rate amount/identifier.
-CREATE FUNCTION public.get_bcv_applicable_rate_for_sync(p_operation_date date)
-RETURNS TABLE(effective_date date, priority text)
-LANGUAGE sql
+CREATE FUNCTION public.get_bcv_applicable_rate_for_sync(p_now timestamptz DEFAULT NULL)
+RETURNS TABLE(operation_date date, effective_date date, priority text)
+LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog
 AS $get_bcv_applicable_rate_for_sync$
-  SELECT selected.effective_date, selected.priority
-    FROM public.select_bcv_rate_for_operation(p_operation_date) AS selected;
+DECLARE
+  v_now timestamptz := COALESCE(p_now, pg_catalog.clock_timestamp());
+  v_caracas timestamp without time zone;
+  v_operation_date date;
+  v_target_date date;
+BEGIN
+  v_caracas := v_now AT TIME ZONE 'America/Caracas';
+  v_operation_date := v_caracas::date;
+
+  IF EXTRACT(ISODOW FROM v_caracas) BETWEEN 1 AND 5
+     AND EXTRACT(HOUR FROM v_caracas) >= 16 THEN
+    v_target_date := v_operation_date + 1;
+  ELSE
+    v_target_date := v_operation_date;
+  END IF;
+
+  RETURN QUERY
+    SELECT v_target_date, selected.effective_date, selected.priority
+      FROM public.select_bcv_rate_for_operation(v_target_date) AS selected;
+END;
 $get_bcv_applicable_rate_for_sync$;
 
-ALTER FUNCTION public.get_bcv_applicable_rate_for_sync(date) OWNER TO microapp_migrator;
-REVOKE ALL ON FUNCTION public.get_bcv_applicable_rate_for_sync(date)
+ALTER FUNCTION public.get_bcv_applicable_rate_for_sync(timestamptz) OWNER TO microapp_migrator;
+REVOKE ALL ON FUNCTION public.get_bcv_applicable_rate_for_sync(timestamptz)
   FROM PUBLIC, microapp_runtime, microapp_bcv_sync;
-GRANT EXECUTE ON FUNCTION public.get_bcv_applicable_rate_for_sync(date)
+GRANT EXECUTE ON FUNCTION public.get_bcv_applicable_rate_for_sync(timestamptz)
   TO microapp_bcv_sync;
 
 COMMIT;

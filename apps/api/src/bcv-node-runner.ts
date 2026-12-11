@@ -44,86 +44,13 @@ export async function runWithBcvSyncRetries<T>(
 }
 
 export type BcvNodeSyncResult =
-  | { status: "skipped"; outcome: "inserted" | "unchanged"; effectiveDate: string; priority: string }
+  | { status: "skipped"; outcome: "inserted" | "unchanged"; operationDate: string; effectiveDate: string; priority: string }
   | { status: "synced"; outcome: "inserted" | "unchanged" | "older" | "superseded" };
 
-export function caracasHour(now = new Date()): number {
-  const hour = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Caracas",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now).find((part) => part.type === "hour")?.value;
-  return Number(hour ?? "0");
-}
-
-export function isCaracasWeekend(now = new Date()): boolean {
-  const weekday = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Caracas",
-    weekday: "short",
-  }).format(now);
-  return weekday === "Sat" || weekday === "Sun";
-}
-
-export function caracasCalendarDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Caracas",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const part = (name: string) => parts.find((entry) => entry.type === name)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
-/** Verify the effective PostgreSQL identity on every connection before any application query. */
-export function createVerifiedBcvDatabaseClientFactory(
-  createClient?: DatabaseClientFactory,
-): DatabaseClientFactory {
-  const underlying: DatabaseClientFactory = createClient ?? ((databaseUrl) =>
-    new Client({
-      connectionString: databaseUrl,
-      connectionTimeoutMillis: BCV_SYNC_CONNECTION_TIMEOUT_MS,
-      statement_timeout: BCV_SYNC_STATEMENT_TIMEOUT_MS,
-      query_timeout: BCV_SYNC_QUERY_TIMEOUT_MS,
-    }) as unknown as DatabaseClient);
-  return (databaseUrl) => {
-    const client = underlying(databaseUrl);
-    return {
-      async connect() {
-        await client.connect();
-        const identity = await client.query<IdentityRow>(
-          "SELECT current_user, session_user",
-        );
-        if (
-          identity.rows.length !== 1 ||
-          identity.rows[0]?.current_user !== "microapp_bcv_sync" ||
-          identity.rows[0]?.session_user !== "microapp_bcv_sync"
-        ) {
-          throw new Error("BCV_SYNC_DATABASE_ROLE_INVALID");
-        }
-      },
-      query<Row = unknown>(statement: string, values?: unknown[]) {
-        return client.query<Row>(statement, values);
-      },
-      end() {
-        return client.end();
-      },
-    };
-  };
-}
-
-/** Date the scheduled sync must protect: today's rate in the morning, next day after 16:00, and next business-effective candidate on weekends. */
-export function bcvPreflightDate(now = new Date()): string {
-  const today = caracasCalendarDate(now);
-  if (isCaracasWeekend(now)) return today;
-  if (caracasHour(now) < 16) return today;
-  const [year, month, day] = today.split("-").map(Number);
-  return new Date(Date.UTC(year!, month! - 1, day! + 1)).toISOString().slice(0, 10);
-}
-
-type ApplicableBcvRateRow = { effective_date: string; priority: string };
+type ApplicableBcvRateRow = { operation_date: string; effective_date: string; priority: string };
 type SkipCandidate = {
   outcome: "inserted" | "unchanged";
+  operationDate: string;
   effectiveDate: string;
   priority: string;
 };
@@ -131,13 +58,20 @@ type SkipCandidate = {
 /** Read the same durable, fail-closed applicability decision used by checkout. */
 async function readApplicableBcvRate(
   client: DatabaseClient,
-  operationDate: string,
+  now?: Date,
 ): Promise<ApplicableBcvRateRow | null> {
-  const result = await client.query<ApplicableBcvRateRow>(
-    `SELECT effective_date::text AS effective_date, priority
-       FROM public.get_bcv_applicable_rate_for_sync($1::date)`,
-    [operationDate],
-  );
+  const result = now
+    ? await client.query<ApplicableBcvRateRow>(
+      `SELECT operation_date::text AS operation_date,
+              effective_date::text AS effective_date, priority
+         FROM public.get_bcv_applicable_rate_for_sync($1::timestamptz)`,
+      [now.toISOString()],
+    )
+    : await client.query<ApplicableBcvRateRow>(
+      `SELECT operation_date::text AS operation_date,
+              effective_date::text AS effective_date, priority
+         FROM public.get_bcv_applicable_rate_for_sync()`,
+    );
   return result.rows[0] ?? null;
 }
 
@@ -157,16 +91,16 @@ async function findSkipCandidate(
     // durable observation still allows checkout to continue.
     if (outcome !== "inserted" && outcome !== "unchanged") return null;
 
-    // Calculate the Caracas target after the state read, so a query crossing
-    // midnight or the 16:00 boundary cannot reuse a stale preflight date.
-    const operationDate = bcvPreflightDate(now ?? new Date());
-    // Do not infer applicability from exchange_rates.validation_status alone.
-    // This SECURITY DEFINER helper delegates to the exact SQL selector used
-    // by sale triggers and validates the append-only success observation.
-    const applicable = await readApplicableBcvRate(client, operationDate);
+    // The helper uses PostgreSQL's Caracas clock in production (and an
+    // injected timestamp only in deterministic tests), so runner clock skew
+    // cannot disagree with the API's operation date.
+    // It delegates to the same selector used by sale triggers and validates
+    // the append-only success observation rather than trusting a valid row.
+    const applicable = await readApplicableBcvRate(client, now);
     if (!applicable) return null;
     return {
       outcome,
+      operationDate: applicable.operation_date,
       effectiveDate: applicable.effective_date,
       priority: applicable.priority,
     };
@@ -237,9 +171,8 @@ export async function runBcvNodeSync(
     const outcome = await syncBcvOfficialRate(databaseUrl, verifiedFactory);
     // A completed fetch is not operational success unless the authoritative
     // selector can now provide an applicable, durably confirmed rate.
-    const operationDate = bcvPreflightDate(new Date());
     const applicable = await withDatabaseClient(databaseUrl, (client) =>
-      readApplicableBcvRate(client, operationDate), verifiedFactory);
+      readApplicableBcvRate(client), verifiedFactory);
     if (!applicable) {
       try {
         await markCurrentBcvAttemptUnusable(databaseUrl, verifiedFactory);

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DatabaseClientFactory } from "./database";
-import { bcvPreflightDate, caracasHour, isCaracasWeekend, isRetryableBcvSyncFailure, runBcvNodeSync, runWithBcvSyncRetries, shouldSkipBcvNodeSync } from "./bcv-node-runner";
+import { isRetryableBcvSyncFailure, runBcvNodeSync, runWithBcvSyncRetries, shouldSkipBcvNodeSync } from "./bcv-node-runner";
 import { safeBcvSyncErrorCode } from "./exchange-rates";
 
 describe("BCV Node runner safety contract", () => {
@@ -75,7 +75,7 @@ describe("BCV Node runner safety contract", () => {
           return { rows: [{ singleton: true, last_outcome: "unchanged" }] };
         }
         if (statement.includes("public.get_bcv_applicable_rate_for_sync")) {
-          return { rows: [{ effective_date: "2026-11-20", priority: "today_exact" }] };
+          return { rows: [{ operation_date: "2026-11-20", effective_date: "2026-11-20", priority: "today_exact" }] };
         }
         throw new Error("Unexpected SQL in transient preflight test");
       },
@@ -91,6 +91,7 @@ describe("BCV Node runner safety contract", () => {
     )).resolves.toEqual({
       status: "skipped",
       outcome: "unchanged",
+      operationDate: "2026-11-20",
       effectiveDate: "2026-11-20",
       priority: "today_exact",
     });
@@ -102,7 +103,7 @@ describe("BCV Node runner safety contract", () => {
 describe("BCV Node runner Caracas schedule preflight", () => {
   function mockDatabase(
     lastOutcome: string,
-    applicableRows: Array<{ effective_date: string; priority: string }>,
+    applicableRows: Array<{ operation_date: string; effective_date: string; priority: string }>,
   ) {
     const statements: string[] = [];
     const values: unknown[][] = [];
@@ -124,14 +125,19 @@ describe("BCV Node runner Caracas schedule preflight", () => {
     return { createClient, statements, values };
   }
 
-  it("classifies Caracas hour and weekend independently of the host timezone", () => {
-    expect(caracasHour(new Date("2026-11-20T15:00:00.000Z"))).toBe(11);
-    expect(caracasHour(new Date("2026-11-20T22:23:00.000Z"))).toBe(18);
-    expect(isCaracasWeekend(new Date("2026-11-21T11:17:00.000Z"))).toBe(true);
-    expect(isCaracasWeekend(new Date("2026-11-20T22:23:00.000Z"))).toBe(false);
-    expect(bcvPreflightDate(new Date("2026-11-20T15:00:00.000Z"))).toBe("2026-11-20");
-    expect(bcvPreflightDate(new Date("2026-11-20T22:23:00.000Z"))).toBe("2026-11-21");
-    expect(bcvPreflightDate(new Date("2026-11-21T11:17:00.000Z"))).toBe("2026-11-21");
+  it("passes the injected timestamp to the database-side Caracas target-date policy", async () => {
+    const mock = mockDatabase("unchanged", [{
+      operation_date: "2026-11-21",
+      effective_date: "2026-11-23",
+      priority: "weekend_prepublished",
+    }]);
+    await expect(shouldSkipBcvNodeSync(
+      "postgres://mock:mock@localhost:5432/microapp_test",
+      false,
+      new Date("2026-11-20T22:23:00.000Z"),
+      mock.createClient,
+    )).resolves.toBe(true);
+    expect(mock.values[1]).toEqual(["2026-11-20T22:23:00.000Z"]);
   });
 
   it("does not skip a valid stored rate when its durable success observation is missing", async () => {
@@ -144,11 +150,12 @@ describe("BCV Node runner Caracas schedule preflight", () => {
     )).resolves.toBe(false);
     expect(mock.statements.some((statement) => statement.includes("public.get_bcv_applicable_rate_for_sync"))).toBe(true);
     expect(mock.statements.some((statement) => statement.includes("FROM public.exchange_rates"))).toBe(false);
-    expect(mock.values.at(-1)).toEqual(["2026-11-20"]);
+    expect(mock.values.at(-1)).toEqual(["2026-11-20T15:00:00.000Z"]);
   });
 
   it("skips only when the authoritative SQL selector confirms an applicable rate", async () => {
     const mock = mockDatabase("unchanged", [{
+      operation_date: "2026-11-21",
       effective_date: "2026-11-23",
       priority: "weekend_prepublished",
     }]);
@@ -159,12 +166,13 @@ describe("BCV Node runner Caracas schedule preflight", () => {
       mock.createClient,
     )).resolves.toBe(true);
     expect(mock.statements[1]).toContain("public.get_bcv_applicable_rate_for_sync");
-    expect(mock.values[1]).toEqual(["2026-11-21"]);
+    expect(mock.values[1]).toEqual(["2026-11-20T22:23:00.000Z"]);
   });
 
   it("does not skip a failed, running, or older latest attempt", async () => {
     for (const outcome of ["failed", "running", "older"]) {
       const mock = mockDatabase(outcome, [{
+        operation_date: "2026-11-20",
         effective_date: "2026-11-20",
         priority: "today_exact",
       }]);

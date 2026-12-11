@@ -14,9 +14,9 @@ Además, el preflight vespertino debe comprobar la próxima fecha operativa y no
 
 ## Decisión
 
-- El productor consulta una función estrecha public.get_bcv_applicable_rate_for_sync(date), que delega en public.select_bcv_rate_for_operation(date) y devuelve solo effective_date y priority.
+- El productor consulta una función estrecha public.get_bcv_applicable_rate_for_sync(timestamptz DEFAULT NULL), que deriva el objetivo con clock_timestamp() en America/Caracas, delega en public.select_bcv_rate_for_operation(date) y devuelve solo operation_date, effective_date y priority.
 - La función es SECURITY DEFINER, propiedad de microapp_migrator, con search_path=pg_catalog; EXECUTE solo para microapp_bcv_sync. No se concede acceso directo a la tabla append-only ni al selector completo.
-- El objetivo de preflight es la fecha Caracas actual antes de las 16:00 en día hábil; la fecha siguiente desde las 16:00; y la fecha actual en fines de semana, donde el selector resuelve la próxima fecha efectiva publicada.
+- El helper calcula con el reloj de PostgreSQL: fecha Caracas actual antes de las 16:00 en día hábil; fecha siguiente desde las 16:00; y fecha actual en fines de semana, donde el selector resuelve la próxima fecha efectiva publicada. El runner no decide la fecha con su reloj local.
 - Tras fetch/persist, el runner exige que el mismo selector confirme una tasa aplicable para el objetivo actual. Si no existe, falla el workflow y marca el intento actual failed con guardia attempt_id.
 - Los logs distinguen un skip confirmado de una sincronización que realmente hizo fetch.
 
@@ -36,7 +36,7 @@ La decisión está implementada en la rama de PR #438, pero aún no está integr
 - El runner nuevo requiere que 0035 esté aplicada antes de activarse en main; si se despliega antes, el helper no existe y el workflow falla cerrado. Por tanto, la aplicación de 0035 debe preceder a la fusión/activación del código.
 - Si BCV no publica una fecha efectiva aplicable, el workflow debe fallar y la aplicación debe mantener la conversión bloqueada. No se permite fallback a mirrors ni tasas manuales no autorizadas.
 - No se cambia el Worker BCV pausado, la infraestructura, los secretos ni el monitor externo.
-- El helper no garantiza disponibilidad de la web oficial ni evita que BCV cambie su calendario/publicación.
+- El helper evita discrepancias de reloj entre GitHub Actions y Neon, pero no garantiza disponibilidad de la web oficial ni evita que BCV cambie su calendario/publicación.
 
 ## Reversión o sustitución
 

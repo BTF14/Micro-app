@@ -2,7 +2,7 @@
 BEGIN;
 DO $bcv_0035_assertions$
 DECLARE
-  fn oid := 'public.get_bcv_applicable_rate_for_sync(date)'::regprocedure::oid;
+  fn oid := 'public.get_bcv_applicable_rate_for_sync(timestamptz)'::regprocedure::oid;
   fn_def text;
   owner_name text;
 BEGIN
@@ -14,7 +14,7 @@ BEGIN
   IF owner_name <> 'microapp_migrator'
      OR NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = fn)
      OR NOT (SELECT proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_catalog.pg_proc WHERE oid = fn)
-     OR pg_catalog.pg_get_function_result(fn) <> 'TABLE(effective_date date, priority text)' THEN
+     OR pg_catalog.pg_get_function_result(fn) <> 'TABLE(operation_date date, effective_date date, priority text)' THEN
     RAISE EXCEPTION 'BCV_0035_APPLICABILITY_HELPER_SECURITY_CONTRACT_INVALID';
   END IF;
 
@@ -45,11 +45,15 @@ BEGIN
   END IF;
 
   IF pg_catalog.strpos(fn_def, 'public.select_bcv_rate_for_operation') = 0
+     OR pg_catalog.strpos(fn_def, 'clock_timestamp') = 0
+     OR pg_catalog.strpos(fn_def, 'America/Caracas') = 0
+     OR pg_catalog.strpos(fn_def, 'ISODOW') = 0
+     OR pg_catalog.strpos(fn_def, '>= 16') = 0
      OR pg_catalog.strpos(fn_def, 'selected.effective_date') = 0
      OR pg_catalog.strpos(fn_def, 'selected.priority') = 0
      OR pg_catalog.strpos(fn_def, 'selected.rate') > 0
      OR pg_catalog.strpos(fn_def, 'exchange_rate_id') > 0 THEN
-    RAISE EXCEPTION 'BCV_0035_HELPER_DOES_NOT_DELEGATE_NARROWLY';
+    RAISE EXCEPTION 'BCV_0035_HELPER_DOES_NOT_DELEGATE_NARROWLY_OR_USE_CARACAS_CLOCK';
   END IF;
 END;
 $bcv_0035_assertions$;

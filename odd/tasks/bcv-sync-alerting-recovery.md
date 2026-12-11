@@ -11,7 +11,7 @@
 ### Decisión e implementación propuesta en PR #438
 - Añadir migración aditiva 0035 con get_bcv_applicable_rate_for_sync(date), función SECURITY DEFINER que delega en el selector SQL autoritativo y expone solo fecha/priority al productor. No concede SELECT sobre bcv_sync_success_observations ni EXECUTE sobre el selector completo.
 - Hacer que el preflight use ese helper; no omitir si falta la observación duradera aunque exista una fila marcada valid.
-- Calcular el objetivo de preflight después de leer el estado para evitar reutilizar una fecha anterior si la consulta cruza medianoche o las 16:00.
+- Derivar el objetivo de preflight dentro de PostgreSQL con clock_timestamp() y America/Caracas, evitando depender del reloj del runner o cruzar la frontera de medianoche/16:00 con una fecha obsoleta.
 - Tras una descarga, exigir que el mismo selector pueda devolver una tasa aplicable para el objetivo operativo. Si no, marcar el intento actual como fallido mediante attempt_id y hacer fallar el workflow.
 - Los logs distinguen skipped_applicable_rate de una sincronización real e incluyen fecha efectiva y prioridad.
 

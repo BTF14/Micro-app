@@ -27,14 +27,14 @@ describe("dedicated BCV Node 24 production runner", () => {
         scheduledFor,
         startedAt,
         finishedAt: new Date().toISOString(),
-        decision: result.status === "skipped" ? "skipped_applicable_rate" : "sync_completed_and_rate_confirmed",
+        decision: result.status === "skipped" ? "skipped_applicable_rate" : result.status === "pending" ? "future_rate_pending_same_day_confirmation" : "sync_completed_and_rate_confirmed",
         outcome: result.status === "skipped" ? "skipped" : result.outcome,
         previousSuccessfulOutcome: result.status === "skipped" ? result.outcome : null,
-        operationDate: result.status === "skipped" ? result.operationDate : null,
-        effectiveDate: result.status === "skipped" ? result.effectiveDate : null,
-        selectionPriority: result.status === "skipped" ? result.priority : null,
+        operationDate: result.status === "skipped" || result.status === "pending" ? result.operationDate : null,
+        effectiveDate: result.status === "skipped" || result.status === "pending" ? result.effectiveDate : null,
+        selectionPriority: result.status === "skipped" || result.status === "pending" ? result.priority : null,
       });
-      expect(["skipped", "synced"]).toContain(result.status);
+      expect(["skipped", "pending", "synced"]).toContain(result.status);
     } catch (error) {
       const code = safeBcvSyncErrorCode(error);
       console.error({

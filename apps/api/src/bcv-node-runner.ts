@@ -15,6 +15,43 @@ export const BCV_SYNC_STATEMENT_TIMEOUT_MS = 15_000;
 export const BCV_SYNC_QUERY_TIMEOUT_MS = 20_000;
 const BCV_SYNC_RETRY_BACKOFF_MS = [150, 350] as const;
 
+/** Verify the effective PostgreSQL identity on every connection before any application query. */
+export function createVerifiedBcvDatabaseClientFactory(
+  createClient?: DatabaseClientFactory,
+): DatabaseClientFactory {
+  const underlying: DatabaseClientFactory = createClient ?? ((databaseUrl) =>
+    new Client({
+      connectionString: databaseUrl,
+      connectionTimeoutMillis: BCV_SYNC_CONNECTION_TIMEOUT_MS,
+      statement_timeout: BCV_SYNC_STATEMENT_TIMEOUT_MS,
+      query_timeout: BCV_SYNC_QUERY_TIMEOUT_MS,
+    }) as unknown as DatabaseClient);
+  return (databaseUrl) => {
+    const client = underlying(databaseUrl);
+    return {
+      async connect() {
+        await client.connect();
+        const identity = await client.query<IdentityRow>(
+          "SELECT current_user, session_user",
+        );
+        if (
+          identity.rows.length !== 1 ||
+          identity.rows[0]?.current_user !== "microapp_bcv_sync" ||
+          identity.rows[0]?.session_user !== "microapp_bcv_sync"
+        ) {
+          throw new Error("BCV_SYNC_DATABASE_ROLE_INVALID");
+        }
+      },
+      query<Row = unknown>(statement: string, values?: unknown[]) {
+        return client.query<Row>(statement, values);
+      },
+      end() {
+        return client.end();
+      },
+    };
+  };
+}
+
 export function isRetryableBcvSyncFailure(error: unknown): boolean {
   const code = safeBcvSyncErrorCode(error);
   return code === "BCV_SOURCE_TIMEOUT" ||

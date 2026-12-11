@@ -82,6 +82,7 @@ export async function runWithBcvSyncRetries<T>(
 
 export type BcvNodeSyncResult =
   | { status: "skipped"; outcome: "inserted" | "unchanged"; operationDate: string; effectiveDate: string; priority: string }
+  | { status: "pending"; outcome: "inserted" | "unchanged" | "older"; operationDate: string; effectiveDate: string; priority: "weekday_prepublication_pending" }
   | { status: "synced"; outcome: "inserted" | "unchanged" | "older" | "superseded" };
 
 type ApplicableBcvRateRow = { operation_date: string; effective_date: string; priority: string };
@@ -142,6 +143,25 @@ async function findSkipCandidate(
       priority: applicable.priority,
     };
   }, createClient);
+}
+
+async function readPendingPrepublication(
+  client: DatabaseClient,
+  now?: Date,
+): Promise<{ operation_date: string; effective_date: string } | null> {
+  const result = now
+    ? await client.query<{ operation_date: string; effective_date: string }>(
+      `SELECT operation_date::text AS operation_date,
+              effective_date::text AS effective_date
+         FROM public.get_bcv_pending_prepublication_for_sync($1::timestamptz)`,
+      [now.toISOString()],
+    )
+    : await client.query<{ operation_date: string; effective_date: string }>(
+      `SELECT operation_date::text AS operation_date,
+              effective_date::text AS effective_date
+         FROM public.get_bcv_pending_prepublication_for_sync()`,
+    );
+  return result.rows[0] ?? null;
 }
 
 async function markCurrentBcvAttemptUnusable(
@@ -225,8 +245,24 @@ export async function runBcvNodeSync(
     wait,
   );
   if (!applicable) {
+    // A valid, durable future BCV publication can be recorded before a
+    // weekday operation date begins. Keep it successful-but-pending; this
+    // metadata never authorizes checkout. A later same-day sync observation
+    // will satisfy the unchanged authoritative selector.
+    const pending = await runWithBcvSyncRetries(
+      () => withDatabaseClient(databaseUrl, (client) => readPendingPrepublication(client, now), verifiedFactory),
+      wait,
+    );
+    if (pending && (outcome === "inserted" || outcome === "unchanged" || outcome === "older")) {
+      return {
+        status: "pending",
+        outcome,
+        operationDate: pending.operation_date,
+        effectiveDate: pending.effective_date,
+        priority: "weekday_prepublication_pending",
+      } as const;
+    }
     try {
-      // Retry only the conditional state update, never the BCV fetch.
       await runWithBcvSyncRetries(
         () => markCurrentBcvAttemptUnusable(databaseUrl, verifiedFactory),
         wait,

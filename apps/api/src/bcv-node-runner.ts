@@ -144,11 +144,10 @@ async function readApplicableBcvRate(
 async function findSkipCandidate(
   databaseUrl: string,
   forceSync = false,
-  now = new Date(),
+  now?: Date,
   createClient: DatabaseClientFactory = createVerifiedBcvDatabaseClientFactory(),
 ): Promise<SkipCandidate | null> {
   if (forceSync) return null;
-  const operationDate = bcvPreflightDate(now);
   return withDatabaseClient(databaseUrl, async (client) => {
     const state = await client.query<StateRow>(
       "SELECT singleton, last_outcome FROM public.bcv_sync_state WHERE singleton = true",
@@ -158,6 +157,9 @@ async function findSkipCandidate(
     // durable observation still allows checkout to continue.
     if (outcome !== "inserted" && outcome !== "unchanged") return null;
 
+    // Calculate the Caracas target after the state read, so a query crossing
+    // midnight or the 16:00 boundary cannot reuse a stale preflight date.
+    const operationDate = bcvPreflightDate(now ?? new Date());
     // Do not infer applicability from exchange_rates.validation_status alone.
     // This SECURITY DEFINER helper delegates to the exact SQL selector used
     // by sale triggers and validates the append-only success observation.
@@ -206,7 +208,7 @@ async function markCurrentBcvAttemptUnusable(
 export async function shouldSkipBcvNodeSync(
   databaseUrl: string,
   forceSync = false,
-  now = new Date(),
+  now?: Date,
   createClient: DatabaseClientFactory = createVerifiedBcvDatabaseClientFactory(),
 ): Promise<boolean> {
   return (await findSkipCandidate(databaseUrl, forceSync, now, createClient)) !== null;
@@ -220,7 +222,7 @@ export async function runBcvNodeSync(
   databaseUrl: string | undefined,
   forceSync = false,
   createClient?: DatabaseClientFactory,
-  now = new Date(),
+  now?: Date,
   wait: (milliseconds: number) => Promise<void> = (milliseconds) =>
     new Promise((resolve) => setTimeout(resolve, milliseconds)),
 ): Promise<BcvNodeSyncResult> {

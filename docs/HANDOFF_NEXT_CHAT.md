@@ -4642,3 +4642,14 @@ La reconciliación documental tiene sus propios commits y, por tanto, su propio 
 ### Próximo paso único
 
 El SHA documental padre `3cf583d8a156503f88c0468e119934bc8c6202f9` se verificó 22/22 completed / success. Este commit es la reconciliación documental final: consultar el HEAD vivo de PR #383, esperar todos los workflows y comprobar 22/22 sobre el SHA resultante de este commit. Si algún check falla, corregir únicamente en esta rama y revalidar el nuevo SHA. No cerrar gates ni fusionar; entregar el informe para revisión humana.
+
+
+## Handoff — PR #438 BCV sync reliability (2026-12-11)
+
+Continue only in `BTF14/Micro-app` PR #438, branch `fix/bcv-applicability-guard-20261211`. Keep OPEN / Draft; no merge or auto-merge.
+
+- Key design: preflight checks next target date after 16:00 VET; postcondition checks current Caracas operation date using `get_bcv_current_applicable_rate_for_sync`. The authoritative checkout selector remains unchanged.
+- Retries are phase-isolated; postcondition read retry must not repeat the BCV fetch. PostgreSQL integration test injects a transient postcondition failure and asserts one HTTP fetch.
+- Verify all CI/workflows/check-runs against the live final HEAD before handoff. At the time of this note, exact-HEAD CI is still running; do not reuse previous SHA results.
+- Migration 0035 has not been applied to Neon. No production, Cloudflare, secrets, billing, data, Cron or manual deploy changes.
+- Next: inspect CI failures (if any), repair narrowly, revalidate exact HEAD, reconcile docs, and request independent Google Studio IA review. Do not ask the user to run local commands.

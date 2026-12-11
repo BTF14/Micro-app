@@ -352,6 +352,52 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     }
   });
 
+  it("reconciles a committed transaction after a lost COMMIT response without refetching BCV", async () => {
+    const injectedNow = new Date("2026-12-11T15:17:00.000Z");
+    const today = "2026-12-11";
+    await clearBcvFixtures();
+    let loseCommitResponse = true;
+    const ambiguousCommitFactory: DatabaseClientFactory = (url) => {
+      const client = pgFactory(url);
+      return {
+        connect: () => client.connect(),
+        end: () => client.end(),
+        query: async <Row = unknown>(statement: string, values?: unknown[]) => {
+          const result = await client.query<Row>(statement, values);
+          if (loseCommitResponse && /^COMMIT$/i.test(statement.trim())) {
+            loseCommitResponse = false;
+            throw Object.assign(new Error("simulated lost COMMIT response"), { code: "ECONNRESET" });
+          }
+          return result;
+        },
+      };
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>896,10000000</strong></div></div><p>Fecha Valor: viernes, 11 diciembre 2026</p></body></html>`,
+      { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+    )));
+    try {
+      const result = await runBcvNodeSync(producerUrl, true, ambiguousCommitFactory, injectedNow, async () => undefined);
+      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({
+        status: "synced",
+        outcome: "inserted",
+        operationDate: today,
+        effectiveDate: today,
+        syncedEffectiveDate: today,
+        priority: "today_exact",
+      });
+      const state = await admin.query<{ last_outcome: string; last_effective_date: string }>(
+        `SELECT last_outcome, last_effective_date::text
+           FROM public.bcv_sync_state WHERE singleton = true`,
+      );
+      expect(state.rows[0]).toEqual({ last_outcome: "inserted", last_effective_date: today });
+    } finally {
+      vi.unstubAllGlobals();
+      await clearBcvFixtures();
+    }
+  });
+
   it("rejects the runtime principal before reading producer-only state", async () => {
     await expect(runBcvNodeSync(runtimeUrl, false, pgFactory))
       .rejects.toThrow("BCV_SYNC_DATABASE_ROLE_INVALID");

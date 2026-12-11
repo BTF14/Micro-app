@@ -489,9 +489,7 @@ export async function syncBcvOfficialRateAttempt(
         }>(
           `SELECT attempt_id::text AS attempt_id,
                   last_effective_date::text AS last_effective_date
-             FROM public.bcv_sync_state
-            WHERE singleton = true
-            FOR UPDATE`,
+             FROM public.lock_bcv_sync_attempt()`,
         );
         if (current.rows.length !== 1) throw new Error("BCV_SYNC_STATE_ROW_MISSING");
         if (current.rows[0]?.attempt_id !== attemptId) {
@@ -579,10 +577,11 @@ export async function syncBcvOfficialRateAttempt(
         }>(
           `SELECT attempt_id::text AS attempt_id, last_outcome,
                   last_effective_date::text AS last_effective_date
-             FROM public.bcv_sync_state WHERE singleton = true`,
+             FROM public.read_bcv_sync_attempt_state()`,
         );
         const row = state.rows[0];
-        if (!row || row.attempt_id !== attemptId) return { kind: "superseded" as const };
+        if (!row) throw new Error("BCV_SYNC_STATE_ROW_MISSING");
+        if (row.attempt_id !== attemptId) return { kind: "superseded" as const };
         if ((row.last_outcome === "inserted" || row.last_outcome === "unchanged") &&
             row.last_effective_date === rate.effectiveDate) {
           return { kind: "committed" as const, outcome: row.last_outcome as "inserted" | "unchanged" };

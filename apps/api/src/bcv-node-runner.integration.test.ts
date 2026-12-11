@@ -357,13 +357,17 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     const today = "2026-12-11";
     await clearBcvFixtures();
     let loseCommitResponse = true;
+    const queryTrace: string[] = [];
+    const reconciliationRows: unknown[] = [];
     const ambiguousCommitFactory: DatabaseClientFactory = (url) => {
       const client = pgFactory(url);
       return {
         connect: () => client.connect(),
         end: () => client.end(),
         query: async <Row = unknown>(statement: string, values?: unknown[]) => {
+          queryTrace.push(statement.trim());
           const result = await client.query<Row>(statement, values);
+          if (statement.includes("read_bcv_sync_attempt_state")) reconciliationRows.push(result.rows);
           if (loseCommitResponse && /^COMMIT$/i.test(statement.trim())) {
             loseCommitResponse = false;
             throw Object.assign(new Error("simulated lost COMMIT response"), { code: "ECONNRESET" });
@@ -372,13 +376,25 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
         },
       };
     };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+    const fetchMock = vi.fn().mockImplementation(() => new Response(
       `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>896,10000000</strong></div></div><p>Fecha Valor: viernes, 11 diciembre 2026</p></body></html>`,
       { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
-    )));
+    ));
+    vi.stubGlobal("fetch", fetchMock);
     try {
-      const result = await runBcvNodeSync(producerUrl, true, ambiguousCommitFactory, injectedNow, async () => undefined);
-      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+      let result;
+      try {
+        result = await runBcvNodeSync(producerUrl, true, ambiguousCommitFactory, injectedNow, async () => undefined);
+      } catch (error) {
+        console.error("BCV_AMBIGUOUS_COMMIT_DIAGNOSTIC", {
+          error: error instanceof Error ? error.message : String(error),
+          fetchCalls: fetchMock.mock.calls.length,
+          queryTrace,
+          reconciliationRows,
+        });
+        throw error;
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(result).toMatchObject({
         status: "synced",
         outcome: "inserted",

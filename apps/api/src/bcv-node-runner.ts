@@ -4,7 +4,7 @@ import {
   type DatabaseClient,
   type DatabaseClientFactory,
 } from "./database";
-import { BCV_SOURCE_ID, safeBcvSyncErrorCode, syncBcvOfficialRate } from "./exchange-rates";
+import { safeBcvSyncErrorCode, syncBcvOfficialRate } from "./exchange-rates";
 
 type IdentityRow = { current_user: string; session_user: string };
 type StateRow = { singleton: boolean; last_outcome: string | null };

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DatabaseClientFactory } from "./database";
-import { caracasHour, isCaracasWeekend, isRetryableBcvSyncFailure, runBcvNodeSync, runWithBcvSyncRetries, shouldSkipBcvNodeSync } from "./bcv-node-runner";
+import { bcvPreflightDate, caracasHour, isCaracasWeekend, isRetryableBcvSyncFailure, runBcvNodeSync, runWithBcvSyncRetries, shouldSkipBcvNodeSync } from "./bcv-node-runner";
 import { safeBcvSyncErrorCode } from "./exchange-rates";
 
 describe("BCV Node runner safety contract", () => {
@@ -129,6 +129,9 @@ describe("BCV Node runner Caracas schedule preflight", () => {
     expect(caracasHour(new Date("2026-11-20T22:23:00.000Z"))).toBe(18);
     expect(isCaracasWeekend(new Date("2026-11-21T11:17:00.000Z"))).toBe(true);
     expect(isCaracasWeekend(new Date("2026-11-20T22:23:00.000Z"))).toBe(false);
+    expect(bcvPreflightDate(new Date("2026-11-20T15:00:00.000Z"))).toBe("2026-11-20");
+    expect(bcvPreflightDate(new Date("2026-11-20T22:23:00.000Z"))).toBe("2026-11-21");
+    expect(bcvPreflightDate(new Date("2026-11-21T11:17:00.000Z"))).toBe("2026-11-21");
   });
 
   it("does not skip a valid stored rate when its durable success observation is missing", async () => {

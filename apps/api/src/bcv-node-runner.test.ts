@@ -93,6 +93,7 @@ describe("BCV Node runner safety contract", () => {
       outcome: "unchanged",
       operationDate: "2026-11-20",
       effectiveDate: "2026-11-20",
+      syncedEffectiveDate: null,
       priority: "today_exact",
     });
     expect(wait.mock.calls).toEqual([[150]]);

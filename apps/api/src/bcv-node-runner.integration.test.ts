@@ -230,16 +230,32 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     }
   });
 
-  it("keeps a durable future weekday publication pending instead of marking the successful fetch failed", async () => {
-    const injectedNow = new Date("2026-12-14T22:23:00.000Z");
-    const effectiveDate = "2026-12-18";
-    const dateLabel = new Intl.DateTimeFormat("es-VE", {
-      weekday: "long", day: "2-digit", month: "long", year: "numeric",
-      timeZone: "America/Caracas",
-    }).format(new Date(`${effectiveDate}T16:00:00.000Z`));
+  it("refreshes a prepublished next-business-day rate on the prior weekday and confirms current checkout", async () => {
+    const injectedNow = new Date("2026-12-09T22:23:00.000Z");
+    const effectiveDate = "2026-12-14";
     await clearBcvFixtures();
+    await admin.query(
+      `INSERT INTO public.exchange_rates
+         (base_currency, quote_currency, rate, source, effective_date, fetched_at, validation_status)
+       VALUES ('USD','VES',895.3,$1,$2::date,now(),'valid')`,
+      [source, effectiveDate],
+    );
+    await admin.query(
+      `UPDATE public.bcv_sync_state
+          SET attempt_id = gen_random_uuid(), last_attempt_at = '2026-12-09T22:00:00Z',
+              last_success_at = '2026-12-09T22:00:00Z', last_outcome = 'unchanged',
+              last_error_code = NULL, last_effective_date = $1::date, updated_at = now()
+        WHERE singleton = true`,
+      [effectiveDate],
+    );
+    const before = await admin.query(
+      "SELECT * FROM public.get_bcv_applicable_rate_for_sync($1::timestamptz)",
+      [injectedNow.toISOString()],
+    );
+    expect(before.rows).toHaveLength(0);
+
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
-      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,30000000</strong></div></div><p>Fecha Valor: ${dateLabel}</p></body></html>`,
+      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,30000000</strong></div></div><p>Fecha Valor: lunes, 14 diciembre 2026</p></body></html>`,
       { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
     )));
     let failPostconditionOnce = true;
@@ -249,7 +265,7 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
         connect: () => client.connect(),
         end: () => client.end(),
         query: async <Row = unknown>(statement: string, values?: unknown[]) => {
-          if (failPostconditionOnce && statement.includes("public.get_bcv_applicable_rate_for_sync")) {
+          if (failPostconditionOnce && statement.includes("public.get_bcv_current_applicable_rate_for_sync")) {
             failPostconditionOnce = false;
             throw Object.assign(new Error("transient postcondition socket failure"), { code: "ECONNRESET" });
           }
@@ -260,25 +276,12 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     try {
       const result = await runBcvNodeSync(producerUrl, false, flakyPostconditionFactory, injectedNow, async () => undefined);
       expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
-      expect(result).toEqual({
-        status: "pending",
-        outcome: "inserted",
-        operationDate: "2026-12-15",
-        effectiveDate,
-        priority: "weekday_prepublication_pending",
-      });
-      const state = await admin.query<{ last_outcome: string; last_error_code: string | null; last_effective_date: string }>(
-        "SELECT last_outcome, last_error_code, last_effective_date::text FROM public.bcv_sync_state WHERE singleton = true",
+      expect(result).toEqual({ status: "synced", outcome: "unchanged" });
+      const checkout = await admin.query(
+        "SELECT * FROM public.select_bcv_rate_for_operation('2026-12-09'::date)",
       );
-      expect(state.rows[0]).toEqual({
-        last_outcome: "inserted",
-        last_error_code: null,
-        last_effective_date: effectiveDate,
-      });
-      const applicable = await admin.query(
-        "SELECT * FROM public.select_bcv_rate_for_operation('2026-12-15'::date)",
-      );
-      expect(applicable.rows).toHaveLength(0);
+      expect(checkout.rows).toHaveLength(1);
+      expect(checkout.rows[0]).toMatchObject({ effective_date: effectiveDate, priority: "weekday_same_day_sync" });
     } finally {
       vi.unstubAllGlobals();
       await clearBcvFixtures();

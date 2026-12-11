@@ -281,7 +281,8 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
         "SELECT * FROM public.select_bcv_rate_for_operation('2026-12-09'::date)",
       );
       expect(checkout.rows).toHaveLength(1);
-      expect(checkout.rows[0]).toMatchObject({ effective_date: effectiveDate, priority: "weekday_same_day_sync" });
+      expect(new Date(checkout.rows[0].effective_date).toISOString().slice(0, 10)).toBe(effectiveDate);
+      expect(checkout.rows[0].priority).toBe("weekday_same_day_sync");
     } finally {
       vi.unstubAllGlobals();
       await clearBcvFixtures();

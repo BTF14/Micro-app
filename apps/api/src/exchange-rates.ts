@@ -423,11 +423,9 @@ export function safeBcvSyncErrorCode(error: unknown): string {
  * both operational state and exchange_rates: a superseded fetch must not
  * invalidate or insert a rate after a newer attempt has taken ownership.
  */
-export type BcvOfficialSyncAttempt = {
-  outcome: "inserted" | "unchanged" | "older" | "superseded";
-  attemptId: string;
-  effectiveDate: string | null;
-};
+export type BcvOfficialSyncAttempt =
+  | { outcome: "inserted" | "unchanged"; attemptId: string; effectiveDate: string }
+  | { outcome: "older" | "superseded"; attemptId: string; effectiveDate: string | null };
 
 /** Execute one sync and retain the exact attempt identity and source date. */
 export async function syncBcvOfficialRateAttempt(
@@ -587,7 +585,7 @@ export async function syncBcvOfficialRateAttempt(
         if (!row || row.attempt_id !== attemptId) return { kind: "superseded" as const };
         if ((row.last_outcome === "inserted" || row.last_outcome === "unchanged") &&
             row.last_effective_date === rate.effectiveDate) {
-          return { kind: "committed" as const, outcome: row.last_outcome };
+          return { kind: "committed" as const, outcome: row.last_outcome as "inserted" | "unchanged" };
         }
         if (row.last_outcome === "running") {
           await client.query(

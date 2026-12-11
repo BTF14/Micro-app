@@ -54,6 +54,7 @@ BEGIN
   IF current_owner <> 'microapp_migrator'
      OR NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = current_fn)
      OR NOT (SELECT proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_catalog.pg_proc WHERE oid = current_fn)
+     OR pg_catalog.pg_get_function_result(current_fn) <> 'TABLE(operation_date date, effective_date date, priority text)'
      OR NOT pg_catalog.has_function_privilege('microapp_bcv_sync', current_fn, 'EXECUTE')
      OR pg_catalog.has_function_privilege('microapp_runtime', current_fn, 'EXECUTE')
      OR EXISTS (
@@ -65,7 +66,9 @@ BEGIN
         WHERE acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'
      )
      OR pg_catalog.strpos(current_def, 'public.select_bcv_rate_for_operation') = 0
-     OR pg_catalog.strpos(current_def, 'v_operation_date') = 0 THEN
+     OR pg_catalog.strpos(current_def, 'v_operation_date') = 0
+     OR pg_catalog.strpos(current_def, 'selected.rate') > 0
+     OR pg_catalog.strpos(current_def, 'exchange_rate_id') > 0 THEN
     RAISE EXCEPTION 'BCV_0035_CURRENT_APPLICABILITY_HELPER_SECURITY_INVALID';
   END IF;
 

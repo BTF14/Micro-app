@@ -4,6 +4,8 @@ DO $bcv_0035_assertions$
 DECLARE
   fn oid := 'public.get_bcv_applicable_rate_for_sync(timestamptz)'::regprocedure::oid;
   fn_def text;
+  pending_fn oid := 'public.get_bcv_pending_prepublication_for_sync(timestamptz)'::regprocedure::oid;
+  pending_def text;
   owner_name text;
 BEGIN
   SELECT pg_catalog.pg_get_userbyid(proowner), pg_catalog.pg_get_functiondef(oid)
@@ -42,6 +44,20 @@ BEGIN
        'SELECT'
      ) THEN
     RAISE EXCEPTION 'BCV_0035_PRODUCER_RECEIVED_BROAD_EVIDENCE_ACCESS';
+  END IF;
+
+  SELECT pg_catalog.pg_get_functiondef(oid) INTO pending_def
+    FROM pg_catalog.pg_proc WHERE oid = pending_fn;
+
+  IF NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = pending_fn)
+     OR NOT (SELECT proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_catalog.pg_proc WHERE oid = pending_fn)
+     OR NOT pg_catalog.has_function_privilege('microapp_bcv_sync', pending_fn, 'EXECUTE')
+     OR pg_catalog.has_function_privilege('microapp_runtime', pending_fn, 'EXECUTE')
+     OR pg_catalog.strpos(pending_def, 'bcv_sync_success_observations') = 0
+     OR pg_catalog.strpos(pending_def, 'validation_status') = 0
+     OR pg_catalog.strpos(pending_def, 'last_success_at') = 0
+     OR pg_catalog.strpos(pending_def, 'weekday') > 0 THEN
+    RAISE EXCEPTION 'BCV_0035_PENDING_PREPUBLICATION_HELPER_SECURITY_INVALID';
   END IF;
 
   IF pg_catalog.strpos(fn_def, 'public.select_bcv_rate_for_operation') = 0

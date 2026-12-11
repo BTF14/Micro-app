@@ -83,7 +83,7 @@ export async function runWithBcvSyncRetries<T>(
 export type BcvNodeSyncResult =
   | { status: "skipped"; outcome: "inserted" | "unchanged"; operationDate: string; effectiveDate: string; syncedEffectiveDate: null; priority: string }
   | { status: "synced"; outcome: "inserted" | "unchanged"; attemptId: string; operationDate: string; effectiveDate: string; syncedEffectiveDate: string; priority: string }
-  | { status: "superseded"; outcome: "superseded"; attemptId: string; syncedEffectiveDate: string };
+  | { status: "superseded"; outcome: "superseded"; attemptId: string; syncedEffectiveDate: string | null };
 
 type ApplicableBcvRateRow = { operation_date: string; effective_date: string; priority: string };
 type SkipCandidate = {

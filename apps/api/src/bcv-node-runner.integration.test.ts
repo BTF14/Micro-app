@@ -173,7 +173,8 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
       { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
     )));
     try {
-      await expect(runBcvNodeSync(producerUrl, false, pgFactory))
+      const injectedNow = new Date();
+      await expect(runBcvNodeSync(producerUrl, false, pgFactory, injectedNow))
         .rejects.toThrow("BCV_RATE_NOT_APPLICABLE_AFTER_SYNC");
       const state = await admin.query<{ last_outcome: string; last_error_code: string | null }>(
         "SELECT last_outcome, last_error_code FROM public.bcv_sync_state WHERE singleton = true",

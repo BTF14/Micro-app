@@ -46,6 +46,7 @@ describe.skipIf(!safeDb)("FX contingency PostgreSQL integration — PG-01..PG-33
   let ownerId = "";
   let adminId = "";
   let cashierId = "";
+  let inventoryId = "";
   let today = "";
   let yesterday = "";
   let tomorrow = "";
@@ -161,15 +162,16 @@ describe.skipIf(!safeDb)("FX contingency PostgreSQL integration — PG-01..PG-33
     organizationId = org.rows[0]!.id;
 
     const users = await admin.query<{ id: string; email: string }>(
-      "INSERT INTO public.app_users(email,display_name) VALUES($1,'FX Owner'),($2,'FX Admin'),($3,'FX Cashier') RETURNING id,email",
-      ["fx-owner-" + crypto.randomUUID() + "@example.test", "fx-admin-" + crypto.randomUUID() + "@example.test", "fx-cashier-" + crypto.randomUUID() + "@example.test"],
+      "INSERT INTO public.app_users(email,display_name) VALUES($1,'FX Owner'),($2,'FX Admin'),($3,'FX Cashier'),($4,'FX Inventory') RETURNING id,email",
+      ["fx-owner-" + crypto.randomUUID() + "@example.test", "fx-admin-" + crypto.randomUUID() + "@example.test", "fx-cashier-" + crypto.randomUUID() + "@example.test", "fx-inventory-" + crypto.randomUUID() + "@example.test"],
     );
     ownerId = users.rows.find((row) => row.email.startsWith("fx-owner-"))!.id;
     adminId = users.rows.find((row) => row.email.startsWith("fx-admin-"))!.id;
     cashierId = users.rows.find((row) => row.email.startsWith("fx-cashier-"))!.id;
+    inventoryId = users.rows.find((row) => row.email.startsWith("fx-inventory-"))!.id;
     await admin.query(
-      "INSERT INTO public.organization_members(organization_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'admin'),($1,$4,'cashier')",
-      [organizationId, ownerId, adminId, cashierId],
+      "INSERT INTO public.organization_members(organization_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'admin'),($1,$4,'cashier'),($1,$5,'inventory')",
+      [organizationId, ownerId, adminId, cashierId, inventoryId],
     );
 
     const current = await admin.query<{ id: string; rate: string; validation_status: string; fetched_at: Date }>(
@@ -241,7 +243,7 @@ describe.skipIf(!safeDb)("FX contingency PostgreSQL integration — PG-01..PG-33
       await admin.query("ALTER TABLE public.bcv_sync_success_observations DISABLE TRIGGER ALL");
       await admin.query("ALTER TABLE public.audit_logs DISABLE TRIGGER ALL");
       if (organizationId) {
-        await admin.query("DELETE FROM public.auth_sessions WHERE user_id=ANY($1::uuid[])", [[ownerId, adminId, cashierId]]);
+        await admin.query("DELETE FROM public.auth_sessions WHERE user_id=ANY($1::uuid[])", [[ownerId, adminId, cashierId, inventoryId]]);
         await admin.query("DELETE FROM public.fx_contingency_events WHERE organization_id=$1", [organizationId]);
         await admin.query("DELETE FROM public.fx_contingency_authorizations WHERE organization_id=$1", [organizationId]);
         await admin.query("DELETE FROM public.fx_contingency_delegations WHERE organization_id=$1", [organizationId]);
@@ -707,6 +709,58 @@ describe.skipIf(!safeDb)("FX contingency PostgreSQL integration — PG-01..PG-33
     expect(events.rows[0].count).toBe(1);
   }, 15_000);
 
+  it("allows inventory to read only its branch FX summary and denies mutations and unassigned branches", async () => {
+    const assignedBranch = await createBranch("PG34-inventory-assigned");
+    const unassignedBranch = await createBranch("PG34-inventory-unassigned");
+    await admin.query(
+      "INSERT INTO public.branch_memberships(organization_id,branch_id,user_id) VALUES($1,$2,$3)",
+      [organizationId, assignedBranch, inventoryId],
+    );
+    const authorizationId = await createAuthorization(assignedBranch, "101.00000000");
+    const sessionToken = "fx-inventory-route-" + crypto.randomUUID();
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sessionToken));
+    const tokenHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    await admin.query(
+      "INSERT INTO public.auth_sessions(user_id,token_hash,expires_at) VALUES($1,$2,pg_catalog.clock_timestamp()+interval '10 minutes')",
+      [inventoryId, tokenHash],
+    );
+    const cookie = "microapp_session=" + sessionToken;
+    const env = {
+      DATABASE_URL: runtimeUrl,
+      FRONTEND_ORIGIN: "https://micro-app.example",
+      FX_CONTINGENCY_ENABLED: "true",
+      FX_PIN_PEPPER: "fx-pin-pepper-test-value-with-more-than-32-chars",
+      FX_PIN_RATE_LIMIT_PEPPER: "fx-pin-rate-limit-test-value-with-more-than-32",
+    };
+    const read = await app.fetch(
+      new Request("https://api.example/api/orgs/" + organizationId + "/branches/" + assignedBranch + "/fx-contingency", { headers: { Cookie: cookie } }),
+      env,
+    );
+    expect(read.status).toBe(200);
+    const payload = await read.json() as { authorization: Record<string, unknown> | null; commercial_enabled: boolean };
+    expect(payload.commercial_enabled).toBe(true);
+    expect(payload.authorization).toEqual({ id: authorizationId, rate: "101.00000000", expires_at: expect.any(String) });
+    expect(Object.keys(payload.authorization ?? {}).sort()).toEqual(["expires_at", "id", "rate"]);
+    const unassignedRead = await app.fetch(
+      new Request("https://api.example/api/orgs/" + organizationId + "/branches/" + unassignedBranch + "/fx-contingency", { headers: { Cookie: cookie } }),
+      env,
+    );
+    expect(unassignedRead.status).toBe(403);
+    const mutation = await app.fetch(
+      new Request("https://api.example/api/orgs/" + organizationId + "/branches/" + assignedBranch + "/fx-contingency", {
+        method: "POST",
+        headers: { Cookie: cookie, Origin: "https://micro-app.example", "Content-Type": "application/json" },
+        body: JSON.stringify({ rate: "102.00000000", reason: "inventory role must remain read-only", expires_at: safeExpiry(), pin: "12345678" }),
+      }),
+      env,
+    );
+    expect(mutation.status).toBe(403);
+    const active = await admin.query<{ id: string }>(
+      "SELECT id FROM public.fx_contingency_authorizations WHERE organization_id=$1 AND branch_id=$2 AND status='active'",
+      [organizationId, assignedBranch],
+    );
+    expect(active.rows).toEqual([{ id: authorizationId }]);
+  });
   it("consumes independent account and IP rate-limit buckets for PIN verification", async () => {
     const suffix = crypto.randomUUID();
     const accountKey = `fx-pin:user:${organizationId}:${ownerId}:${suffix}`;

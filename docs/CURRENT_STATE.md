@@ -17,7 +17,7 @@
 
 El estado y los gates de este snapshot fueron supersedidos por el addendum vigente del 2026-12-12; se conserva solo como registro histórico.
 
-## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+## Snapshot histórico — corte 2026-12-01 (supersedido por el corte 2026-12-12) — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 
 **Estado:** **`PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante `FISC-01`**. No es factura fiscal ni autorización de facturación SENIAT. El propietario cerró **Issue #53** como `completed` y aprobó explícitamente GO el 2026-12-01. Presupuesto total: **USD $0**.
 

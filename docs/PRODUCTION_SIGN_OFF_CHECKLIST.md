@@ -10,7 +10,8 @@
 - [x] Presupuesto USD $0.
 - [x] FISC-01 identificado como comprobante de control interno, no factura fiscal SENIAT.
 - [x] `BCV_SYNC_ENABLED=false` preservado en Worker Cloudflare `micro-app-bcv-sync`; BCV oficial sigue sincronizándose por GitHub Actions.
-- [ ] Completar checks API/Web, CI, Playwright E2E y seguridad de la PR de fallback de `Consultar precio` en su HEAD exacto.
+- [x] PR #442 Ready for review; 17/17 check-runs y 10/10 workflows `pull_request` en `success` sobre el HEAD exacto.
+- [ ] Tras merge, confirmar despliegue automático y smoke test autenticado de lectura/visualización en `Consultar precio`.
 - [ ] Tras merge, confirmar despliegue automático y smoke test autenticado de lectura/visualización en `Consultar precio`.
 - [ ] Observar estabilidad BCV y alertas/ACK; completar simulacro de restore efímero y medición RTO aproximada.
 

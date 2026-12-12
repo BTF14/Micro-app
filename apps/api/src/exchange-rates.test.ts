@@ -371,7 +371,7 @@ describe("BCV synchronization connection lifecycle", () => {
             attemptId = String(values?.[0]);
             return { rows: [{ attempt_id: attemptId }] };
           }
-          if (statement.includes("FOR UPDATE")) {
+          if (statement.includes("lock_bcv_sync_attempt")) {
             return { rows: [{ attempt_id: attemptId }] };
           }
           if (statement.includes("INSERT INTO public.exchange_rates")) {
@@ -432,7 +432,10 @@ describe("BCV synchronization failure and cleanup semantics", () => {
             attemptId = String(values?.[0]);
             return { rows: [{ attempt_id: attemptId }] };
           }
-          if (sql.includes("FOR UPDATE")) return { rows: [{ attempt_id: attemptId }] };
+          if (sql.includes("lock_bcv_sync_attempt")) return { rows: [{ attempt_id: attemptId }] };
+          if (sql.includes("read_bcv_sync_attempt_state")) {
+            return { rows: [{ attempt_id: attemptId, last_outcome: "running", last_effective_date: null }] };
+          }
           if (sql.includes("abs($1::numeric - prior.rate)")) return { rows: [{ exceeds_limit: true }] };
           if (sql === "ROLLBACK" || sql === "COMMIT") return { rows: [] };
           if (sql.includes("SET last_outcome = 'failed'")) return { rows: [{ attempt_id: attemptId }] };
@@ -531,7 +534,7 @@ describe("BCV synchronization failure and cleanup semantics", () => {
     }
   });
 
-  it("does not rewrite a committed success as failed when client cleanup fails afterward", async () => {
+  it("reconciles a committed success when client cleanup fails afterward", async () => {
     let attemptId = "";
     const terminalStatements: string[] = [];
     let clientNumber = 0;
@@ -546,7 +549,10 @@ describe("BCV synchronization failure and cleanup semantics", () => {
             attemptId = String(values?.[0]);
             return { rows: [{ attempt_id: attemptId }] };
           }
-          if (normalized.includes("FOR UPDATE")) return { rows: [{ attempt_id: attemptId }] };
+          if (normalized.includes("lock_bcv_sync_attempt")) return { rows: [{ attempt_id: attemptId }] };
+          if (normalized.includes("read_bcv_sync_attempt_state")) {
+            return { rows: [{ attempt_id: attemptId, last_outcome: "inserted", last_effective_date: "2026-11-09" }] };
+          }
           if (normalized.includes("INSERT INTO public.exchange_rates")) return { rows: [{ id: "rate-row" }] };
           return { rows: [] };
         }),
@@ -564,14 +570,13 @@ describe("BCV synchronization failure and cleanup semantics", () => {
       await expect(syncBcvOfficialRate(
         "postgresql://user:password@db.example/neondb?sslmode=require",
         createClient,
-      )).rejects.toThrow("Database connection cleanup failed.");
+      )).resolves.toBe("inserted");
 
       expect(terminalStatements.some((statement) => statement === "COMMIT")).toBe(true);
       const guardedFailureUpdates = terminalStatements.filter((statement) =>
         statement.includes("SET last_outcome = 'failed'"),
       );
-      expect(guardedFailureUpdates).toHaveLength(1);
-      expect(guardedFailureUpdates[0]).toContain("AND last_outcome = 'running'");
+      expect(guardedFailureUpdates).toHaveLength(0);
       expect(terminalStatements.some((statement) => statement.includes("SET last_success_at = now()"))).toBe(true);
       expect(createClient).toHaveBeenCalledTimes(3);
     } finally {
@@ -579,7 +584,7 @@ describe("BCV synchronization failure and cleanup semantics", () => {
     }
   });
 
-  it("reconciles an ambiguous COMMIT using a guarded update on a fresh connection", async () => {
+  it("reconciles an ambiguous COMMIT as committed without a duplicate fetch", async () => {
     let attemptId = "";
     let clientNumber = 0;
     let commitApplied = false;
@@ -595,7 +600,11 @@ describe("BCV synchronization failure and cleanup semantics", () => {
             attemptId = String(values?.[0]);
             return { rows: [{ attempt_id: attemptId }] };
           }
-          if (sql.includes("FOR UPDATE")) return { rows: [{ attempt_id: attemptId }] };
+          if (sql.includes("lock_bcv_sync_attempt")) return { rows: [{ attempt_id: attemptId }] };
+          if (sql.includes("read_bcv_sync_attempt_state")) {
+            expect(number).toBe(3);
+            return { rows: [{ attempt_id: attemptId, last_outcome: "inserted", last_effective_date: "2026-11-09" }] };
+          }
           if (sql.includes("INSERT INTO public.exchange_rates")) return { rows: [{ id: "rate-row" }] };
           if (sql === "COMMIT") {
             // Model PostgreSQL applying COMMIT while the client loses its reply.
@@ -615,22 +624,23 @@ describe("BCV synchronization failure and cleanup semantics", () => {
         end: vi.fn(async () => undefined),
       } as unknown as DatabaseClient;
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(officialBcvHomepageHtml, {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(officialBcvHomepageHtml, {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8" },
-    })));
+    }));
+    vi.stubGlobal("fetch", fetchMock);
 
     try {
       await expect(syncBcvOfficialRate(
         "postgresql://user:password@db.example/neondb?sslmode=require",
         createClient,
-      )).rejects.toThrow("COMMIT_RESPONSE_LOST");
+      )).resolves.toBe("inserted");
 
       expect(commitApplied).toBe(true);
       expect(createClient).toHaveBeenCalledTimes(3);
-      const failureUpdate = statements.find(({ sql }) => sql.includes("SET last_outcome = 'failed'"));
-      expect(failureUpdate?.client).toBe(3);
-      expect(failureUpdate?.sql).toContain("AND last_outcome = 'running'");
+      expect(statements.some(({ client, sql }) => client === 3 && sql.includes("read_bcv_sync_attempt_state"))).toBe(true);
+      expect(statements.some(({ client, sql }) => client === 3 && sql.includes("SET last_outcome = 'failed'"))).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(statements.some(({ client, sql }) => client === 2 && sql === "ROLLBACK")).toBe(true);
     } finally {
       vi.unstubAllGlobals();
@@ -650,7 +660,7 @@ describe("BCV synchronization failure and cleanup semantics", () => {
             currentAttemptId = String(values?.[0]);
             return { rows: [{ attempt_id: currentAttemptId }] };
           }
-          if (statement.includes("FOR UPDATE")) {
+          if (statement.includes("lock_bcv_sync_attempt")) {
             return { rows: [{ attempt_id: currentAttemptId }] };
           }
           if (statement.includes("INSERT INTO public.exchange_rates")) {

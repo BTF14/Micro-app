@@ -1,3 +1,16 @@
+## Hito — 2026-12-11 — PR #438: guard de aplicabilidad BCV
+
+- Verificado en GitHub el main/base 5c8f391b267354dacf61eb66c7d7f33da2bcf740, PR #438 Draft y branch fix/bcv-applicability-guard-20261211.
+- Reconciliado run #57 48713364111: terminó success con skipped_inserted, force_sync=false; el log no demuestra fetch/INSERT. La inspección de código identificó que el preflight aceptaba una fila valid sin exigir la observación append-only del selector de checkout.
+- Implementada en PR #438 la corrección: helper SQL estrecho 0035 que delega en select_bcv_rate_for_operation; fecha objetivo de preflight correcta por mañana/tarde/fin de semana; verificación de aplicabilidad posterior a fetch; marcado protegido del intento como failed si no existe tasa aplicable; logs de skip explícitos.
+- Añadidas pruebas unitarias/integración y assertions de permisos, y actualizado el cableado CI/restore hasta migración 0035.
+- HEAD observado al registrar: a4990b3721c9eb61a353fa0693cd3c60881fc995; los checks de este SHA deben volver a consultarse si hay más commits.
+- Sin mutaciones en Neon main, sin migración 0035 aplicada, sin cambios de secretos/Cloudflare, sin force_sync, sin despliegue ni merge. La PR permanece Draft hasta CI exact-HEAD y revisión independiente.
+- Siguiente: verificar checks finales; obtener revisión independiente; solo después y con autorización específica/gate de recuperación, aplicar 0035 antes de fusionar/activar el nuevo runner; ejecutar sync normal y verificar API/UI.
+- Riesgo residual: upstream BCV puede no ofrecer fecha efectiva aplicable; el sistema debe fallar cerrado. Monitor externo de Cloudflare no forma parte de este PR.
+
+---
+
 ## Addendum vigente — 2026-12-01 — aprobación GO y cierre Issue #53
 
 ## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
@@ -3789,3 +3802,12 @@ Nota de continuidad: el SHA anterior indicado es el último HEAD completamente v
 - Playwright E2E run `44625740976` terminó SUCCESS en ambos jobs.
 - Esta última reconciliación documental produce un nuevo HEAD; su SHA debe verificarse de forma independiente con 22/22 check-runs completed / success. No reutilizar el resultado del padre.
 - PR #383 continúa OPEN / Draft, sin merge ni auto-merge. Issue #53 OPEN/P0. AC-6 OPEN; `FX_CONTINGENCY_ENABLED=false`; freeze v1.1; Neon `main` en 0025 sin acceso/cambios; `PRODUCTION: NOT READY`.
+
+
+## 2026-12-11 — PR #438 BCV sync reliability continuation
+
+- Separated the next-date preflight contract from the current-operation-date postcondition. The latter delegates to the unchanged authoritative selector through a narrowly scoped migration-0035 helper.
+- Isolated transient retry boundaries so a postcondition database error does not repeat the official BCV HTTP fetch/persistence.
+- Added PostgreSQL integration coverage for a weekday prepublication and a transient postcondition socket failure with exactly one HTTP fetch.
+- Exact-HEAD CI remains pending at this entry; validate the final PR HEAD before declaring completion.
+- PR #438 remains OPEN / Draft. Migration 0035 is not applied to Neon; no production, secrets, Cloudflare, Cron, merge or deployment changes.

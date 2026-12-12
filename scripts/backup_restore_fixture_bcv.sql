@@ -1,7 +1,7 @@
 -- PR #287 synthetic business graph for backup/restore phase 2 (ledger projection + BCV checkout).
 -- Run only after scripts/db/migrate.sh against the fixed disposable
 -- PostgreSQL 18 database. All identities and business values are synthetic.
--- This fixture targets the PR #287 migration chain 0001-0022, including ledger projection, strict BCV effective date, sync-state gate and producer-role grants.
+-- This synthetic fixture runs against the complete checked-out migration bundle (currently 0001-0035); it seeds the BCV effective-date, sync-state, producer-role and durable-observation path for restore validation.
 
 BEGIN;
 

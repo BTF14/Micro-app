@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Client } from "pg";
 import { findApplicableBcvRate, persistBcvOfficialRate, syncBcvOfficialRate } from "./exchange-rates";
 import type { DatabaseClient } from "./database";
@@ -67,9 +67,27 @@ describe.skipIf(!isDisposableCiDatabase)("BCV effective-date persistence against
     await client.query("ALTER TABLE public.bcv_sync_success_observations ENABLE ALWAYS TRIGGER bcv_sync_success_observations_20_append_only_truncate");
   }
   await client.query("DELETE FROM public.exchange_rates WHERE source=$1", [source]);
+  // Reset the singleton watermark as well as its evidence/rate fixtures. A
+  // prepublished next-business-day rate in one test must not contaminate the
+  // next test's independent same-day sync scenario.
+  await client.query(
+    `UPDATE public.bcv_sync_state
+        SET attempt_id = NULL,
+            last_attempt_at = NULL,
+            last_success_at = NULL,
+            last_outcome = NULL,
+            last_error_code = NULL,
+            last_effective_date = NULL,
+            updated_at = now()
+      WHERE singleton = true`,
+  );
 }
 
 const source = "BCV_OFFICIAL_HTML_V1";
+
+  beforeEach(async () => {
+    if (cleanupClient) await clearExchangeRateFixture(cleanupClient, source);
+  });
 
   beforeAll(async () => {
     if (!producerDatabaseUrl) throw new Error("BCV producer PostgreSQL integration database is not configured.");

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       force_sync:
-        description: "Force an official BCV fetch even when today's valid rate is already confirmed"
+        description: "Force an official BCV fetch even when the required operation date already has a confirmed rate"
         required: false
         type: boolean
         default: false

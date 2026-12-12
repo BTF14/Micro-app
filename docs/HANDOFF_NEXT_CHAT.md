@@ -15,9 +15,9 @@
 - No tocar `apps/api/wrangler.toml`, migraciones, Neon main, secretos/variables Cloudflare, workflows BCV/backups ni billing.
 
 ## Próximos pasos
-1. Terminar/revisar las pruebas API de rol inventory (proyección exacta, 403 en mutaciones y sucursales no asignadas) y Web (fallback vigente, expiración, prioridad BCV, aviso visible).
-2. Abrir/mantener PR Ready for review; verificar todos los checks obligatorios en el HEAD exacto antes de declararla lista.
-3. Tras merge, comprobar checks post-merge, despliegue automático y smoke test autenticado de `Consultar precio`. No hacer cambios manuales de producción.
+1. Solicitar/revisar la revisión técnica independiente de [PR #442](https://github.com/BTF14/Micro-app/pull/442), actualmente OPEN / Ready for review; los 17 check-runs y 10 workflows `pull_request` del HEAD verificado están en `success`.
+2. No fusionar hasta completar la revisión independiente y confirmar que no hay observaciones pendientes; mantener todos los límites de alcance y coste.
+3. Tras merge autorizado, comprobar checks post-merge, despliegue automático y smoke test autenticado de `Consultar precio`. No hacer cambios manuales de producción.
 4. Continuar observación BCV/alertas y el simulacro de restore efímero cuando corresponda.
 
 

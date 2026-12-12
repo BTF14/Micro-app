@@ -1,28 +1,24 @@
-# Handoff vigente — 2026-12-12 — FISC-01 READY / reconciliación única
+# Handoff vigente — 2026-12-12 — Gestión cambiaria y fallback Consultar precio
 
 ## Punto de partida verificado
-- Repositorio BTF14/Micro-app; base exacta de esta rama: 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb.
-- Main tenía 0 PR abiertas al iniciar la fase.
-- Issue #53 está CLOSED (completed) desde 2026-12-02T00:52:05Z; no reabrir.
-- Migraciones 0001–0035: Run #23 48922415140, 35 applied / 0 pending.
-- BCV: 3ee41a1a0104659af0f29c139186f9705b14446d; schedule 48929735517 y manual 48933603910 SUCCESS.
-- Backup 48876577546 / 48902269309 y restore aislado 48876986382 SUCCESS. RPO no medido; restore aislado no es RTO de caída total.
+- Repositorio `BTF14/Micro-app`; main base `5005b8ee751412586f3c82db5f6f1d1ea09aff17`; al iniciar no había PR abiertas.
+- Rama de trabajo: `feat/quick-lookup-fx-contingency-20261212`.
+- El propietario autorizó el 2026-12-12 `Gestión cambiaria` para operación comercial interna FISC-01 y confirmó `FX_CONTINGENCY_ENABLED=true` activo en Cloudflare `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos como secretos encriptados.
+- `AC-6` aprobado solo para alcance interno FISC-01. Presupuesto USD $0.
+- `BCV_SYNC_ENABLED=false` permanece en Worker Cloudflare `micro-app-bcv-sync`. FISC-01 es comprobante interno, no factura fiscal SENIAT. SENIAT y uso público/terceros siguen `BLOCKED / NOT READY`.
 
-## Readiness y límites
-- PRODUCTION: READY exclusivamente para operación comercial interna FISC-01, USD $0. FISC-01 no es factura fiscal SENIAT.
-- SENIAT y uso comercial público/terceros: BLOCKED / NOT READY.
-- AC-6 OPEN; FX_CONTINGENCY_ENABLED=false; BCV_SYNC_ENABLED=false en Worker Cloudflare.
-- No iniciar re-auditoría desde cero ni exigir WCAG 2.2 AA como bloqueo de FISC-01; las mejoras formales corresponden al backlog v1.2.
-- Riesgo BCV: upstream externo; destino/entrega/ACK de alertas BCV no está configurado/verificado.
-- Sin mutaciones en Neon main, Cloudflare, secretos, flags ni billing; presupuesto $0.
+## Implementación de esta PR
+- API: permitir GET de proyección mínima (`id`, `rate`, `expires_at`) al rol `inventory` solo en sucursales asignadas mediante `resolveBranchContext`; ninguna mutación o delegación nueva.
+- UI: `Consultar precio` consulta la autorización de la sucursal solo cuando BCV no está `current`; usa tasa manual únicamente si `commercial_enabled=true` y `expires_at > now`; BCV oficial `current` tiene prioridad.
+- Mantener el orden de locks BCV → FX y cierre automático `bcv_restored`.
+- No tocar `apps/api/wrangler.toml`, migraciones, Neon main, secretos/variables Cloudflare, workflows BCV/backups ni billing.
 
-## Próximos pasos prácticos (sin coste)
-1. Observar estabilidad automática de .github/workflows/bcv-sync.yml durante los próximos días hábiles y confirmar el manejo de alertas y su ACK ante un fallo.
-2. Ejecutar un único simulacro práctico levantando API/UI contra un restore efímero de backup-real-restore y medir el RTO aproximado. No restaurar ni escribir en Neon main.
-3. Continuar el backlog v1.2 de uso interno, priorizando devoluciones/reversos; mantener congelados AC-6, FX_CONTINGENCY_ENABLED=false, BCV_SYNC_ENABLED=false y cero facturación SENIAT.
+## Próximos pasos
+1. Terminar/revisar las pruebas API de rol inventory (proyección exacta, 403 en mutaciones y sucursales no asignadas) y Web (fallback vigente, expiración, prioridad BCV, aviso visible).
+2. Abrir/mantener PR Ready for review; verificar todos los checks obligatorios en el HEAD exacto antes de declararla lista.
+3. Tras merge, comprobar checks post-merge, despliegue automático y smoke test autenticado de `Consultar precio`. No hacer cambios manuales de producción.
+4. Continuar observación BCV/alertas y el simulacro de restore efímero cuando corresponda.
 
-## Instrucción de continuidad
-Verificar main, PR y checks en vivo antes de cada nueva acción. Mantener los límites anteriores y no confundir READY interno FISC-01 con readiness fiscal o pública.
 
 ---
 

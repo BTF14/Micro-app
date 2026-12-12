@@ -125,6 +125,8 @@ SELECT CASE
        AND count(DISTINCT version) = 33 AND bool_and(state = 'applied') THEN 'bcv-0033'
   WHEN count(*) = 34 AND min(version) = '0001' AND max(version) = '0034'
        AND count(DISTINCT version) = 34 AND bool_and(state = 'applied') THEN 'bcv-0034'
+  WHEN count(*) = 35 AND min(version) = '0001' AND max(version) = '0035'
+       AND count(DISTINCT version) = 35 AND bool_and(state = 'applied') THEN 'bcv-0035'
   WHEN count(*) = 32 AND min(version) = '0001' AND max(version) = '0032'
        AND count(DISTINCT version) = 32 AND bool_and(state = 'applied') THEN 'bcv-0032'
   ELSE 'unsupported'
@@ -144,7 +146,8 @@ case "$ledger_profile" in
   bcv-0032) expected=32 ;;
   bcv-0033) expected=33 ;;
   bcv-0034) expected=34 ;;
-  *) echo "Backup migration ledger is not a complete supported 16-, 23-, 24-, 25-, 26-, 27- or 28-, 29- or 30-, 31-, 32- or 33- or 34-migration profile; refusing ACL reconstruction." >&2; exit 1 ;;
+  bcv-0035) expected=35 ;;
+  *) echo "Backup migration ledger is not a complete supported 16-, 23-, 24-, 25-, 26-, 27- or 28-, 29- or 30-, 31-, 32- or 33- or 34- or 35-migration profile; refusing ACL reconstruction." >&2; exit 1 ;;
 esac
 
 tmpdir="$(mktemp -d)"
@@ -196,38 +199,41 @@ if [[ "$ledger_profile" == "main" ]]; then
 else
   psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0022_bcv_dedicated_producer_role.assertions.sql"
   psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0023_register_shift_runtime_operations.assertions.sql"
-  if [[ "$ledger_profile" == "bcv-0024" || "$ledger_profile" == "bcv-0025" || "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0024" || "$ledger_profile" == "bcv-0025" || "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0024_organization_structure_admin_operations.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0025" || "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0025" || "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0025_inventory_receipts.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0026" || "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0026_fx_contingency_management.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0027" || "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0027_bcv_nonbusiness_day_effective_date.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0028" || "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0028_carril_b1_quantity_mode_and_sale_snapshots.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0029" || "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0029_catalog_import_batches.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0030" || "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0030_fx_expiration_transition_fix.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0031" || "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0031_bcv_preserve_confirmed_daily_rate.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0032" || "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0032_owner_org_rename_invitations_force_shift_cleanup.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0033" || "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0033_platform_admins_and_tenant_provisioning.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0034" ]]; then
+  if [[ "$ledger_profile" == "bcv-0034" || "$ledger_profile" == "bcv-0035" ]]; then
     psql "$RESTORE_ADMIN_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0034_security_hardening_tenant_bcv_shifts.assertions.sql"
+  fi
+  if [[ "$ledger_profile" == "bcv-0035" ]]; then
+    psql "$RESTORE_ADMIN_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0035_bcv_sync_applicability_preflight.assertions.sql"
   fi
 fi
 

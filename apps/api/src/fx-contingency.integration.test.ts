@@ -37,7 +37,7 @@ const SOURCE = "BCV_OFFICIAL_HTML_V1";
 const OWNER = "owner";
 const ADMIN = "admin";
 
-describe.skipIf(!safeDb)("FX contingency PostgreSQL integration — PG-01..PG-33", () => {
+describe.skipIf(!safeDb)("FX contingency PostgreSQL integration — PG-01..PG-34", () => {
   let admin: Client;
   let runtime: Client;
   let runtime2: Client;

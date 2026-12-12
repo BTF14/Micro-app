@@ -14,7 +14,9 @@
 
 ---
 
-## Hito — 2026-12-12 — cierre de integración y verificación BCV
+> **Precedencia documental:** la entrada inmediatamente siguiente es un snapshot técnico histórico del 2026-12-12, anterior a esta reconciliación. Sus referencias a Issue #53 OPEN/P0 y PRODUCTION NOT READY quedaron supersedidas por el hito vigente inmediatamente superior; conservar solo como historial append-only.
+
+## Snapshot histórico supersedido — hito técnico BCV 2026-12-12
 
 - PR #439 integró la migración aislada 0035 en `c26eb94e74a12e63a8bdf36b243c2d489f15527e`; `neon-main-migrations.yml` Run #23 / `48922415140` SUCCESS: 35 applied / 0 pending, assertions `0019–0035`.
 - PR #438 integró runner, preflight y postcondición en `3ee41a1a0104659af0f29c139186f9705b14446d`; workflows asociados: 10/10 SUCCESS.

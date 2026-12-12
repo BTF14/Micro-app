@@ -4,6 +4,8 @@
 
 **Decisión del propietario:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante de control `FISC-01`, con presupuesto USD $0. El propietario aprobó el uso interno de `Gestión cambiaria` y confirmó el 2026-12-12 la activación en producción de `FX_CONTINGENCY_ENABLED="true"` en Cloudflare `micro-app-api`. También confirmó activos los secretos encriptados `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER`. Esta autorización AC-6 se limita al alcance interno FISC-01.
 
+**Issue #53:** CLOSED (`completed`) por BTF14 el 2026-12-02T00:52:05Z; no reabrir ni volver a describirla como OPEN/P0.
+
 **Naturaleza y límites:** FISC-01 es un comprobante de control interno, **no** una factura fiscal SENIAT. La facturación SENIAT y el uso comercial público/terceros siguen `BLOCKED / NOT READY`. Presupuesto total autorizado: USD $0. `BCV_SYNC_ENABLED=false` permanece intacto en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización oficial se mantiene en GitHub Actions. Si BCV está `current`, su tasa oficial prevalece siempre; la tasa manual solo puede utilizarse con autorización activa, comercialmente habilitada y no expirada.
 
 **Estado de implementación:** la habilitación del resumen GET para el rol `inventory` y el fallback de conversión en `Consultar precio` se implementan en la rama `feat/quick-lookup-fx-contingency-20261212` basada en `5005b8ee751412586f3c82db5f6f1d1ea09aff17`. Hasta que la PR supere todos los checks, se fusione y el despliegue se verifique, no afirmar que esta ampliación de UI/API ya está desplegada.

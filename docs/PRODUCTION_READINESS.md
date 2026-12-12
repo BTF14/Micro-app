@@ -1,14 +1,18 @@
-# Readiness vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`
+# Readiness vigente — 2026-12-12 — main 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb
 
-## Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`
+## Corte vigente — 2026-12-12
 
-**Estado:** **`PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante `FISC-01`**. No es factura fiscal ni autorización de facturación SENIAT. El propietario cerró **Issue #53** como `completed` y aprobó explícitamente GO el 2026-12-01. Presupuesto total: **USD $0**.
+**Corte documental único — 2026-12-12 — base main 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb.** El propietario confirma PRODUCTION: READY exclusivamente para operación comercial interna FISC-01, con presupuesto USD $0. FISC-01 es comprobante de control interno y **no** factura fiscal SENIAT. Issue #53 está CLOSED (completed) por BTF14 desde 2026-12-02T00:52:05Z; no reabrirla ni describirla como OPEN/P0.
 
-**Evidencia integrada:** PR #402/#403 (Reportes y exportaciones CSV); PR #429 (PWA instalable, cache solo del shell estático, `/api/*` y `/auth/*` Network-Only, impresión de FISC-01 y footer limpio); invitaciones seguras `PendingInvitations` y controles de platform admin (#427); vista condicional **Plataforma** (10 vistas cuando accede platform admin; 9 para los demás perfiles); migraciones `0001–0034` aplicadas en Neon `main`, `neon-main-migrations.yml` Run #21 (**34 applied / 0 pending**, assertions `0019–0034`); Vite `^8.3.8` y `ws@8.23.1`.
+**Evidencia del corte:** migraciones 0001–0035 verificadas en Neon main por neon-main-migrations.yml Run #23 / 48922415140 (35 applied / 0 pending; assertions 0019–0035); arreglo BCV integrado en 3ee41a1a0104659af0f29c139186f9705b14446d y migración 0035 en c26eb94e74a12e63a8bdf36b243c2d489f15527e; bcv-sync.yml schedule Run 48929735517 y ejecución manual normal Run 48933603910, ambas SUCCESS; backups 48876577546 / 48902269309 y restore aislado 48876986382, SUCCESS. El restore aislado no es simulacro de caída total ni medición RTO; RPO real tampoco está medido.
 
-**Operación verificada:** Android WebAPK instalada y probada; Google OAuth same-origin con Brave Shields; escáner móvil; E2E CI; tasa BCV oficial en estado `current` en vivo; `bcv-sync.yml` Runs #26–#31 SUCCESS. Backups fail-closed `backup.yml` #42–#46 SUCCESS y restore aislado `backup-real-restore.yml` #7 SUCCESS (3451 ms sobre PostgreSQL 18 efímero; no equivale a simulacro de caída total). El propietario confirmó recepción en tiempo real de correos de fallo de GitHub Actions y alertas de seguridad del repositorio.
+**Límites que permanecen congelados:** AC-6 OPEN; FX_CONTINGENCY_ENABLED=false (contingencia manual bloqueada); BCV_SYNC_ENABLED=false en el Worker Cloudflare (sincronización oficial por GitHub Actions); facturación SENIAT y uso comercial público/terceros = BLOCKED / NOT READY. No ampliar el alcance FISC-01 ni modificar flags, Neon main, Cloudflare, secretos o billing.
 
-**Gates que permanecen congelados:** `AC-6 OPEN`; `FX_CONTINGENCY_ENABLED=false` (contingencia manual deshabilitada y bloqueada hasta revisión legal/contable); `BCV_SYNC_ENABLED=false` en Cloudflare Worker `micro-app-bcv-sync` (la sincronización oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`). FISC-01 sigue siendo control interno, no factura fiscal SENIAT. Capacidades fuera de alcance o bloqueadas por AC-6 no quedan habilitadas por este GO. Mantener presupuesto **$0**.
+**Evidencia técnica del corte:** neon-main-migrations.yml Run #23 48922415140 (35 applied / 0 pending; assertions 0019–0035); BCV runner integrado en 3ee41a1a0104659af0f29c139186f9705b14446d; schedule 48929735517 y ejecución manual 48933603910 SUCCESS; backup 48876577546 / 48902269309 y restore aislado 48876986382 SUCCESS. La restauración aislada no acredita RTO de caída total y el RPO real sigue sin medirse.
+
+**Pendientes operativos, no bloqueantes para el alcance FISC-01 ya aprobado:** observar la estabilidad automática de BCV en próximos días hábiles y probar manejo/ACK de alertas; ejecutar un simulacro API/UI de restore efímero para estimar RTO; continuar backlog v1.2 con devoluciones/reversos. La disponibilidad del upstream BCV es externa.
+
+**Fuera de alcance / bloqueado:** contingencia manual AC-6, SENIAT y uso público/terceros. No habilitar estas capacidades sin su revisión/aprobación separada. WCAG 2.2 AA y accesibilidad formal quedan en v1.2, no son gate para este READY interno.
 
 ---
 

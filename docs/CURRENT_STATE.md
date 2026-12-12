@@ -9,7 +9,7 @@
 - **Límites:** presupuesto USD $0; FISC-01 es control interno y no factura SENIAT; facturación SENIAT y uso comercial público/terceros permanecen `BLOCKED / NOT READY`.
 - **Implementación en curso:** rama `feat/quick-lookup-fx-contingency-20261212` desde la base anterior. Objetivo: permitir al rol `inventory` leer solo el resumen de contingencia de su sucursal y habilitar fallback manual temporal en `Consultar precio`; la autorización de producción no implica que este código esté desplegado antes de integrar la PR.
 - **Protecciones preservadas:** escritura/delegación/PIN solo owner y admin delegado; orden de locks BCV → FX; cierre automático `bcv_restored`. Sin cambios a `wrangler.toml`, migraciones, Neon main, workflows BCV/backups, secretos ni configuración Cloudflare durante esta PR.
-- **Pendientes de verificación de esta implementación:** pruebas API/Web, CI, E2E y seguridad sobre el HEAD exacto de la PR; después del merge, confirmar despliegue automático y smoke test de la consulta.
+- **Estado de revisión:** PR #442 está OPEN y Ready for review, mergeable, con 17/17 check-runs y 10/10 workflows `pull_request` en `success` sobre su HEAD verificado. No está fusionada ni desplegada; después del merge habrá que confirmar el despliegue automático y ejecutar smoke test autenticado de la consulta.
 
 
 ---

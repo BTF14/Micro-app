@@ -1,15 +1,15 @@
-# Estado operativo vigente — 2026-12-12 — reconciliación documental FISC-01
+# Estado operativo vigente — 2026-12-12 — autorización de contingencia FISC-01
 
-- **GitHub main base del corte:** 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb; PR abiertas verificadas antes de iniciar: **0**.
-- **Readiness única:** PRODUCTION: READY exclusivamente para operación comercial interna bajo comprobante FISC-01, con presupuesto USD $0. No es factura fiscal SENIAT ni habilita uso público/terceros.
-- **Issue #53:** CLOSED, motivo completed, cerrada por BTF14 el 2026-12-02T00:52:05Z. No reabrir ni escribir OPEN/P0.
-- **Migraciones:** 0001–0035 aplicadas/verificadas; neon-main-migrations.yml Run #23 / 48922415140: 35 applied / 0 pending; assertions 0019–0035. La migración 0035 se integró en c26eb94e74a12e63a8bdf36b243c2d489f15527e.
-- **BCV:** arreglo runner/preflight/postcondición integrado en 3ee41a1a0104659af0f29c139186f9705b14446d; workflows asociados 10/10 SUCCESS. bcv-sync.yml schedule Run 48929735517 SUCCESS y ejecución manual normal 48933603910 SUCCESS (force_sync=false).
-- **Backup/restore:** backups 48876577546 y 48902269309 SUCCESS; restore aislado 48876986382 SUCCESS. No es simulacro de caída total; RTO integral aproximado y RPO real siguen sin medirse.
-- **Riesgos operativos residuales:** upstream oficial BCV depende de disponibilidad/publicación externa. El destino de alertas externas BCV y su entrega/ACK no están configurados/verificados. El éxito de los runs no prueba por sí solo recepción/ACK de alerta ante fallo.
-- **Gates congelados:** AC-6 OPEN; FX_CONTINGENCY_ENABLED=false; BCV_SYNC_ENABLED=false en Worker Cloudflare; SENIAT y uso público/terceros BLOCKED / NOT READY; presupuesto USD $0.
-- No exigir WCAG 2.2 AA ni iniciar una re-auditoría integral como bloqueo de la operación interna FISC-01: accesibilidad formal y otras mejoras permanecen en backlog v1.2.
-- No se autoriza ningún cambio adicional en Neon main, Cloudflare, secretos, flags o billing.
+- **Base verificada antes del cambio:** main `5005b8ee751412586f3c82db5f6f1d1ea09aff17`; 0 PR abiertas.
+- **Readiness:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante de control `FISC-01`, presupuesto USD $0. FISC-01 no es factura fiscal SENIAT.
+- **Autorización del propietario (2026-12-12):** aprobó `Gestión cambiaria` para uso interno FISC-01 y confirmó activado `FX_CONTINGENCY_ENABLED="true"` en Cloudflare Worker/API `micro-app-api`. Los secretos encriptados `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` están configurados y confirmados activos en producción, según la verificación comunicada por el propietario.
+- **AC-6:** aprobado únicamente para el alcance interno FISC-01; no constituye autorización fiscal ni habilita uso público/terceros.
+- **BCV:** `BCV_SYNC_ENABLED=false` permanece en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización oficial continúa por `.github/workflows/bcv-sync.yml`. La tasa oficial `current` siempre prevalece sobre cualquier contingencia manual.
+- **Límites:** presupuesto USD $0; FISC-01 es control interno y no factura SENIAT; facturación SENIAT y uso comercial público/terceros permanecen `BLOCKED / NOT READY`.
+- **Implementación en curso:** rama `feat/quick-lookup-fx-contingency-20261212` desde la base anterior. Objetivo: permitir al rol `inventory` leer solo el resumen de contingencia de su sucursal y habilitar fallback manual temporal en `Consultar precio`; la autorización de producción no implica que este código esté desplegado antes de integrar la PR.
+- **Protecciones preservadas:** escritura/delegación/PIN solo owner y admin delegado; orden de locks BCV → FX; cierre automático `bcv_restored`. Sin cambios a `wrangler.toml`, migraciones, Neon main, workflows BCV/backups, secretos ni configuración Cloudflare durante esta PR.
+- **Pendientes de verificación de esta implementación:** pruebas API/Web, CI, E2E y seguridad sobre el HEAD exacto de la PR; después del merge, confirmar despliegue automático y smoke test de la consulta.
+
 
 ---
 

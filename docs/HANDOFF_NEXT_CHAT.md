@@ -1,22 +1,30 @@
-# Handoff vigente — 2026-12-12 — cierre BCV integrado
+# Handoff vigente — 2026-12-12 — FISC-01 READY / reconciliación única
 
 ## Punto de partida verificado
-- Repositorio: `BTF14/Micro-app`; rama documental: `docs/bcv-rollout-closure-20261211`, creada desde `main` SHA `3ee41a1a0104659af0f29c139186f9705b14446d`.
-- PR #439 fusionada en `c26eb94e74a12e63a8bdf36b243c2d489f15527e`; migración 0035 aplicada en Neon `main` por Run #23 / `48922415140`: 35 applied / 0 pending, assertions `0019–0035`.
-- PR #438 fusionada en `3ee41a1a0104659af0f29c139186f9705b14446d`; workflows asociados al SHA: 10/10 SUCCESS.
-- Sync post-despliegue: Run #62 / `48933603910`, `force_sync=false`, completed / success sobre el SHA anterior.
-- Backups `48876577546`, `48902269309` y restore aislado `48876986382`: SUCCESS. El restore no demuestra RTO de producción; RPO real no medido.
+- Repositorio BTF14/Micro-app; base exacta de esta rama: 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb.
+- Main tenía 0 PR abiertas al iniciar la fase.
+- Issue #53 está CLOSED (completed) desde 2026-12-02T00:52:05Z; no reabrir.
+- Migraciones 0001–0035: Run #23 48922415140, 35 applied / 0 pending.
+- BCV: 3ee41a1a0104659af0f29c139186f9705b14446d; schedule 48929735517 y manual 48933603910 SUCCESS.
+- Backup 48876577546 / 48902269309 y restore aislado 48876986382 SUCCESS. RPO no medido; restore aislado no es RTO de caída total.
 
-## Estado y límites que siguen vigentes
-- No hay trabajo pendiente de integración del cambio de preflight/runner BCV. Permanecen dependencias upstream BCV y alertas externas no configuradas/no verificadas.
-- Mantener `BCV_SYNC_ENABLED=false`, `FX_CONTINGENCY_ENABLED=false`, Issue #53 OPEN/P0, AC-6 OPEN, FISC-01 interno, presupuesto $0 y `PRODUCTION: NOT READY`.
-- No realizar mutaciones adicionales en Neon `main`, cambios de Cloudflare/secretos, ni activar flags o facturación. Esta PR solo actualiza continuidad documental.
+## Readiness y límites
+- PRODUCTION: READY exclusivamente para operación comercial interna FISC-01, USD $0. FISC-01 no es factura fiscal SENIAT.
+- SENIAT y uso comercial público/terceros: BLOCKED / NOT READY.
+- AC-6 OPEN; FX_CONTINGENCY_ENABLED=false; BCV_SYNC_ENABLED=false en Worker Cloudflare.
+- No iniciar re-auditoría desde cero ni exigir WCAG 2.2 AA como bloqueo de FISC-01; las mejoras formales corresponden al backlog v1.2.
+- Riesgo BCV: upstream externo; destino/entrega/ACK de alertas BCV no está configurado/verificado.
+- Sin mutaciones en Neon main, Cloudflare, secretos, flags ni billing; presupuesto $0.
 
-## Siguiente acción
-- Completar revisión y checks exact-HEAD de esta PR documental; fusionar cuando cumpla los gates. Después, seleccionar el siguiente frente desde el backlog vigente; no reabrir el incidente BCV sin nueva evidencia.
+## Próximos pasos prácticos (sin coste)
+1. Observar estabilidad automática de .github/workflows/bcv-sync.yml durante los próximos días hábiles y confirmar el manejo de alertas y su ACK ante un fallo.
+2. Ejecutar un único simulacro práctico levantando API/UI contra un restore efímero de backup-real-restore y medir el RTO aproximado. No restaurar ni escribir en Neon main.
+3. Continuar el backlog v1.2 de uso interno, priorizando devoluciones/reversos; mantener congelados AC-6, FX_CONTINGENCY_ENABLED=false, BCV_SYNC_ENABLED=false y cero facturación SENIAT.
+
+## Instrucción de continuidad
+Verificar main, PR y checks en vivo antes de cada nueva acción. Mantener los límites anteriores y no confundir READY interno FISC-01 con readiness fiscal o pública.
 
 ---
-
 
 ## Snapshot histórico supersedido — handoff 2026-12-01 — producción interna FISC-01
 

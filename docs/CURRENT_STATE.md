@@ -1,22 +1,23 @@
-# Estado operativo vigente — 2026-12-12 — cierre técnico BCV
+# Estado operativo vigente — 2026-12-12 — reconciliación documental FISC-01
 
-- **GitHub main:** `3ee41a1a0104659af0f29c139186f9705b14446d` (PR #438 fusionado); al iniciar este cierre documental no había PR abiertas.
-- **PR #439 — migración aislada 0035:** fusionada en `c26eb94e74a12e63a8bdf36b243c2d489f15527e`. La ejecución `neon-main-migrations.yml`, Run #23 / ID `48922415140`, terminó `completed / success` el 2026-12-12T02:59:08Z; job `Verify or migrate Neon main` SUCCESS. Resultado del workflow: **35 applied / 0 pending**, assertions `0019–0035`.
-- **PR #438 — runner, preflight, postcondición y pruebas BCV:** fusionada en `3ee41a1a0104659af0f29c139186f9705b14446d`. Workflows asociados al SHA: **10/10 completed / success**, incluidos CI, PostgreSQL/migraciones, E2E, seguridad/SAST, Secret History Scan, BCV strict TLS y validación ODD.
-- **Validación post-despliegue BCV:** `bcv-sync.yml` Run #62 / ID `48933603910`, `workflow_dispatch`, `force_sync=false`, SHA `3ee41a1a0104659af0f29c139186f9705b14446d`; `completed / success`, job `sync` SUCCESS. Se validó la ejecución normal sin forzar un fetch.
-- **Respaldo/restauración previos:** `backup.yml` IDs `48876577546` y `48902269309` SUCCESS; `backup-real-restore.yml` ID `48876986382` SUCCESS. El restore fue un ejercicio aislado: no equivale a demostrar RTO de producción y el RPO real continúa sin medirse.
-- **Límites BCV pendientes:** la disponibilidad, hora de publicación y contenido del upstream oficial BCV siguen siendo dependencias externas; el sistema debe fallar cerrado si no hay una tasa oficial aplicable. El monitor/destino de alertas externas BCV no está configurado ni se ha probado entrega/ACK; el watchdog y los logs no sustituyen esa alerta.
-- **Gates congelados e intactos:** `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; **Issue #53 OPEN/P0**; **AC-6 OPEN**; alcance interno **FISC-01** (no factura fiscal ni autorización SENIAT); presupuesto **$0**; **`PRODUCTION: NOT READY`**.
-- Este corte reconcilia el estado técnico/documental BCV. No autoriza ni realiza cambios adicionales en Neon `main`, Cloudflare, secretos, flags ni facturación.
+- **GitHub main base del corte:** 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb; PR abiertas verificadas antes de iniciar: **0**.
+- **Readiness única:** PRODUCTION: READY exclusivamente para operación comercial interna bajo comprobante FISC-01, con presupuesto USD $0. No es factura fiscal SENIAT ni habilita uso público/terceros.
+- **Issue #53:** CLOSED, motivo completed, cerrada por BTF14 el 2026-12-02T00:52:05Z. No reabrir ni escribir OPEN/P0.
+- **Migraciones:** 0001–0035 aplicadas/verificadas; neon-main-migrations.yml Run #23 / 48922415140: 35 applied / 0 pending; assertions 0019–0035. La migración 0035 se integró en c26eb94e74a12e63a8bdf36b243c2d489f15527e.
+- **BCV:** arreglo runner/preflight/postcondición integrado en 3ee41a1a0104659af0f29c139186f9705b14446d; workflows asociados 10/10 SUCCESS. bcv-sync.yml schedule Run 48929735517 SUCCESS y ejecución manual normal 48933603910 SUCCESS (force_sync=false).
+- **Backup/restore:** backups 48876577546 y 48902269309 SUCCESS; restore aislado 48876986382 SUCCESS. No es simulacro de caída total; RTO integral aproximado y RPO real siguen sin medirse.
+- **Riesgos operativos residuales:** upstream oficial BCV depende de disponibilidad/publicación externa. El destino de alertas externas BCV y su entrega/ACK no están configurados/verificados. El éxito de los runs no prueba por sí solo recepción/ACK de alerta ante fallo.
+- **Gates congelados:** AC-6 OPEN; FX_CONTINGENCY_ENABLED=false; BCV_SYNC_ENABLED=false en Worker Cloudflare; SENIAT y uso público/terceros BLOCKED / NOT READY; presupuesto USD $0.
+- No exigir WCAG 2.2 AA ni iniciar una re-auditoría integral como bloqueo de la operación interna FISC-01: accesibilidad formal y otras mejoras permanecen en backlog v1.2.
+- No se autoriza ningún cambio adicional en Neon main, Cloudflare, secretos, flags o billing.
 
 ---
-
 
 ## Snapshot histórico supersedido — corte 2026-12-01 — `main` `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 
 El estado y los gates de este snapshot fueron supersedidos por el addendum vigente del 2026-12-12; se conserva solo como registro histórico.
 
-## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+## Snapshot histórico — corte 2026-12-01 (supersedido por el corte 2026-12-12) — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 
 **Estado:** **`PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante `FISC-01`**. No es factura fiscal ni autorización de facturación SENIAT. El propietario cerró **Issue #53** como `completed` y aprobó explícitamente GO el 2026-12-01. Presupuesto total: **USD $0**.
 

@@ -1,39 +1,33 @@
-# Firma de producción vigente — 2026-12-01
+# Firma de producción vigente — 2026-12-12
 
-**Decisión del propietario:** GO aprobado y Issue #53 CLOSED (`completed`). **Estado: `PRODUCTION: READY` exclusivamente para operación comercial interna `FISC-01`.** FISC-01 es un comprobante de control interno, no factura fiscal SENIAT.
+**Decisión del propietario:** PRODUCTION: READY exclusivamente para operación comercial interna bajo comprobante de control FISC-01, presupuesto USD $0. FISC-01 **no** es factura fiscal SENIAT. Issue #53 está CLOSED (completed) desde 2026-12-02T00:52:05Z; no reabrir ni marcar OPEN/P0.
 
-## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+## Corte vigente — 2026-12-12 — main 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb
 
-**Estado:** **`PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante `FISC-01`**. No es factura fiscal ni autorización de facturación SENIAT. El propietario cerró **Issue #53** como `completed` y aprobó explícitamente GO el 2026-12-01. Presupuesto total: **USD $0**.
+**Corte documental único — 2026-12-12 — base main 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb.** El propietario confirma PRODUCTION: READY exclusivamente para operación comercial interna FISC-01, con presupuesto USD $0. FISC-01 es comprobante de control interno y **no** factura fiscal SENIAT. Issue #53 está CLOSED (completed) por BTF14 desde 2026-12-02T00:52:05Z; no reabrirla ni describirla como OPEN/P0.
 
-**Evidencia integrada:** PR #402/#403 (Reportes y exportaciones CSV); PR #429 (PWA instalable, cache solo del shell estático, `/api/*` y `/auth/*` Network-Only, impresión de FISC-01 y footer limpio); invitaciones seguras `PendingInvitations` y controles de platform admin (#427); vista condicional **Plataforma** (10 vistas cuando accede platform admin; 9 para los demás perfiles); migraciones `0001–0034` aplicadas en Neon `main`, `neon-main-migrations.yml` Run #21 (**34 applied / 0 pending**, assertions `0019–0034`); Vite `^8.3.8` y `ws@8.23.1`.
+**Evidencia del corte:** migraciones 0001–0035 verificadas en Neon main por neon-main-migrations.yml Run #23 / 48922415140 (35 applied / 0 pending; assertions 0019–0035); arreglo BCV integrado en 3ee41a1a0104659af0f29c139186f9705b14446d y migración 0035 en c26eb94e74a12e63a8bdf36b243c2d489f15527e; bcv-sync.yml schedule Run 48929735517 y ejecución manual normal Run 48933603910, ambas SUCCESS; backups 48876577546 / 48902269309 y restore aislado 48876986382, SUCCESS. El restore aislado no es simulacro de caída total ni medición RTO; RPO real tampoco está medido.
 
-**Operación verificada:** Android WebAPK instalada y probada; Google OAuth same-origin con Brave Shields; escáner móvil; E2E CI; tasa BCV oficial en estado `current` en vivo; `bcv-sync.yml` Runs #26–#31 SUCCESS. Backups fail-closed `backup.yml` #42–#46 SUCCESS y restore aislado `backup-real-restore.yml` #7 SUCCESS (3451 ms sobre PostgreSQL 18 efímero; no equivale a simulacro de caída total). El propietario confirmó recepción en tiempo real de correos de fallo de GitHub Actions y alertas de seguridad del repositorio.
+**Límites que permanecen congelados:** AC-6 OPEN; FX_CONTINGENCY_ENABLED=false (contingencia manual bloqueada); BCV_SYNC_ENABLED=false en el Worker Cloudflare (sincronización oficial por GitHub Actions); facturación SENIAT y uso comercial público/terceros = BLOCKED / NOT READY. No ampliar el alcance FISC-01 ni modificar flags, Neon main, Cloudflare, secretos o billing.
 
-**Gates que permanecen congelados:** `AC-6 OPEN`; `FX_CONTINGENCY_ENABLED=false` (contingencia manual deshabilitada y bloqueada hasta revisión legal/contable); `BCV_SYNC_ENABLED=false` en Cloudflare Worker `micro-app-bcv-sync` (la sincronización oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`). FISC-01 sigue siendo control interno, no factura fiscal SENIAT. Capacidades fuera de alcance o bloqueadas por AC-6 no quedan habilitadas por este GO. Mantener presupuesto **$0**.
+## Evidencia y límites de sign-off
+- [x] Aprobación del propietario para operación interna FISC-01; presupuesto USD $0.
+- [x] Issue #53 CLOSED por BTF14 el 2026-12-02 (completed).
+- [x] Migraciones 0001–0035 verificadas en Run #23; 35 applied / 0 pending.
+- [x] BCV schedule y ejecución manual normal en SUCCESS (IDs anteriores).
+- [x] Backups y restore aislado en SUCCESS.
+- [ ] Observar estabilidad automática de BCV en próximos días hábiles y confirmar manejo/ACK de alertas ante fallo.
+- [ ] Simulacro único API/UI contra restore efímero y medición de RTO aproximado.
+- [ ] RPO real no medido; no presentar el restore aislado como RTO integral.
+- AC-6 OPEN; FX_CONTINGENCY_ENABLED=false; BCV_SYNC_ENABLED=false en Worker Cloudflare.
+- SENIAT y uso público/terceros BLOCKED / NOT READY; cero facturación SENIAT.
+- Accesibilidad formal/WCAG 2.2 AA y devoluciones/reversos pertenecen al backlog v1.2; no bloquean este alcance interno aprobado.
+- Presupuesto estricto USD $0; no cambios en Neon main, Cloudflare, secretos ni billing como parte de esta reconciliación.
 
----
-
-## Evidencia de sign-off
-- [x] Issue #53 cerrado por el propietario el 2026-12-01.
-- [x] GO explícito del propietario para alcance interno FISC-01.
-- [x] Neon main: migraciones 0001–0034, Run #21, 34 applied / 0 pending.
-- [x] BCV oficial estable: bcv-sync.yml #26–#31 y tasa current en vivo; Worker Cloudflare pausado.
-- [x] Backups fail-closed #42–#46 y restore aislado #7 (3451 ms; no simulacro total).
-- [x] Android WebAPK, Brave Shields, escáner móvil y E2E CI; recibo FISC-01 imprimible PR #429.
-- [x] Reportes/CSV PR #402/#403; invitaciones PendingInvitations y controles platform admin.
-- [x] Entrega humana de alertas por correo de GitHub Actions y seguridad confirmada.
-- [x] Presupuesto $0 aceptado.
-
-## Límites y gates conservados
-- AC-6 OPEN; `FX_CONTINGENCY_ENABLED=false`: contingencia manual deshabilitada hasta revisión legal/contable.
-- `BCV_SYNC_ENABLED=false` en Cloudflare Worker `micro-app-bcv-sync`; sincronización oficial exclusivamente en `.github/workflows/bcv-sync.yml`.
-- FISC-01 no es factura fiscal SENIAT. Cualquier facturación fiscal requiere revisión legal/fiscal/contable.
-- No se afirma RTO de caída total: 3451 ms mide restore de dump en PostgreSQL 18 efímero.
-- Presupuesto estricto $0.
-
-## Próximos pasos post-lanzamiento
-Monitoreo rutinario; rotación opcional de credenciales a Environment secrets mediante cambio separado autorizado; priorizar capacidades v1.2 (devoluciones/reversos, transferencias/proveedores, accesibilidad formal, fixture raw BCV/calendario SUDEBAN).
+## Próximos pasos post-sign-off
+1. Observación de BCV y alertas en próximos días hábiles.
+2. Un simulacro API/UI contra restore efímero para estimar RTO.
+3. Backlog v1.2 interno, priorizando devoluciones/reversos.
 
 ---
 

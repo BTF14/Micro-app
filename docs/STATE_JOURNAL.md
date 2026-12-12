@@ -1,3 +1,13 @@
+## Hito — 2026-12-12 — cierre de integración y verificación BCV
+
+- PR #439 integró la migración aislada 0035 en `c26eb94e74a12e63a8bdf36b243c2d489f15527e`; `neon-main-migrations.yml` Run #23 / `48922415140` SUCCESS: 35 applied / 0 pending, assertions `0019–0035`.
+- PR #438 integró runner, preflight y postcondición en `3ee41a1a0104659af0f29c139186f9705b14446d`; workflows asociados: 10/10 SUCCESS.
+- `bcv-sync.yml` Run #62 / `48933603910`, `workflow_dispatch`, `force_sync=false`, sobre `3ee41a1a0104659af0f29c139186f9705b14446d`: completed / success.
+- Respaldo: `backup.yml` `48876577546` y `48902269309` SUCCESS; restore aislado `backup-real-restore.yml` `48876986382` SUCCESS. No equivale a RTO de producción; RPO real sin medir.
+- Límites residuales: upstream BCV externo y alertas externas BCV no configuradas/no verificadas. Gates sin cambios: flags BCV/FX false, Issue #53 OPEN/P0, AC-6 OPEN, FISC-01 interno, $0 y PRODUCTION NOT READY.
+
+---
+
 ## Hito — 2026-12-11 — PR #438: guard de aplicabilidad BCV
 
 - Verificado en GitHub el main/base 5c8f391b267354dacf61eb66c7d7f33da2bcf740, PR #438 Draft y branch fix/bcv-applicability-guard-20261211.

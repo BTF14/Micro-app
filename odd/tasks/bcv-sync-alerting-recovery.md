@@ -1,6 +1,6 @@
 ## Incidente 2026-12-11 — preflight BCV y tasa no aplicable
 
-**Estado:** corrección implementada en PR #438, OPEN / Draft. Requiere CI exact-HEAD, revisión independiente solicitada por el propietario y autorización separada antes de aplicar la migración 0035 en Neon main.
+**Estado:** implementada y fusionada en `main` por PR #438 (`3ee41a1a0104659af0f29c139186f9705b14446d`). La migración 0035 se integró previamente por PR #439 (`c26eb94e74a12e63a8bdf36b243c2d489f15527e`) y quedó aplicada en Neon `main` mediante Run #23 / `48922415140` (35 applied / 0 pending; assertions 0019–0035). La ejecución post-despliegue `bcv-sync.yml` Run #62 / `48933603910`, `force_sync=false`, terminó SUCCESS sobre el SHA de PR #438.
 
 ### Hallazgos verificados
 - El workflow #57 (run 48713364111, 2026-12-11) terminó con BCV_NODE_SYNC_COMPLETED outcome: skipped_inserted y force_sync=false. Ese resultado no demuestra que se descargara el BCV: la ruta de skip no hizo fetch ni INSERT.
@@ -8,7 +8,7 @@
 - La política horaria también importa: por la mañana se protege la fecha Caracas actual; después de las 16:00 VET se debe proteger la fecha siguiente; fines de semana se debe comprobar la próxima fecha efectiva publicada. Mirar solo la tasa del día que termina puede saltarse la prepublicación necesaria.
 - GET /api/exchange-rates/latest responde Cache-Control: no-store y la interfaz consume esa ruta. El panel administrativo usa /api/orgs/:organizationId/bcv/sync-state; el watchdog horario ya detecta running estancado con umbral de 300 s.
 
-### Decisión e implementación propuesta en PR #438
+### Decisión e implementación integrada por PR #438
 - Añadir migración aditiva 0035 con get_bcv_applicable_rate_for_sync(date), función SECURITY DEFINER que delega en el selector SQL autoritativo y expone solo fecha/priority al productor. No concede SELECT sobre bcv_sync_success_observations ni EXECUTE sobre el selector completo.
 - Hacer que el preflight use ese helper; no omitir si falta la observación duradera aunque exista una fila marcada valid.
 - Derivar el objetivo de preflight dentro de PostgreSQL con clock_timestamp() y America/Caracas, evitando depender del reloj del runner o cruzar la frontera de medianoche/16:00 con una fecha obsoleta.
@@ -25,15 +25,15 @@
 
 ### Riesgos y límites residuales
 - La disponibilidad, hora de publicación y contenido del sitio oficial BCV siguen siendo dependencias externas. Si no hay tasa oficial aplicable, el comportamiento correcto es fallar cerrado y mantener bloqueada la conversión; no usar mirrors ni tasas inventadas.
-- La migración 0035 está en el PR y no se ha aplicado a Neon main. El código nuevo necesita esa función; no fusionar/activar el workflow nuevo antes de aplicar la migración mediante el proceso y autorización específicos de producción.
+- **Secuencia completada:** la migración aditiva 0035 se aplicó antes de integrar el runner, mediante `neon-main-migrations.yml` Run #23 / `48922415140`. La validación posterior del workflow BCV con `force_sync=false` terminó SUCCESS. Esto no elimina la dependencia de disponibilidad/publicación del upstream oficial.
 - No se configuró Monitor de Cloudflare ni destino externo nuevo; el watchdog y logs existentes no equivalen a una entrega de alerta externa confirmada.
-- No se ejecutó force_sync=true, no se lanzó otro workflow BCV, no se accedió ni escribió en Neon main, no se cambiaron secretos/Cloudflare y no se desplegó.
+- No se ejecutó `force_sync=true`. La migración 0035 sí fue aplicada mediante el workflow específico y el código se integró/desplegó automáticamente tras PR #438. No se hicieron cambios manuales de Cloudflare ni de secretos; `BCV_SYNC_ENABLED=false` y `FX_CONTINGENCY_ENABLED=false` permanecen intactos.
 
 ### Evidencia de continuidad
-- Repo: BTF14/Micro-app; base: 5c8f391b267354dacf61eb66c7d7f33da2bcf740.
-- Rama: fix/bcv-applicability-guard-20261211; PR: #438.
-- Implementación actual registrada en commit a4990b3721c9eb61a353fa0693cd3c60881fc995; revalidar el HEAD vivo después de cada actualización documental.
-- Check-runs del SHA final: pendientes de consulta exacta; no reutilizar resultados de SHAs anteriores.
+- Repo: BTF14/Micro-app; PR #439 fusionada en `c26eb94e74a12e63a8bdf36b243c2d489f15527e`; PR #438 fusionada en `3ee41a1a0104659af0f29c139186f9705b14446d`.
+- Migración 0035: Run #23 / `48922415140`, SUCCESS, 35 applied / 0 pending; assertions 0019–0035.
+- PR #438: 10/10 workflows asociados al SHA final SUCCESS.
+- Sync post-despliegue: Run #62 / `48933603910`, `force_sync=false`, completed / success sobre `3ee41a1a0104659af0f29c139186f9705b14446d`.
 
 ---
 
@@ -349,4 +349,4 @@ En el HEAD `27dab416a92a71f2ccf9b0310f24a80f7f6b4420`:
 - Added `get_bcv_current_applicable_rate_for_sync(timestamptz DEFAULT NULL)` as a narrowly scoped SECURITY DEFINER helper owned by `microapp_migrator`; EXECUTE is granted only to `microapp_bcv_sync`. The checkout selector itself is unchanged.
 - Retries are isolated by phase: transient postcondition failures retry only the database read and do not repeat the BCV HTTP request or rate persistence.
 - PostgreSQL integration test covers a Monday effective-date prepublication captured Wednesday evening, the next-day target remaining unconfirmed, current-day checkout becoming valid after the Wednesday sync, and exactly one HTTP fetch despite a transient postcondition socket failure.
-- CI exact-HEAD for the final code/documentation SHA is pending; PR remains Draft. Migration 0035 is not applied to Neon; no production, secrets, Cloudflare or Cron changes.
+- Integración final: PR #438 fusionada en `3ee41a1a0104659af0f29c139186f9705b14446d`; migración 0035 aplicada en Neon `main` por Run #23; `bcv-sync.yml` Run #62 terminó SUCCESS con `force_sync=false`. El Worker BCV permanece con `BCV_SYNC_ENABLED=false`; no se cambiaron secretos ni se configuraron alertas externas.

@@ -1,7 +1,7 @@
 # ADR — Preflight BCV basado en selector autoritativo de aplicabilidad
 
 - ID: ADR-20261211-bcv-applicability-preflight
-- Estado: implemented (PR abierta; CI/revisión/integración pendientes)
+- Estado: implemented, merged in `main` (PR #438); migration 0035 applied in Neon `main`; post-deployment `bcv-sync.yml` verified SUCCESS.
 - Fecha: 2026-12-11
 - Responsables: mantenimiento backend / seguridad de datos
 - Relacionado: PR #438; odd/tasks/bcv-sync-alerting-recovery.md
@@ -23,7 +23,7 @@ Además, la auditoría detectó que preflight y postcondición estaban usando el
 - Los reintentos de preflight, fetch/persistencia y postcondición se aíslan: un error transitorio al leer la postcondición no vuelve a consultar el HTML oficial ni repite la persistencia.
 - Los logs distinguen un skip confirmado de una sincronización que realmente hizo fetch.
 
-La decisión está implementada en la rama de PR #438, pero aún no está integrada ni verificada en producción.
+La decisión quedó integrada en `main` por PR #438 (`3ee41a1a0104659af0f29c139186f9705b14446d`). La migración 0035 se aplicó previamente mediante PR #439 y Run #23; el workflow `bcv-sync.yml` Run #62 terminó SUCCESS con `force_sync=false` sobre el SHA integrado.
 
 ## Alternativas consideradas
 
@@ -36,7 +36,7 @@ La decisión está implementada en la rama de PR #438, pero aún no está integr
 ## Consecuencias y riesgos
 
 - La migración 0035 es aditiva y no modifica filas existentes; concede únicamente EXECUTE sobre dos funciones estrechas de metadatos al rol productor.
-- El runner nuevo requiere que 0035 esté aplicada antes de activarse en main; si se despliega antes, el helper no existe y el workflow falla cerrado. Por tanto, la aplicación de 0035 debe preceder a la fusión/activación del código.
+- La precondición de despliegue se cumplió: 0035 quedó aplicada en Neon `main` mediante `neon-main-migrations.yml` Run #23 / `48922415140` antes de integrar PR #438. El sync posterior se verificó con `bcv-sync.yml` Run #62 / `48933603910`.
 - No existe calendario bancario oficial integrado para feriados entre semana. No se infiere un feriado ni se inventa la siguiente fecha hábil: la selección permanece fail-closed según el selector existente. La nueva postcondición evita confundir la prepublicación futura con un fallo de la sincronización actual.
 - No se cambia el Worker BCV pausado, la infraestructura, los secretos ni el monitor externo.
 - El helper evita discrepancias de reloj entre GitHub Actions y Neon, pero no garantiza disponibilidad de la web oficial ni evita que BCV cambie su calendario/publicación.
@@ -49,17 +49,18 @@ La decisión está implementada en la rama de PR #438, pero aún no está integr
 
 ## Evidencia
 
-- Repositorio: BTF14/Micro-app; base: 5c8f391b267354dacf61eb66c7d7f33da2bcf740.
-- Rama/PR: fix/bcv-applicability-guard-20261211, PR #438.
-- Commit de implementación observado: a4990b3721c9eb61a353fa0693cd3c60881fc995; revalidar el HEAD final después de cambios documentales.
+- Repositorio: BTF14/Micro-app; PR #439 (migración 0035) fusionada en `c26eb94e74a12e63a8bdf36b243c2d489f15527e`; PR #438 fusionada en `3ee41a1a0104659af0f29c139186f9705b14446d`.
+- Migración 0035 aplicada en Neon `main`: Run #23 / `48922415140`, SUCCESS; 35 applied / 0 pending, assertions 0019–0035.
+- Workflow post-despliegue: `bcv-sync.yml` Run #62 / `48933603910`, `force_sync=false`, SUCCESS.
 - Código revisado: apps/api/src/bcv-node-runner.ts, apps/api/src/exchange-rates.ts, migración 0031, apps/api/src/index.ts, .github/workflows/bcv-sync.yml.
 - Ajuste adicional: preflight conserva el objetivo siguiente después de las 16:00 VET; postcondición consulta la fecha operativa actual mediante `get_bcv_current_applicable_rate_for_sync`. Se agregó integración PostgreSQL para una tasa prepublicada del siguiente día hábil y para comprobar que un error transitorio de postcondición no repite el fetch BCV.
-- Pruebas añadidas y cableado CI/restore; resultados exact-HEAD pendientes de verificación final.
-- No se consultó ni modificó Neon main; 0035 no está aplicada en producción.
+- Pruebas añadidas y cableado CI/restore; workflows asociados a PR #438: 10/10 SUCCESS en el SHA integrado.
+- La migración 0035 sí fue aplicada en Neon `main` por el Run #23 citado; no se hicieron cambios manuales de Cloudflare ni de secretos.
 
 ## Historial
 
-- 2026-12-11 — decisión técnica implementada en PR #438 tras investigar el falso skip del run #57; pendiente CI exact-HEAD, revisión independiente y aplicación autorizada de migración.
+- 2026-12-11 — decisión técnica implementada tras investigar el falso skip del run #57.
+- 2026-12-12 — PR #439/0035 aplicada y PR #438 fusionada; sync post-despliegue verificado por Run #62.
 
 
 ## Revisión de edge cases — 2026-12-11
@@ -68,4 +69,4 @@ La decisión está implementada en la rama de PR #438, pero aún no está integr
 - La postcondición ahora usa `get_bcv_current_applicable_rate_for_sync(timestamptz DEFAULT NULL)`, que delega en el selector autoritativo con la fecha operativa actual. No cambia ni relaja la función usada por checkout.
 - Los reintentos se separaron por fase. Una caída transitoria durante la postcondición reintenta únicamente la lectura; no vuelve a ejecutar el fetch oficial ni la transacción de persistencia.
 - La prueba PostgreSQL integra el caso de prepublicación de lunes capturada el miércoles por la tarde, cuando el preflight del jueves aún no tiene confirmación del jueves. La sincronización actualiza la observación del miércoles y la postcondición valida checkout del miércoles. También inyecta un fallo transitorio de postcondición y exige exactamente un fetch HTTP.
-- La migración 0035 aún no está aplicada a Neon. No se modificó producción, Cloudflare, secretos ni el Worker.
+- La migración 0035 está aplicada en Neon `main` (Run #23). PR #438 está integrada y el sync normal post-despliegue pasó (Run #62). Se conservan los límites: upstream BCV externo y monitor/destino de alertas externas no configurado ni verificado; no se modificaron manualmente Cloudflare, secretos ni el Worker.

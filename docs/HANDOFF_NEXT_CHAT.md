@@ -1,17 +1,26 @@
-# Addendum operativo vigente — 2026-12-11 — incidente BCV / PR #438
+# Handoff vigente — 2026-12-12 — cierre BCV integrado
 
-- Main/base verificada: 5c8f391b267354dacf61eb66c7d7f33da2bcf740.
-- PR: #438, fix/bcv-applicability-guard-20261211 → main, OPEN / Draft. Último HEAD observado al registrar este addendum: a4990b3721c9eb61a353fa0693cd3c60881fc995; reconsultar SHA vivo y checks exactos.
-- Incidente: el workflow #57 (48713364111) registró skipped_inserted sin fetch. El preflight anterior confiaba en una fila valid sin comprobar la observación append-only requerida por el selector de la aplicación/checkout.
-- Corrección en PR: preflight con selector SQL autoritativo mediante helper 0035; fecha objetivo Caracas correcta por mañana/tarde/fin de semana; postcondición tras fetch que falla cerrado si no hay tasa aplicable; estado de intento marcado failed con guardia attempt_id; logs sin ambigüedad entre skip y fetch.
-- Pruebas añadidas: ausencia de observación, objetivo vespertino de próxima fecha, resultado no aplicable tras fetch, contrato de permisos de migración y perfiles restore. Los resultados de CI del SHA final todavía deben verificarse.
-- Producción: no se ejecutó migración 0035 en Neon main, no se cambió ningún secreto/Cloudflare, no se forzó ni se repitió el workflow BCV y no hubo despliegue. El código nuevo requiere que 0035 esté aplicada antes de activarse en main.
-- Pendiente: CI exact-HEAD completo; revisión independiente de Google Studio IA solicitada por el propietario; autorización específica y gate de recuperación antes de aplicar 0035 a Neon main; después, ejecución BCV normal con force_sync=false y comprobación de la tasa en la aplicación.
-- Límite operativo: si el BCV no publica una tasa oficial aplicable, la app debe seguir bloqueando la conversión; no se usará una fuente no oficial. Monitor externo de Cloudflare no se configuró en este cambio.
+## Punto de partida verificado
+- Repositorio: `BTF14/Micro-app`; rama documental: `docs/bcv-rollout-closure-20261211`, creada desde `main` SHA `3ee41a1a0104659af0f29c139186f9705b14446d`.
+- PR #439 fusionada en `c26eb94e74a12e63a8bdf36b243c2d489f15527e`; migración 0035 aplicada en Neon `main` por Run #23 / `48922415140`: 35 applied / 0 pending, assertions `0019–0035`.
+- PR #438 fusionada en `3ee41a1a0104659af0f29c139186f9705b14446d`; workflows asociados al SHA: 10/10 SUCCESS.
+- Sync post-despliegue: Run #62 / `48933603910`, `force_sync=false`, completed / success sobre el SHA anterior.
+- Backups `48876577546`, `48902269309` y restore aislado `48876986382`: SUCCESS. El restore no demuestra RTO de producción; RPO real no medido.
+
+## Estado y límites que siguen vigentes
+- No hay trabajo pendiente de integración del cambio de preflight/runner BCV. Permanecen dependencias upstream BCV y alertas externas no configuradas/no verificadas.
+- Mantener `BCV_SYNC_ENABLED=false`, `FX_CONTINGENCY_ENABLED=false`, Issue #53 OPEN/P0, AC-6 OPEN, FISC-01 interno, presupuesto $0 y `PRODUCTION: NOT READY`.
+- No realizar mutaciones adicionales en Neon `main`, cambios de Cloudflare/secretos, ni activar flags o facturación. Esta PR solo actualiza continuidad documental.
+
+## Siguiente acción
+- Completar revisión y checks exact-HEAD de esta PR documental; fusionar cuando cumpla los gates. Después, seleccionar el siguiente frente desde el backlog vigente; no reabrir el incidente BCV sin nueva evidencia.
 
 ---
 
-# Handoff vigente — 2026-12-01 — producción interna FISC-01
+
+## Snapshot histórico supersedido — handoff 2026-12-01 — producción interna FISC-01
+
+Este handoff se conserva como antecedente. El punto de partida vigente es el addendum BCV del 2026-12-12.
 
 ## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 

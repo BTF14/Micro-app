@@ -1,17 +1,20 @@
-# Addendum operativo vigente — 2026-12-11 — incidente BCV / PR #438
+# Estado operativo vigente — 2026-12-12 — cierre técnico BCV
 
-- Main/base verificada: 5c8f391b267354dacf61eb66c7d7f33da2bcf740.
-- PR: #438, fix/bcv-applicability-guard-20261211 → main, OPEN / Draft. Último HEAD observado al registrar este addendum: a4990b3721c9eb61a353fa0693cd3c60881fc995; reconsultar SHA vivo y checks exactos.
-- Incidente: el workflow #57 (48713364111) registró skipped_inserted sin fetch. El preflight anterior confiaba en una fila valid sin comprobar la observación append-only requerida por el selector de la aplicación/checkout.
-- Corrección en PR: preflight con selector SQL autoritativo mediante helper 0035; fecha objetivo Caracas correcta por mañana/tarde/fin de semana; postcondición tras fetch que falla cerrado si no hay tasa aplicable; estado de intento marcado failed con guardia attempt_id; logs sin ambigüedad entre skip y fetch.
-- Pruebas añadidas: ausencia de observación, objetivo vespertino de próxima fecha, resultado no aplicable tras fetch, contrato de permisos de migración y perfiles restore. Los resultados de CI del SHA final todavía deben verificarse.
-- Producción: no se ejecutó migración 0035 en Neon main, no se cambió ningún secreto/Cloudflare, no se forzó ni se repitió el workflow BCV y no hubo despliegue. El código nuevo requiere que 0035 esté aplicada antes de activarse en main.
-- Pendiente: CI exact-HEAD completo; revisión independiente de Google Studio IA solicitada por el propietario; autorización específica y gate de recuperación antes de aplicar 0035 a Neon main; después, ejecución BCV normal con force_sync=false y comprobación de la tasa en la aplicación.
-- Límite operativo: si el BCV no publica una tasa oficial aplicable, la app debe seguir bloqueando la conversión; no se usará una fuente no oficial. Monitor externo de Cloudflare no se configuró en este cambio.
+- **GitHub main:** `3ee41a1a0104659af0f29c139186f9705b14446d` (PR #438 fusionado); al iniciar este cierre documental no había PR abiertas.
+- **PR #439 — migración aislada 0035:** fusionada en `c26eb94e74a12e63a8bdf36b243c2d489f15527e`. La ejecución `neon-main-migrations.yml`, Run #23 / ID `48922415140`, terminó `completed / success` el 2026-12-12T02:59:08Z; job `Verify or migrate Neon main` SUCCESS. Resultado del workflow: **35 applied / 0 pending**, assertions `0019–0035`.
+- **PR #438 — runner, preflight, postcondición y pruebas BCV:** fusionada en `3ee41a1a0104659af0f29c139186f9705b14446d`. Workflows asociados al SHA: **10/10 completed / success**, incluidos CI, PostgreSQL/migraciones, E2E, seguridad/SAST, Secret History Scan, BCV strict TLS y validación ODD.
+- **Validación post-despliegue BCV:** `bcv-sync.yml` Run #62 / ID `48933603910`, `workflow_dispatch`, `force_sync=false`, SHA `3ee41a1a0104659af0f29c139186f9705b14446d`; `completed / success`, job `sync` SUCCESS. Se validó la ejecución normal sin forzar un fetch.
+- **Respaldo/restauración previos:** `backup.yml` IDs `48876577546` y `48902269309` SUCCESS; `backup-real-restore.yml` ID `48876986382` SUCCESS. El restore fue un ejercicio aislado: no equivale a demostrar RTO de producción y el RPO real continúa sin medirse.
+- **Límites BCV pendientes:** la disponibilidad, hora de publicación y contenido del upstream oficial BCV siguen siendo dependencias externas; el sistema debe fallar cerrado si no hay una tasa oficial aplicable. El monitor/destino de alertas externas BCV no está configurado ni se ha probado entrega/ACK; el watchdog y los logs no sustituyen esa alerta.
+- **Gates congelados e intactos:** `BCV_SYNC_ENABLED=false`; `FX_CONTINGENCY_ENABLED=false`; **Issue #53 OPEN/P0**; **AC-6 OPEN**; alcance interno **FISC-01** (no factura fiscal ni autorización SENIAT); presupuesto **$0**; **`PRODUCTION: NOT READY`**.
+- Este corte reconcilia el estado técnico/documental BCV. No autoriza ni realiza cambios adicionales en Neon `main`, Cloudflare, secretos, flags ni facturación.
 
 ---
 
-# Estado vigente — 2026-12-01 — `main` `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+
+## Snapshot histórico supersedido — corte 2026-12-01 — `main` `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+
+El estado y los gates de este snapshot fueron supersedidos por el addendum vigente del 2026-12-12; se conserva solo como registro histórico.
 
 ## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 

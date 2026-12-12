@@ -12,7 +12,9 @@
 ---
 
 
-# Estado vigente — 2026-12-01 — `main` `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+## Snapshot histórico supersedido — corte 2026-12-01 — `main` `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
+
+El estado y los gates de este snapshot fueron supersedidos por el addendum vigente del 2026-12-12; se conserva solo como registro histórico.
 
 ## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 

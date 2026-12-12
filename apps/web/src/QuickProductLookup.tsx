@@ -8,6 +8,7 @@ import BarcodeScanner from "./BarcodeScanner";
 type ExchangeRateStatus = "current" | "scheduled" | "stale" | "unavailable";
 type Branch = { id: string; name: string; slug: string };
 type Warehouse = { id: string; code: string; name: string; is_active: boolean };
+type FxLookupState = { commercial_enabled: boolean; authorization: { id: string; rate: string; expires_at: string } | null };
 
 export type QuickLookupProduct = {
   product_id: string;
@@ -73,6 +74,12 @@ function formatAvailableQuantity(value: string, unit: string): string {
   return `${formatLocalizedDecimal(value, 14, 3, 0)} ${unit}`;
 }
 
+function formatExpiry(value: string): string {
+  return new Intl.DateTimeFormat("es-VE", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "America/Caracas",
+  }).format(new Date(value));
+}
+
 export default function QuickProductLookup({
   organizationId,
   exchangeRate,
@@ -97,6 +104,8 @@ export default function QuickProductLookup({
   const [hasSearched, setHasSearched] = useState(false);
   const [error, setError] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [fxState, setFxState] = useState<{ branchId: string; data: FxLookupState } | null>(null);
+  const [fxNow, setFxNow] = useState(() => Date.now());
   const requestSequence = useRef(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const debounceTimer = useRef<number | null>(null);
@@ -198,6 +207,36 @@ export default function QuickProductLookup({
       requestSequence.current += 1;
     };
   }, [base, branchId, lockedWarehouseId, organizationId]);
+
+  useEffect(() => {
+    if (!branchId || exchangeRateStatus === "current") {
+      setFxState(null);
+      return;
+    }
+    let active = true;
+    setFxState(null);
+    void apiRequest<FxLookupState>(
+      `${base}/branches/${encodeURIComponent(branchId)}/fx-contingency`,
+    ).then((result) => {
+      if (active) setFxState(result ? { branchId, data: result } : null);
+    }).catch(() => {
+      if (active) setFxState(null);
+    });
+    return () => { active = false; };
+  }, [base, branchId, exchangeRateStatus]);
+
+  useEffect(() => {
+    const expiry = fxState?.data.authorization?.expires_at;
+    if (!fxState?.data.commercial_enabled || !expiry) return;
+    const expiresAt = new Date(expiry).getTime();
+    const remaining = expiresAt - Date.now();
+    if (!Number.isFinite(expiresAt) || remaining <= 0) {
+      setFxNow(Date.now());
+      return;
+    }
+    const timer = window.setTimeout(() => setFxNow(Date.now()), remaining + 1);
+    return () => window.clearTimeout(timer);
+  }, [fxState]);
 
   useEffect(() => {
     if (warehouseStorageKey && warehouses.length > 1 && warehouseId) {
@@ -327,7 +366,14 @@ export default function QuickProductLookup({
     searchInputRef.current?.focus();
   };
 
-  const canConvert = exchangeRateStatus === "current" && exchangeRate !== null;
+  const branchFx = fxState?.branchId === branchId ? fxState.data : null;
+  const activeManualFx = branchFx?.commercial_enabled === true && branchFx.authorization &&
+    new Date(branchFx.authorization.expires_at).getTime() > fxNow ? branchFx.authorization : null;
+  const usingManualFx = exchangeRateStatus !== "current" && activeManualFx !== null;
+  const effectiveRate = exchangeRateStatus === "current" && exchangeRate !== null
+    ? exchangeRate
+    : usingManualFx ? activeManualFx.rate : null;
+  const canConvert = effectiveRate !== null;
 
   return (
     <section className="catalog-section quick-lookup" aria-labelledby="quick-lookup-title">
@@ -371,6 +417,11 @@ export default function QuickProductLookup({
       )}
 
       {error && <p className="catalog-error" role="alert">{error}</p>}
+      {usingManualFx && activeManualFx && (
+        <p className="quick-lookup-fx-warning" role="status" aria-live="polite">
+          Conversión con tasa manual de contingencia (no oficial BCV). Válida hasta {formatExpiry(activeManualFx.expires_at)}.
+        </p>
+      )}
       {!branchesLoaded && <p className="quick-lookup-status" role="status">Cargando sucursales…</p>}
       {!lockedBranchId && branchesLoaded && branches.length === 0 && !error && (
         <div className="catalog-empty">
@@ -447,7 +498,7 @@ export default function QuickProductLookup({
                 <div className="quick-lookup-prices">
                   <strong>US$ {formatUsd(item.price_usd)}</strong>
                   {canConvert ? (
-                    <span>Bs. {formatVes(item.price_usd, exchangeRate!)}</span>
+                    <span>Bs. {formatVes(item.price_usd, effectiveRate!)}</span>
                   ) : (
                     <span className="catalog-price-unavailable">
                       {exchangeRateStatus === "stale"

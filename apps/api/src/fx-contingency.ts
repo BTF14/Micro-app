@@ -342,8 +342,10 @@ export function registerFxContingencyRoutes(app: Hono<{ Bindings: Bindings }>): 
       const result = await withDatabaseClient(c.env.DATABASE_URL, (client) => withDatabaseTransaction(client, async (tx) => {
         const tenant = await resolveTenantContext(tx, token, org, false);
         if (!tenant) return { kind: "unauthenticated" as const };
-        if (!["owner", "admin", "cashier"].includes(tenant.role)) return { kind: "forbidden" as const };
-        const scope = tenant.role === "cashier"
+        if (!["owner", "admin", "cashier", "inventory"].includes(tenant.role)) return { kind: "forbidden" as const };
+        // Cashiers and inventory users receive the same branch-scoped,
+        // read-only projection. Neither role needs an admin delegation.
+        const scope = tenant.role === "cashier" || tenant.role === "inventory"
           ? (await resolveBranchContext(tx, tenant, branchId, false) ? "ok" : "branch_denied")
           : await authorizeBranch(tx, tenant, branchId);
         if (scope !== "ok") return { kind: scope };
@@ -402,7 +404,7 @@ export function registerFxContingencyRoutes(app: Hono<{ Bindings: Bindings }>): 
           }
         }
         const rows = await tx.query(
-          tenant.role === "cashier"
+          tenant.role === "cashier" || tenant.role === "inventory"
             ? `SELECT a.id,a.rate::text,a.expires_at
                  FROM public.fx_contingency_authorizations a
                 WHERE a.organization_id=$1 AND a.branch_id=$2 AND a.status='active'

@@ -23,7 +23,7 @@ describe("QuickProductLookup",()=>{
   const url=String(vi.mocked(fetch).mock.calls[2]?.[0]);expect(url).toContain("limit=30");expect(url).toContain("active_only=true");expect(url).toContain("sort=relevance");
  });
  it.each(["stale","unavailable"] as const)("does not convert with %s BCV status",async status=>{
-  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]})).mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]})).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]})).mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]})).mockResolvedValueOnce(json({commercial_enabled:false,authorization:null})).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
   await render(status,"36.50000000");await search();expect(container.textContent).toContain(status==="stale"?"Tasa BCV desactualizada":"Tasa BCV no disponible");expect(container.textContent).not.toContain("Bs. 155,13");
  });
  it("filters inactive warehouses and presents a selector for multiple active warehouses",async()=>{
@@ -32,7 +32,7 @@ describe("QuickProductLookup",()=>{
  });
 
  it("does not show an empty-result message during the debounce window",async()=>{
-  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]})).mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]})).mockResolvedValueOnce(json({items:[],nextCursor:null,limit:30}));
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]})).mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]})).mockResolvedValueOnce(json({commercial_enabled:false,authorization:null})).mockResolvedValueOnce(json({items:[],nextCursor:null,limit:30}));
   await render("unavailable",null);
   vi.useFakeTimers();
   const input=container.querySelector<HTMLInputElement>("#quick-product-search")!;
@@ -68,6 +68,38 @@ describe("QuickProductLookup",()=>{
  it("disables Escanear without an active warehouse",async()=>{
   vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]})).mockResolvedValueOnce(json({warehouses:[]}));
   await render("unavailable",null);expect(container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")?.disabled).toBe(true);
+ });
+
+ it("uses an active branch contingency rate when the BCV rate is unavailable",async()=>{
+  const expiresAt=new Date(Date.now()+60*60*1000).toISOString();
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({commercial_enabled:true,authorization:{id:"fx-1",rate:"50.00000000",expires_at:expiresAt}}))
+   .mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
+  await render("unavailable",null);await search();
+  expect(container.textContent).toContain("Bs. 212,50");
+  expect(container.textContent).toContain("tasa manual de contingencia (no oficial BCV)");
+  expect(container.querySelector(".quick-lookup-fx-warning")).not.toBeNull();
+  expect(container.textContent).toContain("Válida hasta");
+ });
+ it("ignores an expired branch contingency authorization",async()=>{
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({commercial_enabled:true,authorization:{id:"fx-expired",rate:"50.00000000",expires_at:new Date(Date.now()-60_000).toISOString()}}))
+   .mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
+  await render("unavailable",null);await search();
+  expect(container.textContent).not.toContain("Bs. 212,50");
+  expect(container.textContent).toContain("Tasa BCV no disponible; conversión suspendida");
+  expect(container.textContent).not.toContain("tasa manual de contingencia");
+ });
+ it("always prefers a current official BCV rate over a manual contingency rate",async()=>{
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
+  await render("current","36.50000000");await search();
+  expect(container.textContent).toContain("Bs. 155,13");
+  expect(container.textContent).not.toContain("tasa manual de contingencia");
+  expect(fetch).toHaveBeenCalledTimes(3);
  });
 
 });

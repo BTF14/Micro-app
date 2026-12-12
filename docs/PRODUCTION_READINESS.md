@@ -1,16 +1,19 @@
-# Readiness vigente — 2026-12-12 — main 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb
+# Readiness vigente — 2026-12-12 — Gestión cambiaria autorizada para FISC-01
 
 ## Corte vigente — 2026-12-12
 
-**Corte documental único — 2026-12-12 — base main 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb.** El propietario confirma PRODUCTION: READY exclusivamente para operación comercial interna FISC-01, con presupuesto USD $0. FISC-01 es comprobante de control interno y **no** factura fiscal SENIAT. Issue #53 está CLOSED (completed) por BTF14 desde 2026-12-02T00:52:05Z; no reabrirla ni describirla como OPEN/P0.
+**Decisión del propietario:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante de control `FISC-01`, con presupuesto USD $0. El propietario aprobó el uso interno de `Gestión cambiaria` y confirmó el 2026-12-12 la activación en producción de `FX_CONTINGENCY_ENABLED="true"` en Cloudflare `micro-app-api`. También confirmó activos los secretos encriptados `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER`. Esta autorización AC-6 se limita al alcance interno FISC-01.
 
-**Evidencia del corte:** migraciones 0001–0035 verificadas en Neon main por neon-main-migrations.yml Run #23 / 48922415140 (35 applied / 0 pending; assertions 0019–0035); arreglo BCV integrado en 3ee41a1a0104659af0f29c139186f9705b14446d y migración 0035 en c26eb94e74a12e63a8bdf36b243c2d489f15527e; bcv-sync.yml schedule Run 48929735517 y ejecución manual normal Run 48933603910, ambas SUCCESS; backups 48876577546 / 48902269309 y restore aislado 48876986382, SUCCESS. El restore aislado no es simulacro de caída total ni medición RTO; RPO real tampoco está medido.
+**Issue #53:** CLOSED (`completed`) por BTF14 el 2026-12-02T00:52:05Z; no reabrir ni volver a describirla como OPEN/P0.
 
-**Límites que permanecen congelados:** AC-6 OPEN; FX_CONTINGENCY_ENABLED=false (contingencia manual bloqueada); BCV_SYNC_ENABLED=false en el Worker Cloudflare (sincronización oficial por GitHub Actions); facturación SENIAT y uso comercial público/terceros = BLOCKED / NOT READY. No ampliar el alcance FISC-01 ni modificar flags, Neon main, Cloudflare, secretos o billing.
+**Naturaleza y límites:** FISC-01 es un comprobante de control interno, **no** una factura fiscal SENIAT. La facturación SENIAT y el uso comercial público/terceros siguen `BLOCKED / NOT READY`. Presupuesto total autorizado: USD $0. `BCV_SYNC_ENABLED=false` permanece intacto en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización oficial se mantiene en GitHub Actions. Si BCV está `current`, su tasa oficial prevalece siempre; la tasa manual solo puede utilizarse con autorización activa, comercialmente habilitada y no expirada.
 
-**Pendientes operativos, no bloqueantes para el alcance FISC-01 ya aprobado:** observar la estabilidad automática de BCV en próximos días hábiles y probar manejo/ACK de alertas; ejecutar un simulacro API/UI de restore efímero para estimar RTO; continuar backlog v1.2 con devoluciones/reversos. La disponibilidad del upstream BCV es externa.
+**Estado de implementación y revisión:** la habilitación del resumen GET para `inventory` y el fallback de `Consultar precio` están en la PR #442, OPEN / Ready for review. En el HEAD verificado, los 17 check-runs y los 10 workflows `pull_request` terminaron en `success`. La PR aún no está fusionada ni desplegada; no afirmar que la ampliación está en producción hasta confirmar merge, despliegue automático y smoke test autenticado.
 
-**Fuera de alcance / bloqueado:** contingencia manual AC-6, SENIAT y uso público/terceros. No habilitar estas capacidades sin su revisión/aprobación separada. WCAG 2.2 AA y accesibilidad formal quedan en v1.2, no son gate para este READY interno.
+**Controles no modificados:** autorización de escritura owner/admin delegado, PIN, delegaciones, locks BCV → FX y transición automática `bcv_restored`; Neon main, migraciones SQL, `apps/api/wrangler.toml`, secretos y workflows BCV/backups no forman parte de esta implementación.
+
+**Evidencia previa conservada:** migraciones 0001–0035 verificadas en Neon main por Run #23 / 48922415140 (35 applied / 0 pending); arreglo BCV en 3ee41a1a; schedule 48929735517 y ejecución manual 48933603910 SUCCESS; backups 48876577546 / 48902269309 y restore aislado 48876986382 SUCCESS. RPO real y RTO integral siguen sin medirse.
+
 
 ---
 

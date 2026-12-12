@@ -18,7 +18,9 @@
 ---
 
 
-# Handoff vigente — 2026-12-01 — producción interna FISC-01
+## Snapshot histórico supersedido — handoff 2026-12-01 — producción interna FISC-01
+
+Este handoff se conserva como antecedente. El punto de partida vigente es el addendum BCV del 2026-12-12.
 
 ## Corte vigente — 2026-12-01 — main `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`
 

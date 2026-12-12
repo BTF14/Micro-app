@@ -2,6 +2,7 @@
 
 - **Base verificada antes del cambio:** main `5005b8ee751412586f3c82db5f6f1d1ea09aff17`; 0 PR abiertas.
 - **Readiness:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante de control `FISC-01`, presupuesto USD $0. FISC-01 no es factura fiscal SENIAT.
+- **Issue #53:** CLOSED (`completed`) por BTF14 el 2026-12-02T00:52:05Z; no reabrir.
 - **Autorización del propietario (2026-12-12):** aprobó `Gestión cambiaria` para uso interno FISC-01 y confirmó activado `FX_CONTINGENCY_ENABLED="true"` en Cloudflare Worker/API `micro-app-api`. Los secretos encriptados `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` están configurados y confirmados activos en producción, según la verificación comunicada por el propietario.
 - **AC-6:** aprobado únicamente para el alcance interno FISC-01; no constituye autorización fiscal ni habilita uso público/terceros.
 - **BCV:** `BCV_SYNC_ENABLED=false` permanece en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización oficial continúa por `.github/workflows/bcv-sync.yml`. La tasa oficial `current` siempre prevalece sobre cualquier contingencia manual.

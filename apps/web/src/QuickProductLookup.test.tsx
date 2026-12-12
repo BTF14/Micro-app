@@ -79,6 +79,7 @@ describe("QuickProductLookup",()=>{
   await render("unavailable",null);await search();
   expect(container.textContent).toContain("Bs. 212,50");
   expect(container.textContent).toContain("tasa manual de contingencia (no oficial BCV)");
+  expect(container.querySelector(".quick-lookup-fx-warning")).not.toBeNull();
   expect(container.textContent).toContain("Válida hasta");
  });
  it("ignores an expired branch contingency authorization",async()=>{

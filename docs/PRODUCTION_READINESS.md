@@ -8,7 +8,7 @@
 
 **Naturaleza y límites:** FISC-01 es un comprobante de control interno, **no** una factura fiscal SENIAT. La facturación SENIAT y el uso comercial público/terceros siguen `BLOCKED / NOT READY`. Presupuesto total autorizado: USD $0. `BCV_SYNC_ENABLED=false` permanece intacto en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización oficial se mantiene en GitHub Actions. Si BCV está `current`, su tasa oficial prevalece siempre; la tasa manual solo puede utilizarse con autorización activa, comercialmente habilitada y no expirada.
 
-**Estado de implementación:** la habilitación del resumen GET para el rol `inventory` y el fallback de conversión en `Consultar precio` se implementan en la rama `feat/quick-lookup-fx-contingency-20261212` basada en `5005b8ee751412586f3c82db5f6f1d1ea09aff17`. Hasta que la PR supere todos los checks, se fusione y el despliegue se verifique, no afirmar que esta ampliación de UI/API ya está desplegada.
+**Estado de implementación y revisión:** la habilitación del resumen GET para `inventory` y el fallback de `Consultar precio` están en la PR #442, OPEN / Ready for review. En el HEAD verificado, los 17 check-runs y los 10 workflows `pull_request` terminaron en `success`. La PR aún no está fusionada ni desplegada; no afirmar que la ampliación está en producción hasta confirmar merge, despliegue automático y smoke test autenticado.
 
 **Controles no modificados:** autorización de escritura owner/admin delegado, PIN, delegaciones, locks BCV → FX y transición automática `bcv_restored`; Neon main, migraciones SQL, `apps/api/wrangler.toml`, secretos y workflows BCV/backups no forman parte de esta implementación.
 

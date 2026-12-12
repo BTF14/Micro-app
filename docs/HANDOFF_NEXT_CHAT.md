@@ -3,6 +3,7 @@
 ## Punto de partida verificado
 - Repositorio `BTF14/Micro-app`; main base `5005b8ee751412586f3c82db5f6f1d1ea09aff17`; al iniciar no había PR abiertas.
 - Rama de trabajo: `feat/quick-lookup-fx-contingency-20261212`.
+- Issue #53 permanece CLOSED (`completed`) desde 2026-12-02T00:52:05Z; no reabrir.
 - El propietario autorizó el 2026-12-12 `Gestión cambiaria` para operación comercial interna FISC-01 y confirmó `FX_CONTINGENCY_ENABLED=true` activo en Cloudflare `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos como secretos encriptados.
 - `AC-6` aprobado solo para alcance interno FISC-01. Presupuesto USD $0.
 - `BCV_SYNC_ENABLED=false` permanece en Worker Cloudflare `micro-app-bcv-sync`. FISC-01 es comprobante interno, no factura fiscal SENIAT. SENIAT y uso público/terceros siguen `BLOCKED / NOT READY`.

@@ -1,13 +1,16 @@
 # Registro de recursos — estado vigente 2026-12-12
 
-**Corte vigente — 2026-12-12 — main `3ee41a1a0104659af0f29c139186f9705b14446d`.** `PRODUCTION: NOT READY`; **Issue #53 OPEN/P0** y **AC-6 OPEN**. Alcance autorizado de FISC-01 exclusivamente como comprobante de control interno, no factura fiscal SENIAT. Presupuesto **USD $0**. Se mantienen `BCV_SYNC_ENABLED=false` y `FX_CONTINGENCY_ENABLED=false`; la sincronización oficial BCV corre mediante `.github/workflows/bcv-sync.yml`.
+**Corte documental único — 2026-12-12 — base main 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb.** El propietario confirma PRODUCTION: READY exclusivamente para operación comercial interna FISC-01, con presupuesto USD $0. FISC-01 es comprobante de control interno y **no** factura fiscal SENIAT. Issue #53 está CLOSED (completed) por BTF14 desde 2026-12-02T00:52:05Z; no reabrirla ni describirla como OPEN/P0.
 
-- Neon PostgreSQL 18: migraciones `0001–0035`; Run #23 (`48922415140`): 35 applied / 0 pending; assertions `0019–0035`.
-- Roles DB: `migrator`, `runtime`, `bcv_sync`, `backup`.
-- Evidencia: `backup.yml` #42–#46; `backup-real-restore.yml` #7; `bcv-sync.yml` #26–#31.
-- Flags congeladas: `BCV_SYNC_ENABLED=false` (Worker Cloudflare) y `FX_CONTINGENCY_ENABLED=false`; AC-6 OPEN.
-- Coste aprobado: $0.
+**Evidencia del corte:** migraciones 0001–0035 verificadas en Neon main por neon-main-migrations.yml Run #23 / 48922415140 (35 applied / 0 pending; assertions 0019–0035); arreglo BCV integrado en 3ee41a1a0104659af0f29c139186f9705b14446d y migración 0035 en c26eb94e74a12e63a8bdf36b243c2d489f15527e; bcv-sync.yml schedule Run 48929735517 y ejecución manual normal Run 48933603910, ambas SUCCESS; backups 48876577546 / 48902269309 y restore aislado 48876986382, SUCCESS. El restore aislado no es simulacro de caída total ni medición RTO; RPO real tampoco está medido.
 
+**Límites que permanecen congelados:** AC-6 OPEN; FX_CONTINGENCY_ENABLED=false (contingencia manual bloqueada); BCV_SYNC_ENABLED=false en el Worker Cloudflare (sincronización oficial por GitHub Actions); facturación SENIAT y uso comercial público/terceros = BLOCKED / NOT READY. No ampliar el alcance FISC-01 ni modificar flags, Neon main, Cloudflare, secretos o billing.
+
+- **BCV automático:** workflow .github/workflows/bcv-sync.yml; Run schedule 48929735517 SUCCESS; Run manual 48933603910 SUCCESS (force_sync=false). Worker Cloudflare permanece deshabilitado.
+- **Respaldo:** backup.yml Runs 48876577546 y 48902269309 SUCCESS; backup-real-restore.yml Run 48876986382 SUCCESS en restore aislado. No afirmar RTO total/RPO medidos.
+- **Base de datos:** PostgreSQL 18; migraciones 0001–0035; Run #23 48922415140; 35 applied / 0 pending.
+- **Alertas BCV:** upstream externo y entrega/ACK externo siguen siendo riesgo/pendiente operativo; no declarar configurado el monitor externo.
+- **Coste y límites:** USD $0; no activar servicios pagos, cambios de billing, secretos ni infraestructura.
 
 ## Snapshots históricos supersedidos
 

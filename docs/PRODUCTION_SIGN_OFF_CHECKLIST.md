@@ -4,6 +4,7 @@
 
 ## Corte vigente — 2026-12-12
 
+- [x] Issue #53 CLOSED (`completed`) desde 2026-12-02T00:52:05Z.
 - [x] Aprobación propietaria de Gestión cambiaria para operación interna FISC-01.
 - [x] Propietario confirma `FX_CONTINGENCY_ENABLED=true` activo en Cloudflare `micro-app-api` y ambos secretos PIN activos.
 - [x] Presupuesto USD $0.

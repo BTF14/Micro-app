@@ -8,8 +8,6 @@
 
 **Límites que permanecen congelados:** AC-6 OPEN; FX_CONTINGENCY_ENABLED=false (contingencia manual bloqueada); BCV_SYNC_ENABLED=false en el Worker Cloudflare (sincronización oficial por GitHub Actions); facturación SENIAT y uso comercial público/terceros = BLOCKED / NOT READY. No ampliar el alcance FISC-01 ni modificar flags, Neon main, Cloudflare, secretos o billing.
 
-**Evidencia técnica del corte:** neon-main-migrations.yml Run #23 48922415140 (35 applied / 0 pending; assertions 0019–0035); BCV runner integrado en 3ee41a1a0104659af0f29c139186f9705b14446d; schedule 48929735517 y ejecución manual 48933603910 SUCCESS; backup 48876577546 / 48902269309 y restore aislado 48876986382 SUCCESS. La restauración aislada no acredita RTO de caída total y el RPO real sigue sin medirse.
-
 **Pendientes operativos, no bloqueantes para el alcance FISC-01 ya aprobado:** observar la estabilidad automática de BCV en próximos días hábiles y probar manejo/ACK de alertas; ejecutar un simulacro API/UI de restore efímero para estimar RTO; continuar backlog v1.2 con devoluciones/reversos. La disponibilidad del upstream BCV es externa.
 
 **Fuera de alcance / bloqueado:** contingencia manual AC-6, SENIAT y uso público/terceros. No habilitar estas capacidades sin su revisión/aprobación separada. WCAG 2.2 AA y accesibilidad formal quedan en v1.2, no son gate para este READY interno.
@@ -18,7 +16,7 @@
 
 ## Snapshots históricos supersedidos
 
-Los cortes, decisiones y checklists inferiores se conservan exclusivamente para trazabilidad histórica. Ninguna declaración inferior de `PRODUCTION: NOT READY`, Issue #53 OPEN, freeze comercial, pendientes BCV o estado de migraciones reemplaza el corte vigente de 2026-12-01.
+Los cortes, decisiones y checklists inferiores se conservan exclusivamente para trazabilidad histórica. Ninguna declaración inferior de `PRODUCTION: NOT READY`, Issue #53 OPEN, freeze comercial, pendientes BCV o estado de migraciones reemplaza el corte vigente de 2026-12-12.
 
 ---
 

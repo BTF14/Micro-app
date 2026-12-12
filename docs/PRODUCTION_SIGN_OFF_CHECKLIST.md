@@ -10,8 +10,6 @@
 
 **Límites que permanecen congelados:** AC-6 OPEN; FX_CONTINGENCY_ENABLED=false (contingencia manual bloqueada); BCV_SYNC_ENABLED=false en el Worker Cloudflare (sincronización oficial por GitHub Actions); facturación SENIAT y uso comercial público/terceros = BLOCKED / NOT READY. No ampliar el alcance FISC-01 ni modificar flags, Neon main, Cloudflare, secretos o billing.
 
-**Evidencia del corte:** migraciones 0001–0035, Run #23 48922415140 (35 applied / 0 pending); BCV runner/preflight integrado en 3ee41a1a0104659af0f29c139186f9705b14446d; schedule 48929735517 y manual 48933603910 SUCCESS; backup 48876577546 / 48902269309 y restore aislado 48876986382 SUCCESS. El restore no es simulacro de caída total ni prueba RTO/RPO operacionales.
-
 ## Evidencia y límites de sign-off
 - [x] Aprobación del propietario para operación interna FISC-01; presupuesto USD $0.
 - [x] Issue #53 CLOSED por BTF14 el 2026-12-02 (completed).

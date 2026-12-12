@@ -104,7 +104,7 @@ export default function QuickProductLookup({
   const [hasSearched, setHasSearched] = useState(false);
   const [error, setError] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [fxState, setFxState] = useState<FxLookupState | null>(null);
+  const [fxState, setFxState] = useState<{ branchId: string; data: FxLookupState } | null>(null);
   const [fxNow, setFxNow] = useState(() => Date.now());
   const requestSequence = useRef(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -218,7 +218,7 @@ export default function QuickProductLookup({
     void apiRequest<FxLookupState>(
       `${base}/branches/${encodeURIComponent(branchId)}/fx-contingency`,
     ).then((result) => {
-      if (active) setFxState(result ?? null);
+      if (active) setFxState(result ? { branchId, data: result } : null);
     }).catch(() => {
       if (active) setFxState(null);
     });
@@ -226,8 +226,8 @@ export default function QuickProductLookup({
   }, [base, branchId, exchangeRateStatus]);
 
   useEffect(() => {
-    const expiry = fxState?.authorization?.expires_at;
-    if (!fxState?.commercial_enabled || !expiry) return;
+    const expiry = fxState?.data.authorization?.expires_at;
+    if (!fxState?.data.commercial_enabled || !expiry) return;
     const expiresAt = new Date(expiry).getTime();
     const remaining = expiresAt - Date.now();
     if (!Number.isFinite(expiresAt) || remaining <= 0) {
@@ -366,8 +366,9 @@ export default function QuickProductLookup({
     searchInputRef.current?.focus();
   };
 
-  const activeManualFx = fxState?.commercial_enabled === true && fxState.authorization &&
-    new Date(fxState.authorization.expires_at).getTime() > fxNow ? fxState.authorization : null;
+  const branchFx = fxState?.branchId === branchId ? fxState.data : null;
+  const activeManualFx = branchFx?.commercial_enabled === true && branchFx.authorization &&
+    new Date(branchFx.authorization.expires_at).getTime() > fxNow ? branchFx.authorization : null;
   const usingManualFx = exchangeRateStatus !== "current" && activeManualFx !== null;
   const effectiveRate = exchangeRateStatus === "current" && exchangeRate !== null
     ? exchangeRate

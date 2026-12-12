@@ -746,15 +746,36 @@ describe.skipIf(!safeDb)("FX contingency PostgreSQL integration — PG-01..PG-33
       env,
     );
     expect(unassignedRead.status).toBe(403);
-    const mutation = await app.fetch(
-      new Request("https://api.example/api/orgs/" + organizationId + "/branches/" + assignedBranch + "/fx-contingency", {
-        method: "POST",
-        headers: { Cookie: cookie, Origin: "https://micro-app.example", "Content-Type": "application/json" },
-        body: JSON.stringify({ rate: "102.00000000", reason: "inventory role must remain read-only", expires_at: safeExpiry(), pin: "12345678" }),
+    const mutationHeaders = { Cookie: cookie, Origin: "https://micro-app.example", "Content-Type": "application/json" };
+    const authorizationBody = JSON.stringify({
+      rate: "102.00000000",
+      reason: "inventory role must remain read-only",
+      expires_at: safeExpiry(),
+      pin: "12345678",
+    });
+    const createMutation = await app.fetch(
+      new Request("https://api.example/api/orgs/" + organizationId + "/branches/" + assignedBranch + "/fx-contingency/authorizations", {
+        method: "POST", headers: mutationHeaders, body: authorizationBody,
       }),
       env,
     );
-    expect(mutation.status).toBe(403);
+    const renewMutation = await app.fetch(
+      new Request("https://api.example/api/orgs/" + organizationId + "/branches/" + assignedBranch + "/fx-contingency/authorizations/" + authorizationId + "/renew", {
+        method: "POST", headers: mutationHeaders, body: authorizationBody,
+      }),
+      env,
+    );
+    const revokeMutation = await app.fetch(
+      new Request("https://api.example/api/orgs/" + organizationId + "/branches/" + assignedBranch + "/fx-contingency/authorizations/" + authorizationId + "/revoke", {
+        method: "POST",
+        headers: mutationHeaders,
+        body: JSON.stringify({ pin: "12345678", reason: "inventory role must remain read-only" }),
+      }),
+      env,
+    );
+    expect(createMutation.status).toBe(403);
+    expect(renewMutation.status).toBe(403);
+    expect(revokeMutation.status).toBe(403);
     const active = await admin.query<{ id: string }>(
       "SELECT id FROM public.fx_contingency_authorizations WHERE organization_id=$1 AND branch_id=$2 AND status='active'",
       [organizationId, assignedBranch],

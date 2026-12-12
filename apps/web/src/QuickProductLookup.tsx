@@ -418,7 +418,7 @@ export default function QuickProductLookup({
 
       {error && <p className="catalog-error" role="alert">{error}</p>}
       {usingManualFx && activeManualFx && (
-        <p className="catalog-price-unavailable" role="status" aria-live="polite">
+        <p className="quick-lookup-fx-warning" role="status" aria-live="polite">
           Conversión con tasa manual de contingencia (no oficial BCV). Válida hasta {formatExpiry(activeManualFx.expires_at)}.
         </p>
       )}

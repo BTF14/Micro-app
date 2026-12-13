@@ -256,7 +256,8 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     }
     const belowPreview = await request(owner, "preview", "physical", "sku,quantity\nCSV-FRACTIONAL,2");
     expect(belowPreview.status).toBe(200);
-    const belowPlan = await belowPreview.json() as { warnings: Array<{ code: string }>; canonical_hash: string };
+    const belowPlan = await belowPreview.json() as { can_apply: boolean; warnings: Array<{ code: string }>; canonical_hash: string };
+    expect(belowPlan.can_apply).toBe(false);
     expect(belowPlan.warnings).toEqual([expect.objectContaining({ code: "COUNT_BELOW_RESERVED_STOCK" })]);
     const freshPreview = await request(owner, "preview", "physical", "sku,quantity\nCSV-FRACTIONAL,2");
     const freshPlan = await freshPreview.json() as { canonical_hash: string };

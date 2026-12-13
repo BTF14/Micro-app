@@ -1,6 +1,6 @@
 # ODD task: branch-scoped inventory CSV bulk import
 
-- Status: in progress
+- Status: implementation committed on feature branch; exact-HEAD CI and final review pending
 - Issue / PR: new PR against `main` (not yet opened)
 - Owner / reviewer: BTF14 / independent review pending
 - Started: 2026-12-13
@@ -56,12 +56,12 @@ Excluded / prohibited:
 
 | Task | Expected result | Validation / evidence | Status |
 |---|---|---|---|
-| Verify baseline | exact main SHA and requested code contracts inspected | main SHA `ff71bedb44a6467dd401172684e4dfcfd0a417d4`; branch created from that SHA; receipt/count/lock/auth/rate-limit/index and requested UI files inspected | completed |
-| Inspect database contracts and repository gates | know existing SQL function, schema constraints, test patterns and ODD validator requirements | read-only inspection of migrations 0006/0025 and existing PostgreSQL integration suites; finish targeted inspection before source changes | in progress |
-| Implement parser and API | secure preview/apply with exact decimal/hash/authorization semantics | parser/unit tests and PostgreSQL runtime-login integration tests | pending |
-| Implement frontend | two-step Inventory CSV import, gated by canManageInventory | panel tests and InventoryPanel integration tests | pending |
-| Update ODD docs | preserve history and satisfy repository validator | run repository ODD documentation validation in CI | pending |
-| Review diff and open PR | only intended paths changed, PR against main, no merge | exact base/head SHA, changed file list, required CI/check-run results | pending |
+| Verify baseline | exact main SHA and requested code contracts inspected | live `main` SHA `ff71bedb44a6467dd401172684e4dfcfd0a417d4`; feature branch created from that SHA; requested receipt/count/lock/auth/rate-limit/index and UI files inspected | completed |
+| Inspect database contracts and repository gates | know existing SQL function, schema constraints, test patterns and ODD validator requirements | read-only inspection of migrations 0006/0019/0025, `create_inventory_receipt` signature/body/grant, count lifecycle, lock helpers, authorization and ODD validator | completed |
+| Implement parser and API | secure preview/apply with exact decimal/hash/authorization semantics | `apps/api/src/inventory-import.ts`; registered in `index.ts`; unit + PostgreSQL integration suites added; CI run pending | implemented; verification pending |
+| Implement frontend | two-step Inventory CSV import, gated by canManageInventory | `InventoryCsvImportPanel.tsx`, `InventoryPanel.tsx`, `catalog.css`; component and panel tests added | implemented; verification pending |
+| Update ODD docs | preserve history and satisfy repository validator | this task record added; PR will trigger `tools/validate-agent-docs.py` and its unittest suite | recorded; validation pending |
+| Review diff and open PR | only intended paths changed, PR against main, no merge | full compare, exact base/head SHA, required CI/check-runs and ODD docs validation | pending |
 
 ## Technical decisions
 
@@ -82,3 +82,16 @@ Excluded / prohibited:
 - Limitations not verified: PostgreSQL integration results and final CI pending
 - Residual risks: pending implementation and independent review
 - Next step: finish read-only schema/test/ODD gate inspection, then implement and validate in the feature branch; do not merge.
+
+
+## Implementation evidence — 2026-12-13
+
+- Backend source: `apps/api/src/inventory-import.ts`; route registration: `apps/api/src/index.ts`.
+- Frontend: `apps/web/src/InventoryCsvImportPanel.tsx`; gated integration: `apps/web/src/InventoryPanel.tsx`; styles appended to `apps/web/src/catalog.css`.
+- Tests: `apps/api/src/inventory-import.test.ts`, `apps/api/src/inventory-import.integration.test.ts`, `apps/web/src/InventoryCsvImportPanel.test.tsx`, and added visibility/opening coverage in `apps/web/src/InventoryPanel.test.tsx`.
+- CI: added a PostgreSQL integration step using `DATABASE_URL="$RUNTIME_DATABASE_URL"` and `DATABASE_URL_ADMIN="$ADMIN_DATABASE_URL"`; it runs against the disposable CI database, not Neon main.
+- Runtime principal naming: the existing migration grants `public.create_inventory_receipt` to `microapp_runtime`; the PostgreSQL integration step uses the repository's `RUNTIME_DATABASE_URL` login. No new database role or grant is requested.
+- Physical apply follows tenant/branch authorization → warehouse mutex → product share-read → idempotency document claim → balance-lock helper → reserved-stock revalidation → count lines → confirmed state → non-zero ledger movements → audit, in one transaction. Below-reserved stock throws an abort sentinel so the transaction rolls back the newly claimed document.
+- Preview uses read-only authorization and non-locking reads; no `FOR UPDATE`, `FOR SHARE`, or warehouse/balance lock helper is called on preview.
+- No migration file, Neon resource, Cloudflare resource, secret, `wrangler.toml`, BCV workflow, or backup workflow was modified. CI workflow change is limited to registering the new disposable PostgreSQL integration test.
+- No tests have yet been claimed as passed; the exact-HEAD PR workflows are the next verification gate.

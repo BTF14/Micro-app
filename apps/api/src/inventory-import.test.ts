@@ -51,12 +51,12 @@ describe("inventory import CSV parser", () => {
   });
 
   it("accepts exactly 256 KiB and exactly 500 data rows", () => {
-    const prefix = "sku,quantity\\nA,";
+    const prefix = "sku,quantity\nA,";
     const exactSize = prefix + "1".repeat(256 * 1024 - prefix.length);
     expect(new TextEncoder().encode(exactSize).byteLength).toBe(256 * 1024);
     expect(() => parseInventoryImportCsv(exactSize, "physical")).not.toThrow();
-    const rows = Array.from({ length: 500 }, (_, index) => "SKU-" + index + ",1").join("\\n");
-    expect(parseInventoryImportCsv("sku,quantity\\n" + rows, "physical").rows).toHaveLength(500);
+    const rows = Array.from({ length: 500 }, (_, index) => "SKU-" + index + ",1").join("\n");
+    expect(parseInventoryImportCsv("sku,quantity\n" + rows, "physical").rows).toHaveLength(500);
   });
 
   it("enforces 256 KiB, 500 rows and exact decimal scale without floating point", () => {

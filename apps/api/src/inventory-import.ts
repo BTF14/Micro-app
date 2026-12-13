@@ -12,7 +12,7 @@ const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 const HASH_PATTERN = /^[a-f0-9]{64}$/;
 export const INVENTORY_IMPORT_MAX_CSV_BYTES = 256 * 1024;
 export const INVENTORY_IMPORT_MAX_ROWS = 500;
-const MAX_JSON_BYTES = INVENTORY_IMPORT_MAX_CSV_BYTES + 16 * 1024;
+const MAX_JSON_BYTES = 2 * 1024 * 1024;
 type Mode = "receipt" | "physical";
 type Delimiter = "auto" | "," | ";";
 type ResolvedDelimiter = "," | ";";
@@ -24,6 +24,9 @@ type BalanceRow = { product_id: string; on_hand_quantity: string; reserved_quant
 
 export class InventoryImportCsvError extends Error {
   constructor(readonly code: string, message: string) { super(message); this.name = "InventoryImportCsvError"; }
+}
+class CountBelowReservedError extends Error {
+  constructor(readonly sku: string, readonly reserved: string) { super("COUNT_BELOW_RESERVED_STOCK"); this.name = "CountBelowReservedError"; }
 }
 
 function postgresCode(error: unknown): string | undefined {
@@ -349,7 +352,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
           for (const row of ordered) {
             const balance = balanceByProduct.get(row.product_id!);
             const reserved = balance?.reserved_quantity ?? "0.000";
-            if (decimalUnits(row.quantity, 3) < decimalUnits(reserved, 3)) return { kind: "below_reserved" as const, sku: row.sku, reserved };
+            if (decimalUnits(row.quantity, 3) < decimalUnits(reserved, 3)) throw new CountBelowReservedError(row.sku, reserved);
           }
           for (const row of ordered) {
             const balance = balanceByProduct.get(row.product_id!);
@@ -395,7 +398,6 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
         if (result.kind === "invalid_rows") return c.json({ error: "INVALID_IMPORT_ROWS", message: "Corrige los errores indicados antes de continuar.", errors: result.errors, rows: result.rows }, 400);
         if (result.kind === "hash_mismatch") return c.json({ error: "HASH_MISMATCH", message: "Los datos cambiaron desde la previsualización. Vuelve a previsualizar." }, 409);
         if (result.kind === "idempotency_conflict" || result.kind === "idempotency_incomplete") return c.json({ error: "IDEMPOTENCY_KEY_REUSED", message: "La clave de idempotencia ya fue utilizada por otra operación." }, 409);
-        if (result.kind === "below_reserved") return c.json({ error: "COUNT_BELOW_RESERVED_STOCK", message: "La cantidad contada es inferior a las existencias reservadas.", sku: result.sku, reserved_quantity: result.reserved }, 409);
         if (result.kind === "replayed") return c.json({ id: result.id, status: "confirmed", mode: result.mode, replayed: true }, 200);
         if (result.kind === "applied") return c.json({ id: result.id, status: "recorded", mode: result.mode, replayed: result.replayed }, result.replayed ? 200 : 201);
         if (result.kind === "preview") {
@@ -409,6 +411,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
         }
         throw new Error("INVENTORY_IMPORT_UNEXPECTED_RESULT");
       } catch (error) {
+        if (error instanceof CountBelowReservedError) return c.json({ error: "COUNT_BELOW_RESERVED_STOCK", message: "La cantidad contada es inferior a las existencias reservadas.", sku: error.sku, reserved_quantity: error.reserved }, 409);
         const code = postgresCode(error), message = error instanceof Error ? error.message : "";
         if (code === "55P03") return c.json({ error: "INVENTORY_LOCK_TIMEOUT", message: "El inventario está siendo actualizado por otra operación. Inténtalo de nuevo." }, 409);
         if (code === "23505") return c.json({ error: "IDEMPOTENCY_KEY_REUSED", message: "La clave de idempotencia ya fue utilizada por otra operación." }, 409);

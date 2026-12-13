@@ -222,6 +222,8 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     expect(cashierPreview.status).toBe(403);
     const cashierApply = await request(cashier, "apply", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,0", { key: "cashier-denied-" + crypto.randomUUID() });
     expect(cashierApply.status).toBe(403);
+    const cashierAdjust = await request(cashier, "preview", "physical", "sku,quantity\\nCSV-FRACTIONAL,1");
+    expect(cashierAdjust.status).toBe(403);
     const outside = await request(inventory, "preview", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,0", { branch: otherBranchId, warehouse: otherWarehouseId });
     expect(outside.status).toBe(403);
     const wrongWarehouse = await request(owner, "preview", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,0", { branch: branchId, warehouse: otherWarehouseId });

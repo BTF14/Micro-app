@@ -403,7 +403,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
         if (result.kind === "preview") {
           const errors = parsed.errors;
           return c.json({
-            delimiter: result.delimiter, canonical_hash: result.hash, can_apply: result.errors.length === 0,
+            delimiter: result.delimiter, canonical_hash: result.hash, can_apply: result.errors.length === 0 && result.warnings.length === 0,
             summary: { total_rows: result.rows.length, errors: result.errors.length, warnings: result.warnings.length },
             items: result.rows.map((row) => ({ row: row.row, sku: row.sku, name: row.name ?? null, current_quantity: row.current_quantity ?? "0.000", reserved_quantity: row.reserved_quantity ?? "0.000", entered_quantity: row.quantity, delta: row.delta ?? "0.000", estimated_quantity: row.estimated_quantity ?? "0.000", action: result.errors.some((error) => error.row === row.row) ? "invalid" : "ready", errors: result.errors.filter((error) => error.row === row.row) })),
             errors: result.errors, warnings: result.warnings,

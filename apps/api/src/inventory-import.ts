@@ -213,11 +213,11 @@ function parseInput(value: unknown, applying: boolean): Input | null {
 function addError(errors: RowError[], row: number, field: string, code: string, message: string): void {
   errors.push({ row, field, code, message });
 }
-async function resolveRows(tx: DatabaseClient, organizationId: string, branchId: string, warehouseId: string, mode: Mode, parsed: ParsedCsv): Promise<{ rows: ImportRow[]; errors: RowError[]; warnings: RowError[]; warehouseExists: boolean }> {
+async function resolveRows(tx: DatabaseClient, organizationId: string, branchId: string, warehouseId: string, mode: Mode, parsed: ParsedCsv, lockProducts: boolean): Promise<{ rows: ImportRow[]; errors: RowError[]; warnings: RowError[]; warehouseExists: boolean }> {
   const errors = [...parsed.errors], warnings: RowError[] = [];
   const skus = [...new Set(parsed.rows.map((row) => row.sku).filter(Boolean))];
   const products = await tx.query<ProductRow>(
-    "SELECT id,sku,name,quantity_mode,is_active FROM public.products WHERE organization_id=$1 AND sku=ANY($2::text[])",
+    "SELECT id,sku,name,quantity_mode,is_active FROM public.products WHERE organization_id=$1 AND sku=ANY($2::text[])" + (lockProducts ? " FOR SHARE" : ""),
     [organizationId, skus],
   );
   const bySku = new Map(products.rows.map((product) => [product.sku.toLocaleLowerCase("en-US"), product]));
@@ -300,19 +300,19 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
             return { kind: "forbidden" as const };
           }
           const branch = auth.context;
-          const resolved = await resolveRows(tx, branch.organizationId, branch.branchId, warehouseId, input.mode, parsed);
+          const resolved = await resolveRows(tx, branch.organizationId, branch.branchId, warehouseId, input.mode, parsed, action === "apply");
           if (!resolved.warehouseExists) return { kind: "warehouse_not_found" as const, errors: resolved.errors };
-          if (resolved.errors.length) return { kind: "invalid_rows" as const, rows: resolved.rows, errors: resolved.errors, warnings: resolved.warnings };
           const rows = resolved.rows;
           const hash = await canonicalHash({ organizationId: branch.organizationId, branchId: branch.branchId, warehouseId, mode: input.mode, reason: input.reason, rows });
-          if (action === "preview") return { kind: "preview" as const, rows, warnings: resolved.warnings, hash, delimiter: parsed.delimiter };
+          if (action === "preview") return { kind: "preview" as const, rows, errors: resolved.errors, warnings: resolved.warnings, hash, delimiter: parsed.delimiter };
+          if (resolved.errors.length) return { kind: "invalid_rows" as const, rows, errors: resolved.errors, warnings: resolved.warnings };
           if (input.expected_hash !== hash) return { kind: "hash_mismatch" as const };
           const ordered = [...rows].sort((a, b) => a.product_id!.localeCompare(b.product_id!));
           if (input.mode === "receipt") {
             const lines = ordered.map((row) => ({ product_id: row.product_id!, quantity: canonicalDecimal(row.quantity, 3), unit_cost_usd: canonicalDecimal(row.unit_cost_usd!, 4) }));
             const created = await tx.query<{ receipt_id: string; replayed: boolean }>(
               "SELECT receipt_id,replayed FROM public.create_inventory_receipt($1,$2,$3,$4,$5,$6,$7,$8::jsonb)",
-              [branch.organizationId, branch.branchId, warehouseId, branch.userId, input.reason, idempotencyKey, hash, JSON.stringify(lines)],
+              [branch.organizationId, branch.branchId, warehouseId, branch.userId, input.reason, idempotencyKey!, hash, JSON.stringify(lines)],
             );
             if (!created.rows[0]) throw new Error("INVENTORY_RECEIPT_RESULT_MISSING");
             return { kind: "applied" as const, id: created.rows[0].receipt_id, replayed: created.rows[0].replayed, mode: input.mode };
@@ -397,10 +397,10 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
         if (result.kind === "preview") {
           const errors = parsed.errors;
           return c.json({
-            delimiter: result.delimiter, canonical_hash: result.hash, can_apply: errors.length === 0,
-            summary: { total_rows: result.rows.length, errors: errors.length, warnings: result.warnings.length },
-            items: result.rows.map((row) => ({ row: row.row, sku: row.sku, name: row.name ?? null, current_quantity: row.current_quantity ?? "0.000", reserved_quantity: row.reserved_quantity ?? "0.000", entered_quantity: row.quantity, delta: row.delta ?? "0.000", estimated_quantity: row.estimated_quantity ?? "0.000", action: errors.some((error) => error.row === row.row) ? "invalid" : "ready", errors: errors.filter((error) => error.row === row.row) })),
-            errors, warnings: result.warnings,
+            delimiter: result.delimiter, canonical_hash: result.hash, can_apply: result.errors.length === 0,
+            summary: { total_rows: result.rows.length, errors: result.errors.length, warnings: result.warnings.length },
+            items: result.rows.map((row) => ({ row: row.row, sku: row.sku, name: row.name ?? null, current_quantity: row.current_quantity ?? "0.000", reserved_quantity: row.reserved_quantity ?? "0.000", entered_quantity: row.quantity, delta: row.delta ?? "0.000", estimated_quantity: row.estimated_quantity ?? "0.000", action: result.errors.some((error) => error.row === row.row) ? "invalid" : "ready", errors: result.errors.filter((error) => error.row === row.row) })),
+            errors: result.errors, warnings: result.warnings,
           }, 200);
         }
         throw new Error("INVENTORY_IMPORT_UNEXPECTED_RESULT");

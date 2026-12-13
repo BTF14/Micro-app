@@ -190,6 +190,23 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     expect(after.rows).toEqual(before.rows);
   });
 
+  it("keeps preview free of exclusive product and warehouse locks and validates apply guards", async () => {
+    await admin.query("BEGIN");
+    try {
+      await admin.query("SELECT id FROM public.warehouses WHERE id=$1 FOR UPDATE", [warehouseId]);
+      await admin.query("SELECT id FROM public.products WHERE id=$1 FOR UPDATE", [fractionalProductId]);
+      const preview = await request(owner, "preview", "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,1,0");
+      expect(preview.status).toBe(200);
+    } finally {
+      await admin.query("ROLLBACK");
+    }
+    const missingKey = await request(owner, "apply", "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,1,0", { key: "" });
+    expect(missingKey.status).toBe(400);
+    await expect(missingKey.json()).resolves.toMatchObject({ error: "INVALID_IDEMPOTENCY_KEY" });
+    const invalidReason = await request(owner, "preview", "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,1,0", { reason: "Motivo\\u0001inválido" });
+    expect(invalidReason.status).toBe(400);
+  });
+
   it("records receipt lines through create_inventory_receipt under microapp_runtime and replays idempotently", async () => {
     const key = "csv-receipt-" + crypto.randomUUID();
     const { preview, applied } = await previewApply(owner, "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,2.500,1.2500", key);

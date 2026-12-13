@@ -49,7 +49,8 @@ describe("InventoryCsvImportPanel", () => {
     expect(container.textContent).toContain("sku,quantity,unit_cost_usd");
     const mode = container.querySelector<HTMLSelectElement>("select")!;
     await act(async () => { setValue(mode, "physical"); });
-    expect(container.textContent).toContain("sku,quantity[,unit_cost_usd]");
+    expect(container.textContent).toContain("sku,quantity");
+    expect(container.textContent).toContain("Encabezado opcional adicional: unit_cost_usd");
     await act(async () => { setValue(mode, "receipt"); });
     const reason = container.querySelector<HTMLInputElement>('input[maxlength="500"]')!;
     const fileInput = container.querySelector<HTMLInputElement>('input[type="file"]')!;

@@ -98,7 +98,11 @@ export default function InventoryCsvImportPanel({ organizationId, branchId, ware
       setApplied(result); onImported();
     } catch (error) {
       setAlert(error instanceof Error ? error.message : "No se pudo aplicar la importación. Puedes intentarlo de nuevo.");
-      if (error instanceof ApiError) setServerErrors(parseErrors((error.data as { errors?: unknown } | undefined)?.errors));
+      if (error instanceof ApiError) {
+        const data = error.data as { error?: string; errors?: unknown } | undefined;
+        setServerErrors(parseErrors(data?.errors));
+        if (data?.error === "HASH_MISMATCH") { setPreview(null); setIdempotencyKey(null); }
+      }
     } finally { setBusy(false); }
   }
   const errors = [...(preview?.errors ?? []), ...serverErrors]

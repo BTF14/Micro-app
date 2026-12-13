@@ -196,7 +196,7 @@ async function readBoundedBody(request: Request): Promise<string | null> {
     const bytes = new Uint8Array(size);
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
   } catch {
     try { await reader.cancel(); } catch { /* no-op */ }
     return null;
@@ -269,7 +269,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
   for (const action of ["preview", "apply"] as const) {
     app.post(root + "/" + action, async (c) => {
       c.header("Cache-Control", "private, no-store");
-      const { organizationId, branchId, warehouseId } = c.req.param();
+      const { organizationId, branchId, warehouseId } = c.req.param() as { organizationId: string; branchId: string; warehouseId: string };
       if (![organizationId, branchId, warehouseId].every((id) => UUID_PATTERN.test(id))) return c.json({ error: "INVALID_RESOURCE", message: "Los identificadores no son válidos." }, 400);
       if (!isTrustedOrigin(c.req.header("Origin"), c.env.FRONTEND_ORIGIN)) return c.json({ error: "ORIGIN_NOT_ALLOWED", message: "Origen no autorizado." }, 403);
       if (!/^application\/json(?:\s*;|$)/i.test(c.req.header("Content-Type") ?? "")) return c.json({ error: "UNSUPPORTED_MEDIA_TYPE", message: "Se requiere application/json." }, 415);
@@ -304,7 +304,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
             if (auth.reason === "branch_out_of_scope") return { kind: "branch_denied" as const };
             return { kind: "forbidden" as const };
           }
-          const branch = auth.context;
+          const branch = auth.context as { organizationId: string; branchId: string; userId: string };
           if (action === "apply" && input.mode === "physical") {
             const warehouseLocks = await lockInventoryWarehouses(tx, branch.organizationId, [{ warehouseId, branchId: branch.branchId }]);
             if (!warehouseLocks) return { kind: "warehouse_not_found" as const, errors: [] as RowError[] };
@@ -401,7 +401,6 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
         if (result.kind === "replayed") return c.json({ id: result.id, status: "confirmed", mode: result.mode, replayed: true }, 200);
         if (result.kind === "applied") return c.json({ id: result.id, status: "recorded", mode: result.mode, replayed: result.replayed }, result.replayed ? 200 : 201);
         if (result.kind === "preview") {
-          const errors = parsed.errors;
           return c.json({
             delimiter: result.delimiter, canonical_hash: result.hash, can_apply: result.errors.length === 0 && result.warnings.length === 0,
             summary: { total_rows: result.rows.length, errors: result.errors.length, warnings: result.warnings.length },

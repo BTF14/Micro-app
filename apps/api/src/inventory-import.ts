@@ -94,7 +94,8 @@ function parseDecimal(raw: string, delimiter: ResolvedDelimiter, scale: 3 | 4): 
   const value = raw.trim();
   if (!value || (delimiter === ";" && value.includes("."))) return null;
   const canonical = delimiter === ";" ? value.replace(",", ".") : value;
-  const pattern = new RegExp("^(?:0|[1-9][0-9]{0,10})(?:\\.[0-9]{1," + scale + "})?$");
+  const maxIntegerDigits = scale === 4 ? 10 : 11;
+  const pattern = new RegExp("^(?:0|[1-9][0-9]{0," + (maxIntegerDigits - 1) + "})(?:\\\\.[0-9]{1," + scale + "})?$");
   if (!pattern.test(canonical)) return null;
   return canonicalDecimal(canonical, scale);
 }

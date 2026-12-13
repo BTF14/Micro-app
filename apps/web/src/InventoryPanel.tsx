@@ -311,7 +311,7 @@ export default function InventoryPanel({ organizationId, canManageInventory }: {
       </form>
       {error && <p className="catalog-error" role="alert">{error}</p>}
       {notice && <p className="catalog-success" role="status">{notice}</p>}
-      {showCsvImport && canManageInventory && warehouseId && <InventoryCsvImportPanel
+      {showCsvImport && canManageInventory && warehouseId && <InventoryCsvImportPanel key={branchId + ":" + warehouseId}
         organizationId={organizationId} branchId={branchId} warehouseId={warehouseId}
         onCancel={() => setShowCsvImport(false)}
         onImported={() => { setShowCsvImport(false); setNotice("Importación CSV aplicada y existencias actualizadas."); void Promise.all([fetchBalances(undefined, activeSearchRef.current), fetchReceipts()]); }}

@@ -1,7 +1,7 @@
 # ODD task: branch-scoped inventory CSV bulk import
 
 - Status: implementation committed on feature branch; exact-HEAD CI and final review pending
-- Issue / PR: new PR against `main` (not yet opened)
+- Issue / PR: [PR #443](https://github.com/BTF14/Micro-app/pull/443) — OPEN, Draft, not merged
 - Owner / reviewer: BTF14 / independent review pending
 - Started: 2026-12-13
 - Risk: critical (inventory integrity, tenant/branch isolation, runtime authorization, money and stock ledger)
@@ -61,7 +61,7 @@ Excluded / prohibited:
 | Implement parser and API | secure preview/apply with exact decimal/hash/authorization semantics | `apps/api/src/inventory-import.ts`; registered in `index.ts`; unit + PostgreSQL integration suites added; CI run pending | implemented; verification pending |
 | Implement frontend | two-step Inventory CSV import, gated by canManageInventory | `InventoryCsvImportPanel.tsx`, `InventoryPanel.tsx`, `catalog.css`; component and panel tests added | implemented; verification pending |
 | Update ODD docs | preserve history and satisfy repository validator | this task record added; PR will trigger `tools/validate-agent-docs.py` and its unittest suite | recorded; validation pending |
-| Review diff and open PR | only intended paths changed, PR against main, no merge | full compare, exact base/head SHA, required CI/check-runs and ODD docs validation | pending |
+| Review diff and open PR | only intended paths changed, PR against main, no merge | PR #443 opened Draft against main; exact final HEAD, complete changed-file inventory and final CI/check-run outcomes remain pending | in progress |
 
 ## Technical decisions
 
@@ -75,8 +75,8 @@ Excluded / prohibited:
 
 ## Closure and handoff
 
-- Final commit SHA: pending
-- PR: pending
+- Final commit SHA: pending (feature branch continues to receive validation fixes)
+- PR: #443 OPEN, Draft, base `main`, not merged
 - Checks and exact outcomes: pending
 - Acceptance criteria met / unmet: pending
 - Limitations not verified: PostgreSQL integration results and final CI pending

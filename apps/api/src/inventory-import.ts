@@ -98,7 +98,7 @@ function parseDecimal(raw: string, delimiter: ResolvedDelimiter, scale: 3 | 4): 
   if (!value || (delimiter === ";" && value.includes("."))) return null;
   const canonical = delimiter === ";" ? value.replace(",", ".") : value;
   const maxIntegerDigits = scale === 4 ? 10 : 11;
-  const pattern = new RegExp("^(?:0|[1-9][0-9]{0," + (maxIntegerDigits - 1) + "})(?:\\\\.[0-9]{1," + scale + "})?$");
+  const pattern = new RegExp("^(?:0|[1-9][0-9]{0," + (maxIntegerDigits - 1) + "})(?:\\.[0-9]{1," + scale + "})?$");
   if (!pattern.test(canonical)) return null;
   return canonicalDecimal(canonical, scale);
 }
@@ -157,7 +157,7 @@ export function parseInventoryImportCsv(csv: string, mode: Mode, requestedDelimi
     const rawCost = values.get("unit_cost_usd") ?? "";
     const costIsNull = rawCost.trim() === "" || rawCost.trim().toLowerCase() === "null";
     const unitCost = costIsNull ? null : parseDecimal(rawCost, delimiter, 4);
-    if (mode === "receipt" && unitCost === null) errors.push({ row: rowNumber, field: "unit_cost_usd", code: "UNIT_COST_REQUIRED", message: "unit_cost_usd es obligatorio y debe ser mayor o igual que cero." });
+    if (mode === "receipt" && costIsNull) errors.push({ row: rowNumber, field: "unit_cost_usd", code: "UNIT_COST_REQUIRED", message: "unit_cost_usd es obligatorio y debe ser mayor o igual que cero." });
     if (!costIsNull && unitCost === null) errors.push({ row: rowNumber, field: "unit_cost_usd", code: "INVALID_UNIT_COST", message: "unit_cost_usd debe ser un decimal no negativo de hasta 4 posiciones." });
     rows.push({ row: rowNumber, sku, quantity: quantity ?? "", unit_cost_usd: unitCost });
   });

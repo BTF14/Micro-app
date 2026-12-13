@@ -90,6 +90,7 @@ describe("InventoryCsvImportPanel", () => {
       warnings: [{ row: 2, field: "quantity", code: "COUNT_BELOW_RESERVED_STOCK", message: "Menor que reservado." }],
     }));
     await act(async () => { root.render(<InventoryCsvImportPanel organizationId={ORG} branchId={BRANCH} warehouseId={WAREHOUSE} onCancel={vi.fn()} onImported={vi.fn()} />); });
+    await act(async () => { setValue(container.querySelectorAll<HTMLSelectElement>("select")[0]!, "physical"); });
     const reason = container.querySelector<HTMLInputElement>('input[maxlength="500"]')!;
     const fileInput = container.querySelector<HTMLInputElement>('input[type="file"]')!;
     await act(async () => {

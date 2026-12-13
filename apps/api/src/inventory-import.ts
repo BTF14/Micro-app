@@ -412,7 +412,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
         throw new Error("INVENTORY_IMPORT_UNEXPECTED_RESULT");
       } catch (error) {
         if (error instanceof CountBelowReservedError) return c.json({ error: "COUNT_BELOW_RESERVED_STOCK", message: "La cantidad contada es inferior a las existencias reservadas.", sku: error.sku, reserved_quantity: error.reserved }, 409);
-        const code = postgresCode(error), message = error instanceof Error ? error.message : "";
+        const code = postgresCode(error);
         if (code === "55P03") return c.json({ error: "INVENTORY_LOCK_TIMEOUT", message: "El inventario está siendo actualizado por otra operación. Inténtalo de nuevo." }, 409);
         if (code === "23505") return c.json({ error: "IDEMPOTENCY_KEY_REUSED", message: "La clave de idempotencia ya fue utilizada por otra operación." }, 409);
         if (code === "23514" || code === "22023") return c.json({ error: "INVENTORY_CONSTRAINT_REJECTED", message: "La base de datos rechazó una línea de inventario. No se aplicaron cambios." }, 400);

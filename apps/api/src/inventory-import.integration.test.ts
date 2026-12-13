@@ -195,15 +195,15 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     try {
       await admin.query("SELECT id FROM public.warehouses WHERE id=$1 FOR UPDATE", [warehouseId]);
       await admin.query("SELECT id FROM public.products WHERE id=$1 FOR UPDATE", [fractionalProductId]);
-      const preview = await request(owner, "preview", "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,1,0");
+      const preview = await request(owner, "preview", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,0");
       expect(preview.status).toBe(200);
     } finally {
       await admin.query("ROLLBACK");
     }
-    const missingKey = await request(owner, "apply", "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,1,0", { key: "" });
+    const missingKey = await request(owner, "apply", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,0", { key: "" });
     expect(missingKey.status).toBe(400);
     await expect(missingKey.json()).resolves.toMatchObject({ error: "INVALID_IDEMPOTENCY_KEY" });
-    const invalidReason = await request(owner, "preview", "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,1,0", { reason: "Motivo\\u0001inválido" });
+    const invalidReason = await request(owner, "preview", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,0", { reason: "Motivo\u0001inválido" });
     expect(invalidReason.status).toBe(400);
   });
 
@@ -233,7 +233,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
   it("allows assigned inventory role and blocks cashier and inventory role outside its branch", async () => {
     const allowed = await previewApply(inventory, "receipt", "sku,quantity,unit_cost_usd\nCSV-INTEGER,2,0", "inventory-allowed-" + crypto.randomUUID());
     expect(allowed.applied.status).toBe(201);
-    const inventoryCount = await previewApply(inventory, "physical", "sku,quantity\\nCSV-INTEGER,3", "inventory-adjust-" + crypto.randomUUID());
+    const inventoryCount = await previewApply(inventory, "physical", "sku,quantity\nCSV-INTEGER,3", "inventory-adjust-" + crypto.randomUUID());
     expect(inventoryCount.applied.status).toBe(201);
     const cashierPreview = await request(cashier, "preview", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,0");
     expect(cashierPreview.status).toBe(403);
@@ -297,9 +297,9 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     const replay = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,6", { key, hash: preview.canonical_hash });
     expect(replay.status).toBe(200);
     await expect(replay.json()).resolves.toMatchObject({ id: count.id, replayed: true, status: "confirmed" });
-    const changedPreview = await request(owner, "preview", "physical", "sku,quantity\\nCSV-FRACTIONAL,7");
+    const changedPreview = await request(owner, "preview", "physical", "sku,quantity\nCSV-FRACTIONAL,7");
     const changedPlan = await changedPreview.json() as { canonical_hash: string };
-    const changedKey = await request(owner, "apply", "physical", "sku,quantity\\nCSV-FRACTIONAL,7", { key, hash: changedPlan.canonical_hash });
+    const changedKey = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,7", { key, hash: changedPlan.canonical_hash });
     expect(changedKey.status).toBe(409);
     const stored = await admin.query<{ status: string; lines: string; movements: string; balance: string }>(
       `SELECT c.status,

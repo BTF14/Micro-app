@@ -295,7 +295,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
       try {
         const result = await withDatabaseClient(c.env.DATABASE_URL, (db) => withDatabaseTransaction(db, async (tx) => {
           const operation = input.mode === "receipt" ? "inventory.receive" : "inventory.adjust";
-          const auth = await authorizeBranchOperation(tx, token, organizationId, branchId, operation);
+          const auth = await authorizeBranchOperation(tx, token, organizationId, branchId, operation, action === "apply");
           if (!auth.allowed) {
             if (auth.reason === "unauthenticated_or_out_of_scope") return { kind: "unauthenticated" as const };
             if (auth.reason === "branch_out_of_scope") return { kind: "branch_denied" as const };
@@ -411,8 +411,8 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
       } catch (error) {
         const code = postgresCode(error), message = error instanceof Error ? error.message : "";
         if (code === "55P03") return c.json({ error: "INVENTORY_LOCK_TIMEOUT", message: "El inventario está siendo actualizado por otra operación. Inténtalo de nuevo." }, 409);
-        if (code === "23505" && message.includes("INVENTORY_RECEIPT_IDEMPOTENCY_CONFLICT")) return c.json({ error: "IDEMPOTENCY_KEY_REUSED", message: "La clave de idempotencia ya fue utilizada por otra operación." }, 409);
-        if (code === "23514") return c.json({ error: "INVENTORY_CONSTRAINT_REJECTED", message: "La base de datos rechazó una línea de inventario. No se aplicaron cambios." }, 400);
+        if (code === "23505") return c.json({ error: "IDEMPOTENCY_KEY_REUSED", message: "La clave de idempotencia ya fue utilizada por otra operación." }, 409);
+        if (code === "23514" || code === "22023") return c.json({ error: "INVENTORY_CONSTRAINT_REJECTED", message: "La base de datos rechazó una línea de inventario. No se aplicaron cambios." }, 400);
         if (code === "42501") return c.json({ error: "FORBIDDEN", message: "No tienes permiso para operar este inventario." }, 403);
         if (code === "23503") return c.json({ error: "INVALID_PRODUCTS", message: "Uno o más productos no pertenecen al alcance de esta sucursal." }, 400);
         return c.json({ error: "INVENTORY_IMPORT_FAILED", message: "No se pudo aplicar la importación. No se aplicaron cambios." }, 500);

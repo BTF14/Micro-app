@@ -102,6 +102,21 @@ describe("inventory panel", () => {
     expect(container.textContent).toContain("Importar CSV");
   });
 
+  it("opens the CSV import workflow for an inventory manager", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ branches: [{ id: BRANCH_A, name: "Central", slug: "central" }] }))
+      .mockResolvedValueOnce(jsonResponse({ warehouses: [{ id: WAREHOUSE, code: "main", name: "Principal", is_active: true }] }))
+      .mockResolvedValueOnce(jsonResponse({ items: [balance()], nextCursor: null, limit: 25 }))
+      .mockResolvedValueOnce(jsonResponse({ receipts: [] }));
+    await renderPanel(true);
+    const importButton = [...container.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent?.trim() === "Importar CSV");
+    expect(importButton).toBeTruthy();
+    await act(async () => { importButton!.click(); });
+    expect(container.querySelector("#inventory-import-title")?.textContent).toBe("Importar CSV");
+    expect(container.textContent).toContain("Previsualizar importación");
+    expect(container.textContent).toContain("Motivo obligatorio");
+  });
+
   it("starts receipt and count quantities empty with their placeholders", async () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(jsonResponse({ branches: [{ id: BRANCH_A, name: "Central", slug: "central" }] }))

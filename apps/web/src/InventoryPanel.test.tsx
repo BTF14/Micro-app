@@ -95,9 +95,11 @@ describe("inventory panel", () => {
     await renderPanel(false);
     expect(container.textContent).not.toContain("Recibir mercancía");
     expect(container.textContent).not.toContain("Conteo físico / ajuste");
+    expect(container.textContent).not.toContain("Importar CSV");
     await renderPanel(true);
     expect(container.textContent).toContain("Recibir mercancía");
     expect(container.textContent).toContain("Conteo físico / ajuste");
+    expect(container.textContent).toContain("Importar CSV");
   });
 
   it("starts receipt and count quantities empty with their placeholders", async () => {

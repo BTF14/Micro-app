@@ -216,6 +216,8 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
   it("allows assigned inventory role and blocks cashier and inventory role outside its branch", async () => {
     const allowed = await previewApply(inventory, "receipt", "sku,quantity,unit_cost_usd\nCSV-INTEGER,2,0", "inventory-allowed-" + crypto.randomUUID());
     expect(allowed.applied.status).toBe(201);
+    const inventoryCount = await previewApply(inventory, "physical", "sku,quantity\\nCSV-INTEGER,3", "inventory-adjust-" + crypto.randomUUID());
+    expect(inventoryCount.applied.status).toBe(201);
     const cashierPreview = await request(cashier, "preview", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,0");
     expect(cashierPreview.status).toBe(403);
     const cashierApply = await request(cashier, "apply", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,0", { key: "cashier-denied-" + crypto.randomUUID() });
@@ -238,11 +240,12 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
   });
 
   it("rejects a changed preview hash before creating any inventory document", async () => {
+    const before = await admin.query<{ count: string }>("SELECT count(*)::text AS count FROM public.inventory_counts WHERE organization_id=$1", [organizationId]);
     const response = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,2", { key: "hash-mismatch-" + crypto.randomUUID(), hash: "f".repeat(64) });
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({ error: "HASH_MISMATCH" });
     const counts = await admin.query<{ count: string }>("SELECT count(*)::text AS count FROM public.inventory_counts WHERE organization_id=$1", [organizationId]);
-    expect(counts.rows[0]!.count).toBe("0");
+    expect(counts.rows[0]!.count).toBe(before.rows[0]!.count);
   });
 
   it("atomically confirms a physical count, rejects below-reserved stock, and replays a confirmed request", async () => {
@@ -275,6 +278,10 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     const replay = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,6", { key, hash: preview.canonical_hash });
     expect(replay.status).toBe(200);
     await expect(replay.json()).resolves.toMatchObject({ id: count.id, replayed: true, status: "confirmed" });
+    const changedPreview = await request(owner, "preview", "physical", "sku,quantity\\nCSV-FRACTIONAL,7");
+    const changedPlan = await changedPreview.json() as { canonical_hash: string };
+    const changedKey = await request(owner, "apply", "physical", "sku,quantity\\nCSV-FRACTIONAL,7", { key, hash: changedPlan.canonical_hash });
+    expect(changedKey.status).toBe(409);
     const stored = await admin.query<{ status: string; lines: string; movements: string; balance: string }>(
       `SELECT c.status,
         (SELECT count(*)::text FROM public.inventory_count_lines l WHERE l.organization_id=c.organization_id AND l.count_id=c.id) lines,

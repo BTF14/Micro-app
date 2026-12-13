@@ -130,6 +130,7 @@ export function parseInventoryImportCsv(csv: string, mode: Mode, requestedDelimi
   if (mode === "receipt" && !seen.has("unit_cost_usd")) throw new InventoryImportCsvError("UNIT_COST_REQUIRED", "unit_cost_usd es obligatorio para recepciones.");
   const data = records.slice(1);
   if (data.length > INVENTORY_IMPORT_MAX_ROWS) throw new InventoryImportCsvError("TOO_MANY_ROWS", "El CSV excede 500 filas de datos.");
+  if (data.length === 0) throw new InventoryImportCsvError("EMPTY_IMPORT", "El CSV debe contener al menos una fila de datos.");
   const errors: RowError[] = [];
   const rows: ImportRow[] = [];
   const firstSkuRow = new Map<string, number>();
@@ -214,11 +215,11 @@ function parseInput(value: unknown, applying: boolean): Input | null {
 function addError(errors: RowError[], row: number, field: string, code: string, message: string): void {
   errors.push({ row, field, code, message });
 }
-async function resolveRows(tx: DatabaseClient, organizationId: string, branchId: string, warehouseId: string, mode: Mode, parsed: ParsedCsv, lockProducts: boolean): Promise<{ rows: ImportRow[]; errors: RowError[]; warnings: RowError[]; warehouseExists: boolean }> {
+async function resolveRows(tx: DatabaseClient, organizationId: string, branchId: string, warehouseId: string, mode: Mode, parsed: ParsedCsv): Promise<{ rows: ImportRow[]; errors: RowError[]; warnings: RowError[]; warehouseExists: boolean }> {
   const errors = [...parsed.errors], warnings: RowError[] = [];
   const skus = [...new Set(parsed.rows.map((row) => row.sku).filter(Boolean))];
   const products = await tx.query<ProductRow>(
-    "SELECT id,sku,name,quantity_mode,is_active FROM public.products WHERE organization_id=$1 AND sku=ANY($2::text[])" + (lockProducts ? " FOR SHARE" : ""),
+    "SELECT id,sku,name,quantity_mode,is_active FROM public.products WHERE organization_id=$1 AND sku=ANY($2::text[])",
     [organizationId, skus],
   );
   const bySku = new Map(products.rows.map((product) => [product.sku.toLocaleLowerCase("en-US"), product]));
@@ -301,7 +302,11 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
             return { kind: "forbidden" as const };
           }
           const branch = auth.context;
-          const resolved = await resolveRows(tx, branch.organizationId, branch.branchId, warehouseId, input.mode, parsed, action === "apply");
+          if (action === "apply" && input.mode === "physical") {
+            const warehouseLocks = await lockInventoryWarehouses(tx, branch.organizationId, [{ warehouseId, branchId: branch.branchId }]);
+            if (!warehouseLocks) return { kind: "warehouse_not_found" as const, errors: [] as RowError[] };
+          }
+          const resolved = await resolveRows(tx, branch.organizationId, branch.branchId, warehouseId, input.mode, parsed);
           if (!resolved.warehouseExists) return { kind: "warehouse_not_found" as const, errors: resolved.errors };
           const rows = resolved.rows;
           const hash = await canonicalHash({ organizationId: branch.organizationId, branchId: branch.branchId, warehouseId, mode: input.mode, reason: input.reason, rows });
@@ -318,8 +323,6 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
             if (!created.rows[0]) throw new Error("INVENTORY_RECEIPT_RESULT_MISSING");
             return { kind: "applied" as const, id: created.rows[0].receipt_id, replayed: created.rows[0].replayed, mode: input.mode };
           }
-          const lockedWarehouses = await lockInventoryWarehouses(tx, branch.organizationId, [{ warehouseId, branchId: branch.branchId }]);
-          if (!lockedWarehouses) return { kind: "warehouse_not_found" as const, errors: [] as RowError[] };
           const inserted = await tx.query<{ id: string }>(
             `INSERT INTO public.inventory_counts
               (organization_id,branch_id,warehouse_id,count_type,reason,created_by,idempotency_key,request_hash)

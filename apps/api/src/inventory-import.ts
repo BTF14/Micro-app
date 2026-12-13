@@ -267,13 +267,13 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
       const { organizationId, branchId, warehouseId } = c.req.param();
       if (![organizationId, branchId, warehouseId].every((id) => UUID_PATTERN.test(id))) return c.json({ error: "INVALID_RESOURCE", message: "Los identificadores no son válidos." }, 400);
       if (!isTrustedOrigin(c.req.header("Origin"), c.env.FRONTEND_ORIGIN)) return c.json({ error: "ORIGIN_NOT_ALLOWED", message: "Origen no autorizado." }, 403);
-      if (!/^application\\/json(?:\\s*;|$)/i.test(c.req.header("Content-Type") ?? "")) return c.json({ error: "UNSUPPORTED_MEDIA_TYPE", message: "Se requiere application/json." }, 415);
+      if (!/^application\/json(?:\s*;|$)/i.test(c.req.header("Content-Type") ?? "")) return c.json({ error: "UNSUPPORTED_MEDIA_TYPE", message: "Se requiere application/json." }, 415);
       const token = getCookie(c, "microapp_session");
       if (!token || token.length > 128) { clearSessionCookie(c); return c.json({ error: "UNAUTHENTICATED", message: "Inicia sesión para continuar." }, 401); }
       const idempotencyKey = action === "apply" ? c.req.header("Idempotency-Key") : undefined;
       if (action === "apply" && (!idempotencyKey || !IDEMPOTENCY_PATTERN.test(idempotencyKey))) return c.json({ error: "INVALID_IDEMPOTENCY_KEY", message: "Se requiere una clave de idempotencia válida." }, 400);
       const length = c.req.header("Content-Length");
-      if (length !== undefined && (!/^\\d+$/.test(length) || Number(length) > MAX_JSON_BYTES)) return c.json({ error: "PAYLOAD_TOO_LARGE", message: "El cuerpo excede el límite permitido." }, 413);
+      if (length !== undefined && (!/^\d+$/.test(length) || Number(length) > MAX_JSON_BYTES)) return c.json({ error: "PAYLOAD_TOO_LARGE", message: "El cuerpo excede el límite permitido." }, 413);
       const raw = await readBoundedBody(c.req.raw);
       if (raw === null) return c.json({ error: "PAYLOAD_TOO_LARGE", message: "El cuerpo no es válido o excede el límite permitido." }, 413);
       let body: unknown;

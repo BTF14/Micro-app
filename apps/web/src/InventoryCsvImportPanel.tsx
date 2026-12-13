@@ -68,6 +68,7 @@ export default function InventoryCsvImportPanel({ organizationId, branchId, ware
   async function readCsv(): Promise<string | null> {
     if (!reason.trim()) { setAlert("Escribe el motivo antes de previsualizar."); return null; }
     if (!file) { setAlert("Selecciona un archivo CSV antes de continuar."); return null; }
+    if (!file.name.toLowerCase().endsWith(".csv")) { setAlert("Selecciona un archivo con extensión .csv."); return null; }
     if (file.size > MAX_CSV_BYTES) { setAlert("El archivo supera el límite de 256 KiB."); return null; }
     try { return new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()); }
     catch { setAlert("El archivo no contiene texto UTF-8 válido. Guarda el CSV como UTF-8 e inténtalo de nuevo."); return null; }
@@ -101,7 +102,7 @@ export default function InventoryCsvImportPanel({ organizationId, branchId, ware
       if (error instanceof ApiError) {
         const data = error.data as { error?: string; errors?: unknown } | undefined;
         setServerErrors(parseErrors(data?.errors));
-        if (data?.error === "HASH_MISMATCH") { setPreview(null); setIdempotencyKey(null); }
+        if (data?.error === "HASH_MISMATCH" || data?.error === "COUNT_BELOW_RESERVED_STOCK") { setPreview(null); setIdempotencyKey(null); }
       }
     } finally { setBusy(false); }
   }

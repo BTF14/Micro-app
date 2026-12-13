@@ -256,15 +256,15 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     }
     const belowPreview = await request(owner, "preview", "physical", "sku,quantity\nCSV-FRACTIONAL,2");
     expect(belowPreview.status).toBe(200);
-    await expect(belowPreview.json()).resolves.toMatchObject({ warnings: [expect.objectContaining({ code: "COUNT_BELOW_RESERVED_STOCK" })] });
-    const belowPlan = await belowPreview.json().catch(() => null) as { canonical_hash?: string } | null;
-    // The body is consumed above; obtain a fresh preview to use its canonical hash.
+    const belowPlan = await belowPreview.json() as { warnings: Array<{ code: string }>; canonical_hash: string };
+    expect(belowPlan.warnings).toEqual([expect.objectContaining({ code: "COUNT_BELOW_RESERVED_STOCK" })]);
     const freshPreview = await request(owner, "preview", "physical", "sku,quantity\nCSV-FRACTIONAL,2");
     const freshPlan = await freshPreview.json() as { canonical_hash: string };
     const below = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,2", { key: "below-reserved-" + crypto.randomUUID(), hash: freshPlan.canonical_hash });
     expect(below.status).toBe(409);
     await expect(below.json()).resolves.toMatchObject({ error: "COUNT_BELOW_RESERVED_STOCK" });
-    expect(belowPlan).toBeNull();
+    const noDraft = await admin.query<{ count: string }>("SELECT count(*)::text AS count FROM public.inventory_counts WHERE organization_id=$1 AND idempotency_key LIKE 'below-reserved-%'", [organizationId]);
+    expect(noDraft.rows[0]!.count).toBe("0");
 
     const key = "physical-confirmed-" + crypto.randomUUID();
     const { preview, applied } = await previewApply(owner, "physical", "sku,quantity\nCSV-FRACTIONAL,6", key);

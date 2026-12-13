@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InventoryImportCsvError, parseInventoryImportCsv } from "./inventory-import";
+import { parseInventoryImportCsv } from "./inventory-import";
 
 describe("inventory import CSV parser", () => {
   it("parses receipt and physical headers with their decimal conventions", () => {

@@ -110,7 +110,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
       [organizationId, "csv-other-branch-" + suffix],
     );
     otherBranchId = otherBranch.rows[0]!.id;
-    await admin.query("INSERT INTO public.branch_memberships(organization_id,branch_id,user_id) VALUES($1,$2,$3)", [organizationId, branchId, inventory.userId]);
+    await admin.query("INSERT INTO public.branch_memberships(organization_id,branch_id,user_id,is_active) VALUES($1,$2,$3,true)", [organizationId, branchId, inventory.userId]);
 
     const warehouse = await admin.query<{ id: string }>(
       "INSERT INTO public.warehouses(organization_id,branch_id,code,name) VALUES($1,$2,'csv-main','CSV Main') RETURNING id",

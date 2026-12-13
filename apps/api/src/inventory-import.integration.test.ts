@@ -90,6 +90,8 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     await admin.connect();
     runtime = new Client({ connectionString: runtimeUrl });
     await runtime.connect();
+    const runtimeRole = await runtime.query<{ current_user: string }>("SELECT current_user");
+    expect(runtimeRole.rows[0]!.current_user).toBe("microapp_runtime");
     const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
     const organization = await admin.query<{ id: string }>(
       "INSERT INTO public.organizations(name,slug) VALUES($1,$2) RETURNING id",

@@ -305,8 +305,8 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
           const rows = resolved.rows;
           const hash = await canonicalHash({ organizationId: branch.organizationId, branchId: branch.branchId, warehouseId, mode: input.mode, reason: input.reason, rows });
           if (action === "preview") return { kind: "preview" as const, rows, errors: resolved.errors, warnings: resolved.warnings, hash, delimiter: parsed.delimiter };
-          if (resolved.errors.length) return { kind: "invalid_rows" as const, rows, errors: resolved.errors, warnings: resolved.warnings };
           if (input.expected_hash !== hash) return { kind: "hash_mismatch" as const };
+          if (resolved.errors.length) return { kind: "invalid_rows" as const, rows, errors: resolved.errors, warnings: resolved.warnings };
           const ordered = [...rows].sort((a, b) => a.product_id!.localeCompare(b.product_id!));
           if (input.mode === "receipt") {
             const lines = ordered.map((row) => ({ product_id: row.product_id!, quantity: canonicalDecimal(row.quantity, 3), unit_cost_usd: canonicalDecimal(row.unit_cost_usd!, 4) }));

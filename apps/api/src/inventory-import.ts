@@ -218,7 +218,7 @@ function parseInput(value: unknown, applying: boolean): Input | null {
 function addError(errors: RowError[], row: number, field: string, code: string, message: string): void {
   errors.push({ row, field, code, message });
 }
-async function resolveRows(tx: DatabaseClient, organizationId: string, branchId: string, warehouseId: string, mode: Mode, parsed: ParsedCsv, lockProducts: boolean): Promise<{ rows: ImportRow[]; errors: RowError[]; warnings: RowError[]; warehouseExists: boolean }> {
+async function resolveRows(tx: DatabaseClient, organizationId: string, branchId: string, warehouseId: string, mode: Mode, parsed: ParsedCsv, lockProducts: boolean, includeBalances: boolean): Promise<{ rows: ImportRow[]; errors: RowError[]; warnings: RowError[]; warehouseExists: boolean }> {
   const errors = [...parsed.errors], warnings: RowError[] = [];
   const skus = [...new Set(parsed.rows.map((row) => row.sku).filter(Boolean))];
   const products = await tx.query<ProductRow>(
@@ -243,7 +243,7 @@ async function resolveRows(tx: DatabaseClient, organizationId: string, branchId:
     return result;
   });
   const ids = rows.map((row) => row.product_id).filter((id): id is string => Boolean(id));
-  const balances = ids.length ? await tx.query<BalanceRow>(
+  const balances = includeBalances && ids.length ? await tx.query<BalanceRow>(
     "SELECT product_id,on_hand_quantity::text,reserved_quantity::text FROM public.inventory_balances WHERE organization_id=$1 AND branch_id=$2 AND warehouse_id=$3 AND product_id=ANY($4::uuid[])",
     [organizationId, branchId, warehouseId, ids],
   ) : { rows: [] as BalanceRow[] };
@@ -309,7 +309,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
             const warehouseLocks = await lockInventoryWarehouses(tx, branch.organizationId, [{ warehouseId, branchId: branch.branchId }]);
             if (!warehouseLocks) return { kind: "warehouse_not_found" as const, errors: [] as RowError[] };
           }
-          const resolved = await resolveRows(tx, branch.organizationId, branch.branchId, warehouseId, input.mode, parsed, action === "apply" && input.mode === "physical");
+          const resolved = await resolveRows(tx, branch.organizationId, branch.branchId, warehouseId, input.mode, parsed, action === "apply" && input.mode === "physical", action === "preview");
           if (!resolved.warehouseExists) return { kind: "warehouse_not_found" as const, errors: resolved.errors };
           const rows = resolved.rows;
           const hash = await canonicalHash({ organizationId: branch.organizationId, branchId: branch.branchId, warehouseId, mode: input.mode, reason: input.reason, rows });

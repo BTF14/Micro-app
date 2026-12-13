@@ -147,8 +147,8 @@ export default function InventoryCsvImportPanel({ organizationId, branchId, ware
           <span className="catalog-import-hint">UTF-8, máximo 256 KiB y 500 filas de datos. No incluyas encabezados distintos de los indicados.</span>
         </label>
       </div>
-      <p className="inventory-import-guide"><strong>Encabezados exactos para {mode === "receipt" ? "recepción" : "conteo físico"}:</strong> <code>{mode === "receipt" ? "sku,quantity,unit_cost_usd" : "sku,quantity[,unit_cost_usd]"}</code>
-        {mode === "receipt" ? " · unit_cost_usd es obligatorio (hasta 4 decimales)." : " · unit_cost_usd es opcional; puede quedar vacío o ser null."}
+      <p className="inventory-import-guide"><strong>Encabezados exactos para {mode === "receipt" ? "recepción" : "conteo físico"}:</strong> <code>{mode === "receipt" ? "sku,quantity,unit_cost_usd" : "sku,quantity"}</code>
+        {mode === "receipt" ? " · unit_cost_usd es obligatorio (hasta 4 decimales)." : " · Encabezado opcional adicional: unit_cost_usd; puede quedar vacío o ser null."}
         {" "}Cantidad: hasta 3 decimales. Usa punto decimal con coma como separador y coma decimal con punto y coma como separador.</p>
       {alert && <p className="catalog-import-alert" role="alert">{alert}</p>}
       <div className="catalog-import-actions">

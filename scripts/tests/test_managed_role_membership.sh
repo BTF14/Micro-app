@@ -79,6 +79,7 @@ psql -X -v ON_ERROR_STOP=1 --dbname "$bcv_admin_url" --file "apps/api/migrations
 psql -X -v ON_ERROR_STOP=1 --dbname "$bcv_admin_url" --file "apps/api/migrations/0034_security_hardening_tenant_bcv_shifts.assertions.sql"
 psql -X -v ON_ERROR_STOP=1 --dbname "$bcv_admin_url" --file "apps/api/migrations/0035_bcv_sync_applicability_preflight.assertions.sql"
 psql -X -v ON_ERROR_STOP=1 --dbname "$bcv_admin_url" --file "apps/api/migrations/0036_catalog_search_and_sort_indexes.assertions.sql"
+psql -X -v ON_ERROR_STOP=1 --dbname "$bcv_admin_url" --file "apps/api/migrations/0036_catalog_search_and_sort_indexes.assertions.sql"
 
 expect_failure() {
   local label="$1" marker="$2"

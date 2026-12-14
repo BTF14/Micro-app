@@ -12,7 +12,7 @@ const ORG="11111111-2222-4333-8444-555555555555",BRANCH="22222222-3333-4444-8555
 const product={product_id:"00000000-0000-4000-8000-000000000001",is_active:true,sku:"SKU-1",barcode:"750123",name:"Café molido",unit:"bolsa",quantity_mode:"fractional",price_usd:"4.2500",available_quantity:"0.000",cost_usd:"0.7500"};
 const json=(body:unknown)=>new Response(JSON.stringify(body),{status:200,headers:{"Content-Type":"application/json"}});
 const settle=()=>act(async()=>{await new Promise(r=>setTimeout(r,0));});
-async function render(status:"current"|"stale"|"unavailable",rate:string|null){await act(async()=>{root.render(<QuickProductLookup organizationId={ORG} exchangeRate={rate} exchangeRateStatus={status}/>);});await settle();await settle();}
+async function render(status:"current"|"stale"|"unavailable",rate:string|null,options:{autoAddOnScan?:boolean;onScanAdd?:(value:unknown)=>void}={}){await act(async()=>{root.render(<QuickProductLookup organizationId={ORG} exchangeRate={rate} exchangeRateStatus={status} {...options}/>);});await settle();await settle();}
 async function search(){const input=container.querySelector<HTMLInputElement>("#quick-product-search");if(!input)throw Error("lookup input missing");const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")?.set;await act(async()=>{setter?.call(input,"750123");input.dispatchEvent(new Event("input",{bubbles:true}));});await act(async()=>{await new Promise(r=>setTimeout(r,220));});await settle();}
 beforeEach(()=>{container=document.createElement("div");document.body.appendChild(container);root=createRoot(container);window.localStorage.clear();vi.stubGlobal("fetch",vi.fn());});
 afterEach(async()=>{vi.useRealTimers();await act(async()=>root.unmount());container.remove();vi.unstubAllGlobals();window.localStorage.clear();});
@@ -100,6 +100,106 @@ describe("QuickProductLookup",()=>{
   expect(container.textContent).toContain("Bs. 155,13");
   expect(container.textContent).not.toContain("tasa manual de contingencia");
   expect(fetch).toHaveBeenCalledTimes(3);
+ });
+
+
+ it("does not auto-agregar when the per-screen toggle is disabled",async()=>{
+  const onScanAdd=vi.fn();
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:false,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  await settle();
+  expect(onScanAdd).not.toHaveBeenCalled();
+  expect(container.querySelector<HTMLInputElement>("#quick-product-search")!.value).toBe("750123");
+ });
+
+
+ it("auto-agrega una coincidencia exacta escaneada, limpia el campo y devuelve el foco",async()=>{
+  const onScanAdd=vi.fn();
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  await settle();
+  expect(onScanAdd).toHaveBeenCalledTimes(1);
+  expect(onScanAdd).toHaveBeenCalledWith(expect.objectContaining({sku:"SKU-1"}));
+  expect(container.querySelector<HTMLInputElement>("#quick-product-search")!.value).toBe("");
+  expect(document.activeElement).toBe(container.querySelector("#quick-product-search"));
+  expect(container.textContent).toContain("agregado al carrito");
+ });
+ it("does not auto-agregar agotados",async()=>{
+  const onScanAdd=vi.fn();
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  await settle();
+  expect(onScanAdd).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("agotado");
+  expect(container.querySelector<HTMLInputElement>("#quick-product-search")!.value).toBe("750123");
+ });
+
+
+ it("does not auto-agregar during a manual text debounce",async()=>{
+  const onScanAdd=vi.fn();
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await search();
+  expect(onScanAdd).not.toHaveBeenCalled();
+ });
+ it("rejects multiple exact scan matches without adding either product",async()=>{
+  const onScanAdd=vi.fn();
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"},{...product,product_id:"00000000-0000-4000-8000-000000000002",sku:"SKU-2",available_quantity:"3.000"}],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  await settle();
+  expect(onScanAdd).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("varias coincidencias exactas");
+ });
+
+
+ it("ignores an obsolete scan response after the cashier starts typing manually",async()=>{
+  const onScanAdd=vi.fn();
+  let resolveInventory: ((response:Response)=>void) | undefined;
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockImplementationOnce(()=>new Promise<Response>(resolve=>{resolveInventory=resolve;}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  const input=container.querySelector<HTMLInputElement>("#quick-product-search")!;
+  const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")?.set;
+  await act(async()=>{setter?.call(input,"manual");input.dispatchEvent(new Event("input",{bubbles:true}));});
+  await act(async()=>{resolveInventory?.(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));});
+  await settle();
+  expect(onScanAdd).not.toHaveBeenCalled();
+ });
+
+
+ it("keeps the scan input and reports when the current cart cannot accept another unit",async()=>{
+  const onScanAdd=vi.fn(() => false);
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  await settle();
+  expect(onScanAdd).toHaveBeenCalledTimes(1);
+  expect(container.querySelector<HTMLInputElement>("#quick-product-search")!.value).toBe("750123");
+  expect(container.textContent).toContain("no se agregó");
  });
 
 });

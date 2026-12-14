@@ -145,3 +145,5 @@
   body:has(.sales-receipt) .sales-receipt .sales-receipt-disclaimer{background:#fff!important;color:#111!important;border:1px solid #777!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body:has(.sales-receipt) .sales-receipt-number{background:#fff!important;border:1px solid #ddd}
 }
+
+.sales-auto-add-toggle{display:flex;align-items:center;gap:.55rem;margin:0 0 .8rem;padding:.65rem .8rem;border:1px solid var(--border-color, #d8dee8);border-radius:.65rem;font-size:.9rem;font-weight:600;color:var(--text-color, #243247)}.sales-auto-add-toggle input{width:1.05rem;height:1.05rem;accent-color:var(--accent, #2457a6)}

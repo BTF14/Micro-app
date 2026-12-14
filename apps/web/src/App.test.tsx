@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 const user = { id: "user-1", email: "ana@example.com", display_name: "Ana Pérez" };
@@ -42,8 +42,20 @@ async function renderApp() {
 }
 
 async function settle() {
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  await act(async () => {
+    for (let index = 0; index < 10; index += 1) await Promise.resolve();
+    if (!vi.isFakeTimers()) await new Promise((resolve) => setTimeout(resolve, 250));
+    for (let index = 0; index < 10; index += 1) await Promise.resolve();
+  });
 }
+
+beforeAll(async () => {
+  await Promise.all([
+    import("./CatalogPanel"), import("./InventoryPanel"), import("./QuickProductLookup"),
+    import("./RegisterShiftsPanel"), import("./SalesPanel"), import("./OrganizationStructurePanel"),
+    import("./FxContingencyPanel"), import("./ReportsPanel"), import("./PlatformAdminPanel"),
+  ]);
+});
 
 beforeEach(() => {
   container = document.createElement("div");
@@ -618,4 +630,21 @@ describe("platform administration workspace", () => {
     await act(async () => { window.dispatchEvent(new Event("online")); });
     expect(container.querySelector('[role="status"]')?.textContent ?? "").not.toContain("Sin conexión a internet");
   });
+
+  it("loads the catalog panel on demand after navigating to Productos", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse(authResponse))
+      .mockResolvedValueOnce(jsonResponse(bcvSyncStateResponse))
+      .mockResolvedValueOnce(jsonResponse(bcvRateResponse))
+      .mockResolvedValueOnce(jsonResponse({ items: [], nextCursor: null, limit: 25 }));
+    await renderApp();
+    await settle();
+    const productsButton = [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("Productos"));
+    if (!productsButton) throw new Error("Products navigation button not found");
+    await act(async () => { productsButton.click(); });
+    await settle();
+    expect(container.textContent).toContain("Catálogo");
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
 });

@@ -348,4 +348,21 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
       await admin.query("DROP FUNCTION IF EXISTS public.inventory_csv_rollback_fail()");
     }
   });
+
+  it("rejects case-insensitive inventory SKU resolution when multiple products match", async () => {
+    const duplicate = await admin.query<{ id: string }>(
+      "INSERT INTO public.products(organization_id,sku,name,price_usd,cost_usd,quantity_mode) VALUES($1,'csv-fractional','Case duplicate',10,1,'fractional') RETURNING id",
+      [organizationId],
+    );
+    try {
+      const preview = await request(owner, "preview", "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,1");
+      expect(preview.status).toBe(200);
+      const result = await preview.json() as { can_apply: boolean; errors: Array<{ code: string }> };
+      expect(result.can_apply).toBe(false);
+      expect(result.errors.some((error) => error.code === "AMBIGUOUS_SKU_CASE")).toBe(true);
+    } finally {
+      await admin.query("DELETE FROM public.products WHERE id=$1", [duplicate.rows[0]!.id]);
+    }
+  });
+
 });

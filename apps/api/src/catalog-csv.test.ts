@@ -158,6 +158,15 @@ describe("headers and row validation", () => {
   });
 });
 
+
+  it("treats case variants of an SKU as duplicates and accepts the exported unit_label header", () => {
+    const duplicate = parseCatalogCsv("sku,name,price_usd\nSku-A,Alpha,1.00\nSKU-a,Beta,2.00", ",");
+    expect(duplicate.errors.some((error) => error.code === "DUPLICATE_SKU")).toBe(true);
+    const exported = parseCatalogCsv("sku,name,unit_label,quantity_mode,price_usd,cost_usd,is_active\nSKU-B,Beta,unidad,integer,2.00,1.00,true", ",");
+    expect(exported.errors).toEqual([]);
+    expect(exported.rows[0]).toMatchObject({ sku: "SKU-B", unit: "unidad", quantity_mode: "integer" });
+  });
+
 describe("CSV Formula Injection", () => {
   it.each(["=", "+", "-", "@", "\t", "\r"])("neutralizes dangerous prefix %j", (prefix) => {
     const safe = neutralizeCsvFormula(prefix + "SUM(A1)");

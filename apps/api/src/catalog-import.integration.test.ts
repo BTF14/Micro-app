@@ -406,4 +406,21 @@ describe.skipIf(!databaseUrl)("catalog CSV import endpoints against PostgreSQL 1
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({ error: "HASH_MISMATCH" });
   });
+
+  it("rejects case-insensitive SKU resolution when the organization has ambiguous products", async () => {
+    const duplicate = await client!.query<{ id: string }>(
+      "INSERT INTO products (organization_id,sku,name,price_usd,cost_usd,minimum_stock,unit,quantity_mode) VALUES ($1,'import-existing','Case duplicate',10,0,0,'unidad','integer') RETURNING id",
+      [organizationA],
+    );
+    try {
+      const response = await request(fixtures.ownerA, organizationA, "preview", csv([["IMPORT-EXISTING", "Existing product", "10"]]));
+      expect(response.status).toBe(200);
+      const body = await response.json() as { can_apply: boolean; errors: Array<{ code: string }> };
+      expect(body.can_apply).toBe(false);
+      expect(body.errors.some((error) => error.code === "AMBIGUOUS_SKU_CASE")).toBe(true);
+    } finally {
+      await client!.query("DELETE FROM products WHERE id=$1", [duplicate.rows[0]!.id]);
+    }
+  });
+
 });

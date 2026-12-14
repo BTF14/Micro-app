@@ -5,6 +5,7 @@ import { withDatabaseClient, withDatabaseTransaction } from "./database";
 import { authorizeCommercialOperation, authorizeTenantOperation } from "./authorization";
 import { clearSessionCookie } from "./auth";
 import type { OrganizationRole } from "./tenant-context";
+import { formatSafeCsvCell } from "./catalog-csv";
 
 const SESSION_COOKIE = "microapp_session";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -272,4 +273,34 @@ export function registerCatalogRoutes(app: Hono<{ Bindings: Bindings }>): void {
       );
     }
   });
+
+  app.get("/api/orgs/:organizationId/catalog/export", async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    const organizationId = c.req.param("organizationId");
+    if (!UUID_PATTERN.test(organizationId)) return c.json({ error: "INVALID_ORGANIZATION_ID", message: "El identificador de organización no es válido." }, 400);
+    const sessionToken = getCookie(c, SESSION_COOKIE);
+    if (!sessionToken || sessionToken.length > 128) { clearSessionCookie(c); return c.json({ error: "UNAUTHENTICATED", message: "Inicia sesión para continuar." }, 401); }
+    try {
+      const result = await withDatabaseClient(c.env.DATABASE_URL, (client) => withDatabaseTransaction(client, async (transaction) => {
+        const authorization = await authorizeTenantOperation(transaction, sessionToken, organizationId, "catalog.product.manage");
+        if (!authorization.allowed) return authorization.reason === "operation_denied" ? { kind: "forbidden" as const } : { kind: "unauthenticated" as const };
+        const rows = await transaction.query<{sku:string;name:string;barcode:string|null;unit:string;quantity_mode:"integer"|"fractional";price_usd:string;cost_usd:string;is_active:boolean}>(
+          "SELECT sku,name,barcode,unit,quantity_mode,price_usd::text AS price_usd,cost_usd::text AS cost_usd,is_active FROM public.products WHERE organization_id=$1 ORDER BY sku ASC,id ASC LIMIT 1001",
+          [organizationId],
+        );
+        if (rows.rows.length > 1000) return { kind: "too_large" as const };
+        const headers = ["sku","name","barcode","unit_label","quantity_mode","price_usd","cost_usd","is_active"];
+        const lines = [headers, ...rows.rows.map(row => [row.sku,row.name,row.barcode ?? "",row.unit,row.quantity_mode,row.price_usd,row.cost_usd,row.is_active ? "true" : "false"])]
+          .map(line => line.map(value => formatSafeCsvCell(String(value))).join(","));
+        return { kind: "ok" as const, csv: "\uFEFF" + lines.join("\r\n") + "\r\n" };
+      }));
+      if (result.kind === "unauthenticated") return c.json({ error: "UNAUTHENTICATED", message: "Inicia sesión para continuar." }, 401);
+      if (result.kind === "forbidden") return c.json({ error: "FORBIDDEN", message: "No tienes permiso para exportar el catálogo." }, 403);
+      if (result.kind === "too_large") return c.json({ error: "CATALOG_EXPORT_TOO_LARGE", message: "El catálogo supera el límite seguro de 1.000 productos por exportación." }, 413);
+      return c.body(result.csv, 200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="catalogo-productos.csv"' });
+    } catch {
+      return c.json({ error: "CATALOG_EXPORT_FAILED", message: "No se pudo exportar el catálogo." }, 500);
+    }
+  });
+
 }

@@ -111,6 +111,13 @@ describe.skipIf(!databaseUrl)("catalog route against PostgreSQL", () => {
     );
   }
 
+
+  async function requestCatalogExport(token: string, targetOrganizationId: string): Promise<Response> {
+    return app.fetch(new Request("https://api.example/api/orgs/" + targetOrganizationId + "/catalog/export", {
+      headers: { Cookie: "microapp_session=" + token },
+    }), { DATABASE_URL: databaseUrl });
+  }
+
   beforeAll(async () => {
     cleanupClient = new Client({ connectionString: databaseUrlAdmin });
     await cleanupClient.connect();
@@ -287,5 +294,27 @@ describe.skipIf(!databaseUrl)("catalog route against PostgreSQL", () => {
     const second=await secondResponse.json() as {items:Array<{id:string}>;nextCursor:string|null};
     expect(second.items).toHaveLength(1);expect(second.items[0]!.id).not.toBe(first.items[0]!.id);
   });
+
+
+  it("exports a bounded UTF-8 BOM CSV only to catalog managers and neutralizes formulas", async () => {
+    await cleanupClient!.query("UPDATE products SET name=$1 WHERE id=$2", ["=1+1", "10000000-0000-4000-8000-000000000001"]);
+    try {
+      const denied = await requestCatalogExport(members.cashier.token, organizationA);
+      expect(denied.status).toBe(403);
+      const response = await requestCatalogExport(members.owner.token, organizationA);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(response.headers.get("Content-Type")).toContain("text/csv");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+      const csv = new TextDecoder("utf-8").decode(bytes);
+      expect(csv.split("\r\n")[0]).toBe("sku,name,barcode,unit_label,quantity_mode,price_usd,cost_usd,is_active");
+      expect(csv).toContain("'=1+1");
+      expect(csv).not.toContain("Tenant B Secret Product");
+    } finally {
+      await cleanupClient!.query("UPDATE products SET name=$1 WHERE id=$2", ["Tenant A Product One", "10000000-0000-4000-8000-000000000001"]);
+    }
+  });
+
 
 });

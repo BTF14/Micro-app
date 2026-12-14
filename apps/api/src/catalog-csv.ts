@@ -345,7 +345,7 @@ export function parseCatalogCsv(
   }
 
   const rawHeaders = nonEmpty[0];
-  const headers = rawHeaders.map(normalizeHeader);
+  const headers = rawHeaders.map(normalizeHeader).map((header) => header === "unit_label" ? "unit" : header);
   const seen = new Set<string>();
   for (const header of headers) {
     if (!header) throw new CatalogCsvError("EMPTY_HEADER", "El CSV contiene un encabezado vacío.");
@@ -380,10 +380,11 @@ export function parseCatalogCsv(
     rows.push(row);
 
     if (row.sku) {
-      const previous = skuFirstRow.get(row.sku);
+      const skuKey = row.sku.toLocaleLowerCase("en-US");
+      const previous = skuFirstRow.get(skuKey);
       if (previous !== undefined) {
         addError(errors, rowNumber, "sku", "DUPLICATE_SKU", `SKU repetido dentro del archivo (primera aparición en fila ${previous}).`);
-      } else skuFirstRow.set(row.sku, rowNumber);
+      } else skuFirstRow.set(skuKey, rowNumber);
     }
     if (row.barcode) {
       const previous = barcodeFirstRow.get(row.barcode);

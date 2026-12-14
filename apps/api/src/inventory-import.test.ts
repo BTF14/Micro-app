@@ -76,4 +76,10 @@ describe("inventory import CSV parser", () => {
     expect(parseInventoryImportCsv("sku,quantity,unit_cost_usd\nA,1,0", "receipt").errors).toEqual([]);
     expect(parseInventoryImportCsv("sku,quantity,unit_cost_usd\nA,1,10000000000", "receipt").errors[0]?.code).toBe("INVALID_UNIT_COST");
   });
+
+  it("detects SKU duplicates without distinguishing case", () => {
+    const parsed = parseInventoryImportCsv("sku,quantity\nSku-A,1\nSKU-a,2", "physical");
+    expect(parsed.errors.some((error) => error.code === "DUPLICATE_SKU")).toBe(true);
+  });
+
 });

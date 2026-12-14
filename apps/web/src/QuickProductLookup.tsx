@@ -5,6 +5,8 @@ import { apiRequest } from "./auth";
 import "./catalog.css";
 import BarcodeScanner from "./BarcodeScanner";
 
+const isCoarsePointer = () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+
 type ExchangeRateStatus = "current" | "scheduled" | "stale" | "unavailable";
 type Branch = { id: string; name: string; slug: string };
 type Warehouse = { id: string; code: string; name: string; is_active: boolean };
@@ -291,13 +293,13 @@ export default function QuickProductLookup({
             if (added === false) {
               setScanNotice(product.name + " no se agregó porque ya alcanzaste la existencia disponible.");
               setItems(result.items); setNextCursor(result.nextCursor); setHasSearched(true);
-              searchInputRef.current?.focus();
+              if (!isCoarsePointer()) searchInputRef.current?.focus();
               return;
             }
             setScanNotice(product.name + " agregado al carrito.");
             requestSequence.current += 1;
             setQuery(""); setItems([]); setNextCursor(null); setHasSearched(false); setError(""); setLoading(false);
-            searchInputRef.current?.focus();
+            if (!isCoarsePointer()) searchInputRef.current?.focus();
             return;
           }
         } else setScanNotice("No hay una coincidencia exacta activa para este código. No se agregó ningún producto.");
@@ -383,7 +385,7 @@ export default function QuickProductLookup({
   };
 
   useEffect(() => {
-    if (warehouseId) searchInputRef.current?.focus();
+    if (warehouseId) if (!isCoarsePointer()) searchInputRef.current?.focus();
   }, [warehouseId]);
 
   const handleScannedBarcode = (scannedCode: string) => {
@@ -395,7 +397,7 @@ export default function QuickProductLookup({
     setQuery(scannedCode);
     setScanNotice("");
     void search(scannedCode, true);
-    searchInputRef.current?.focus();
+    if (!isCoarsePointer()) searchInputRef.current?.focus();
   };
 
   const branchFx = fxState?.branchId === branchId ? fxState.data : null;

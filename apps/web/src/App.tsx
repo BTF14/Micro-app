@@ -13,7 +13,7 @@ const FxContingencyPanel = React.lazy(() => import("./FxContingencyPanel"));
 const ReportsPanel = React.lazy(() => import("./ReportsPanel"));
 const PlatformAdminPanel = React.lazy(() => import("./PlatformAdminPanel"));
 
-class ModuleErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
+export class ModuleErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
   render() { return this.state.hasError ? <div className="form-alert error-alert" role="alert">No se pudo cargar este módulo. Actualiza la pantalla e inténtalo de nuevo.</div> : this.props.children; }
@@ -698,7 +698,7 @@ export default function App() {
               <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>.
             </div>
           )}
-          <ModuleErrorBoundary><Suspense fallback={<div className="catalog-empty" role="status">Cargando módulo…</div>}>
+          <ModuleErrorBoundary key={`${renderedView}:${organization?.id ?? ""}`}><Suspense fallback={<div className="catalog-empty" role="status">Cargando módulo…</div>}>
           {renderedView === "platform-admin" && session.is_platform_admin ? (
             <PlatformAdminPanel onOrganizationsChanged={refreshSession} />
           ) : renderedView === "overview" ? (

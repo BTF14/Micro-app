@@ -132,7 +132,7 @@ describe("QuickProductLookup",()=>{
   expect(document.activeElement).toBe(container.querySelector("#quick-product-search"));
   expect(container.textContent).toContain("agregado al carrito");
  });
- it("does not auto-agregar agotados ni during manual debounce",async()=>{
+ it("does not auto-agregar agotados",async()=>{
   const onScanAdd=vi.fn();
   vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
    .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
@@ -144,6 +144,29 @@ describe("QuickProductLookup",()=>{
   expect(onScanAdd).not.toHaveBeenCalled();
   expect(container.textContent).toContain("agotado");
   expect(container.querySelector<HTMLInputElement>("#quick-product-search")!.value).toBe("750123");
+ });
+
+
+ it("does not auto-agregar during a manual text debounce",async()=>{
+  const onScanAdd=vi.fn();
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await search();
+  expect(onScanAdd).not.toHaveBeenCalled();
+ });
+ it("rejects multiple exact scan matches without adding either product",async()=>{
+  const onScanAdd=vi.fn();
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"},{...product,product_id:"00000000-0000-4000-8000-000000000002",sku:"SKU-2",available_quantity:"3.000"}],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  await settle();
+  expect(onScanAdd).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("varias coincidencias exactas");
  });
 
 });

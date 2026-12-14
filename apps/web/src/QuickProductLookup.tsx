@@ -506,7 +506,7 @@ export default function QuickProductLookup({
       {scannerOpen && <BarcodeScanner onDetected={handleScannedBarcode} onClose={() => setScannerOpen(false)} />}
 
       {scanNotice && <p className="quick-lookup-status" role="status" aria-live="polite">{scanNotice}</p>}
-      {loading && <p className="quick-lookup-status" role="status">Buscando productos…</p>
+      {loading && <p className="quick-lookup-status" role="status">Buscando productos…</p>}
       {!loading && hasSearched && !error && query.trim() && items.length === 0 && (
         <p className="quick-lookup-status" role="status">No se encontraron productos activos.</p>
       )}

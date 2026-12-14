@@ -1,7 +1,7 @@
 # ODD task: Catalog search and sort indexes — migration 0036
 
-- Status: in progress
-- Issue / PR: [PR #448](https://github.com/BTF14/Micro-app/pull/448) — Draft
+- Status: completed — PR #448 merged
+- Issue / PR: [PR #448](https://github.com/BTF14/Micro-app/pull/448) — MERGED
 - Owner / reviewer: repository owner; independent review required before merge
 - Started: 2026-12-14
 - Risk: high
@@ -28,13 +28,13 @@ Excluded:
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Migration 0036 has exactly one BEGIN/COMMIT pair, runs only as direct `microapp_migrator`, creates the three requested indexes, and drops the old name-only index only after confirming no test/assertion/script dependency.
-- [ ] AC-2 — Assertions prove index definitions, relation, validity/readiness, table ownership, extension and privilege boundaries.
-- [ ] AC-3 — CI and migration-check apply and assert 0036 on disposable PostgreSQL 18; injected failure proves atomic rollback.
-- [ ] AC-4 — Catalog and inventory integration tests seed at least 1,000 tenant products plus foreign-tenant products, ANALYZE with admin, prove complete cursor pagination and exact case-insensitive SKU/barcode lookup.
-- [ ] AC-5 — EXPLAIN JSON plans use the intended products indexes and contain no Sort node for name/recent ordering and exact SKU/barcode lookups, without disabling sequential scans.
-- [ ] AC-6 — Existing SQL builders and public contracts remain unchanged; no files under `apps/web/` are modified.
-- [ ] AC-7 — Draft PR is created from the exact base SHA; all applicable checks finish on the final HEAD; no merge occurs.
+- [x] AC-1 — Migration 0036 has exactly one BEGIN/COMMIT pair, runs only as direct `microapp_migrator`, creates the three requested indexes, and drops the old name-only index only after confirming no test/assertion/script dependency.
+- [x] AC-2 — Assertions prove index definitions, relation, validity/readiness, table ownership, extension and privilege boundaries.
+- [x] AC-3 — CI and migration-check apply and assert 0036 on disposable PostgreSQL 18; injected failure proves atomic rollback.
+- [x] AC-4 — Catalog and inventory integration tests seed at least 1,000 tenant products plus foreign-tenant products, ANALYZE with admin, prove complete cursor pagination and exact case-insensitive SKU/barcode lookup.
+- [x] AC-5 — EXPLAIN JSON plans use the intended products indexes and contain no Sort node for name/recent ordering and exact SKU/barcode lookups, without disabling sequential scans.
+- [x] AC-6 — Existing SQL builders and public contracts remain unchanged; no files under `apps/web/` are modified.
+- [x] AC-7 — PR creada desde el base SHA exacto; checks aplicables SUCCESS en el HEAD final; PR integrada mediante merge.
 
 ## Risks and guardrails
 
@@ -53,7 +53,7 @@ Excluded:
 | Verify base and inspect repository instructions/schema/query builders/workflows | Exact base and compatible implementation points established | Live GitHub main ref, AGENTS.md, Constitution, ODD workflow, source and CI inspection | Done |
 | Search legacy index name dependencies | Determine whether old index can be removed | GitHub repository code search: no test/assertion/script references; historical baseline snapshot and architecture prose only | Done |
 | Implement migration and assertions | Transactional, least-privilege-safe index migration | Migration-check and CI PostgreSQL 18 assertions | Pending |
-| Add CI and integration coverage | Atomic rollback, exact cursor/search behavior and plan proofs | CI and migration-check on final HEAD; synthetic tenant fixtures and EXPLAIN assertions | In progress |
+| Add CI and integration coverage | Atomic rollback, exact cursor/search behavior and plan proofs | CI and migration-check on final HEAD; synthetic tenant fixtures and EXPLAIN assertions | completed |
 | Extend migration-sequence contract | Managed-owner role test expects all 36 migrations and executes 0036 assertions | First run exposed the old hard-coded 35 count; fixed in `scripts/tests/test_managed_role_membership.sh`; BCV restore fixture range comment updated | Done |
 | Extend synthetic restore profiles | Restore and ACL replay accept the complete 0001–0036 BCV ledger | `restore_remote_backup_ephemeral.sh`, `reapply_restore_role_grants.sh`, restore-profile tests and BCV restore harness now recognize `bcv-0036` and execute 0036 assertions | Done |
 | Review diff and open Draft PR | Exact-base, no frontend/production changes | PR #448 open and Draft; base SHA and branch ancestry verified | Done |
@@ -65,12 +65,13 @@ Excluded:
 - Remove `products_org_name_lower_idx`: repository search found no test, assertion, or script dependency; the remaining hits are the historical schema baseline and explanatory documentation, neither of which is an executable dependency. The new name index preserves the existing prefix while adding deterministic `id` ordering.
 - Keep `catalog.ts` and `inventory-read.ts` SQL builders unchanged; indexes are an additive physical optimization.
 
-## Closure and handoff
 
-- Final commit SHA: pending
-- PR: https://github.com/BTF14/Micro-app/pull/448 (open, Draft; no merge)
-- Checks and exact outcomes: rerunning on the final HEAD after updating the managed-owner count and synthetic restore profile to 0036; record exact conclusions before closure
-- Acceptance criteria met / unmet: pending
-- Limitations not verified: local execution is not assumed; PostgreSQL 18 CI is the execution evidence.
-- Residual risks: planner choices and migration lock duration must be reviewed from the disposable CI results before merge.
-- Next step: wait for all applicable checks on the final HEAD, inspect their exact results and update this closure without merging.
+## Closure and handoff — completed
+
+- PR: [#448](https://github.com/BTF14/Micro-app/pull/448) — MERGED into `main`.
+- Final PR HEAD audited: `757d5488596dc01d6516abca452cbf26277c9fe2`.
+- Merge commit: `667845a192b1f6485fde533624c77d9c5f3317bd`.
+- Exact-HEAD check-runs: **22/22 completed / success**.
+- Included in `main` `667845a192b1f6485fde533624c77d9c5f3317bd`; ODD task closed.
+- This documentation reconciliation did not change Neon main, secrets, Cloudflare settings, billing or runtime code.
+- Operational follow-up: routine BCV/backup monitoring and restore rehearsal where applicable; see [CURRENT_STATE.md](../../docs/CURRENT_STATE.md).

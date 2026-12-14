@@ -1,6 +1,7 @@
 # ODD task: exportación CSV paginada del catálogo
 
-- Status: implementation submitted; exact-HEAD CI pending
+- Status: completed — PR #446 merged
+- Issue / PR: [PR #446](https://github.com/BTF14/Micro-app/pull/446) — MERGED
 - Branch: `fix/catalog-csv-keyset-export-20261214`
 - Base: `main` at `637a662134441d54dd1ae6a0594fabe65f4dfabd`
 - Budget: USD $0
@@ -33,8 +34,8 @@ Excluded / prohibited:
 - [x] Límite de cliente 50 páginas / 50.000 filas; progreso visible durante exportación.
 - [x] Tandas standalone disponibles cuando hay más de una página.
 - [x] Pruebas API/UI añadidas para cursor, paginación, headers, permiso, tenant y descargas.
-- [ ] `validate-odd-docs` y todos los checks aplicables verdes sobre el HEAD exacto final.
-- [ ] Diff final revisado para confirmar ausencia de migraciones, cambios Neon, secretos y wrangler.
+- [x] `validate-odd-docs` y todos los checks aplicables verdes sobre el HEAD exacto final.
+- [x] Diff final revisado para confirmar ausencia de migraciones, cambios Neon, secretos y wrangler.
 
 ## Risks and mitigations
 
@@ -54,6 +55,13 @@ Excluded / prohibited:
 - CI, validación ODD y revisión del diff se reportarán solo después de ejecutarse sobre el HEAD final.
 - Sin ejecución local ni afirmaciones de pruebas no observadas.
 
-## Handoff
 
-Abrir una PR contra `main`, esperar los checks exact-SHA, revisar el diff y reportar SHA, resultados y archivos modificados. Mantener sin merge hasta autorización explícita.
+## Closure and handoff — completed
+
+- PR: [#446](https://github.com/BTF14/Micro-app/pull/446) — MERGED into `main`.
+- Final PR HEAD audited: `449298eca49283a818b8f365e801b3cd524da5e5`.
+- Merge commit: `fab94ec2efc8ff245ec862bdee958ecba058e67d`.
+- Exact-HEAD check-runs: **16/16 completed / success**.
+- Included in `main` `667845a192b1f6485fde533624c77d9c5f3317bd`; ODD task closed.
+- This documentation reconciliation did not change Neon main, secrets, Cloudflare settings, billing or runtime code.
+- Operational follow-up: routine BCV/backup monitoring and restore rehearsal where applicable; see [CURRENT_STATE.md](../../docs/CURRENT_STATE.md).

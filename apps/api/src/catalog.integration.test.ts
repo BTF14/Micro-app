@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Client } from "pg";
+import { buildCatalogQuery } from "./catalog";
 
 // Exercise the real PostgreSQL protocol against the disposable CI database.
 vi.mock("@neondatabase/serverless", async () => {
@@ -329,4 +330,87 @@ describe.skipIf(!databaseUrl)("catalog route against PostgreSQL", () => {
   });
 
 
+
+  it("uses PostgreSQL 18 catalog indexes for large-tenant keyset pagination and exact lookups", async () => {
+    const tenantSeed = await cleanupClient!.query<{ id: string }>(
+      `INSERT INTO products
+        (organization_id, sku, barcode, name, unit, cost_usd, price_usd, stock_quantity, is_active)
+       SELECT $1,
+         CASE WHEN n = 1 THEN 'MiXeD-SKU-Catalog' ELSE 'IDX-CATALOG-' || lpad(n::text, 5, '0') END,
+         CASE WHEN n = 2 THEN 'CATALOG-BARCODE-EXACT' ELSE NULL END,
+         'Index Catalog Product ' || lpad(n::text, 5, '0'),
+         'unidad', 1.0000, 2.0000, 0, true
+       FROM generate_series(1, 1100) AS g(n)
+       RETURNING id`,
+      [organizationA],
+    );
+    await cleanupClient!.query(
+      `INSERT INTO products (organization_id, sku, name, unit, cost_usd, price_usd, stock_quantity, is_active)
+       SELECT $1, 'FOREIGN-CATALOG-' || n, 'Foreign Catalog Product ' || n,
+              'unidad', 1.0000, 2.0000, 0, true
+         FROM generate_series(1, 8) AS g(n)`,
+      [organizationB],
+    );
+    await cleanupClient!.query("ANALYZE public.products");
+    const expectedIds = new Set([
+      ...tenantSeed.rows.map((row) => row.id),
+      "10000000-0000-4000-8000-000000000001",
+      "10000000-0000-4000-8000-000000000002",
+    ]);
+    const collectAll = async (sort: "name" | "recent"): Promise<string[]> => {
+      const ids: string[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < 20; page += 1) {
+        const query = "?limit=100&sort=" + sort + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+        const response = await requestCatalog(members.owner.token, organizationA, query);
+        expect(response.status, await response.clone().text()).toBe(200);
+        const body = await response.json() as { items: Array<{ id: string }>; nextCursor: string | null };
+        ids.push(...body.items.map((item) => item.id));
+        cursor = body.nextCursor;
+        if (cursor === null) return ids;
+      }
+      throw new Error("Catalog pagination did not terminate within 20 pages.");
+    };
+    for (const sort of ["name", "recent"] as const) {
+      const ids = await collectAll(sort);
+      expect(ids).toHaveLength(expectedIds.size);
+      expect(new Set(ids).size).toBe(expectedIds.size);
+      expect(new Set(ids)).toEqual(expectedIds);
+    }
+    const skuSearch = await requestCatalog(members.owner.token, organizationA, "?q=MiXeD-SKU-Catalog");
+    expect(skuSearch.status).toBe(200);
+    const skuBody = await skuSearch.json() as { items: Array<{ id: string; sku: string }> };
+    expect(skuBody.items).toHaveLength(1);
+    expect(skuBody.items[0]).toMatchObject({ id: tenantSeed.rows[0]!.id, sku: "MiXeD-SKU-Catalog" });
+    const barcodeSearch = await requestCatalog(members.owner.token, organizationA, "?q=CATALOG-BARCODE-EXACT");
+    expect(barcodeSearch.status).toBe(200);
+    const barcodeBody = await barcodeSearch.json() as { items: Array<{ id: string; barcode: string }> };
+    expect(barcodeBody.items).toHaveLength(1);
+    expect(barcodeBody.items[0]).toMatchObject({ id: tenantSeed.rows[1]!.id, barcode: "CATALOG-BARCODE-EXACT" });
+
+    const assertIndexPlan = async (statement: string, values: unknown[], indexName: string): Promise<void> => {
+      const result = await cleanupClient!.query("EXPLAIN (FORMAT JSON) " + statement, values);
+      const document = result.rows[0]?.["QUERY PLAN"] as Array<{ Plan: Record<string, unknown> }>;
+      const nodes: Record<string, unknown>[] = [];
+      const visit = (node: Record<string, unknown>): void => {
+        nodes.push(node);
+        const children = node["Plans"];
+        if (Array.isArray(children)) for (const child of children) visit(child as Record<string, unknown>);
+      };
+      visit(document[0]!.Plan);
+      expect(nodes.some((node) => node["Index Name"] === indexName), JSON.stringify(document)).toBe(true);
+      expect(nodes.some((node) => node["Node Type"] === "Sort"), JSON.stringify(document)).toBe(false);
+    };
+    for (const sort of ["name", "recent"] as const) {
+      const query = buildCatalogQuery("owner", organizationA, undefined, 100, undefined, sort);
+      await assertIndexPlan(query.statement, query.values,
+        sort === "name" ? "products_org_lower_name_id_idx" : "products_org_created_at_id_idx");
+    }
+    await assertIndexPlan(
+      "SELECT p.id FROM public.products p WHERE p.organization_id=$1 AND lower(p.sku)=lower($2) LIMIT 1",
+      [organizationA, "mixed-sku-catalog"], "products_org_lower_sku_idx");
+    await assertIndexPlan(
+      "SELECT p.id FROM public.products p WHERE p.organization_id=$1 AND p.barcode=$2 LIMIT 1",
+      [organizationA, "CATALOG-BARCODE-EXACT"], "products_organization_id_barcode_key");
+  });
 });

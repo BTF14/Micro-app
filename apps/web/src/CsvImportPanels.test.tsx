@@ -21,6 +21,11 @@ async function attachFile() {
   Object.defineProperty(input, "files", { configurable: true, value: [csvFile()] });
   await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
 }
+async function setInventoryReason() {
+  const input = container.querySelector<HTMLInputElement>('input[placeholder="Ej. Recepción de proveedor / conteo mensual"]')!;
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  await act(async () => { setter?.call(input, "Conteo mensual"); input.dispatchEvent(new Event("input", { bubbles: true })); });
+}
 async function preview() {
   const button = [...container.querySelectorAll("button")].find(item => item.textContent?.includes("Previsualizar importación"))!;
   await act(async () => button.click());
@@ -56,7 +61,8 @@ describe("CSV import preview filters", () => {
     await attachFile();
     await preview();
     expect(container.innerHTML.indexOf('catalog-import-errors')).toBeLessThan(container.innerHTML.indexOf('catalog-import-rows'));
-    expect(container.querySelector<HTMLButtonElement>(".catalog-import-primary")?.disabled).toBe(true);
+    const confirm = [...container.querySelectorAll("button")].find(button => button.textContent?.includes("Confirmar importación"));
+    expect(confirm?.disabled).toBe(true);
     const onlyErrors = [...container.querySelectorAll("button")].find(item => item.textContent === "Solo errores")!;
     await act(async () => onlyErrors.click());
     expect(container.querySelectorAll(".catalog-import-row")).toHaveLength(1);
@@ -76,6 +82,7 @@ describe("CSV import preview filters", () => {
       warnings: [{ row: 2, field: "quantity", code: "LOW_STOCK", message: "Revisar cantidad" }],
     } as never);
     await act(async () => root.render(<InventoryCsvImportPanel organizationId="org-1" branchId="branch-1" warehouseId="warehouse-1" onCancel={vi.fn()} onImported={vi.fn()} />));
+    await setInventoryReason();
     await attachFile();
     await preview();
     expect(container.innerHTML.indexOf('catalog-import-errors')).toBeLessThan(container.innerHTML.indexOf('inventory-import-table'));
@@ -85,6 +92,7 @@ describe("CSV import preview filters", () => {
     expect(container.querySelectorAll(".inventory-import-table tbody tr")).toHaveLength(1);
     expect(container.textContent).toContain("BAD");
     expect(container.textContent).not.toContain("Good");
-    expect(container.querySelector<HTMLButtonElement>(".catalog-import-primary")?.disabled).toBe(true);
+    const confirm = [...container.querySelectorAll("button")].find(button => button.textContent?.includes("Confirmar importación"));
+    expect(confirm?.disabled).toBe(true);
   });
 });

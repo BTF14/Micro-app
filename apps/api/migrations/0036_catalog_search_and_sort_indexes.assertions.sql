@@ -81,9 +81,10 @@ BEGIN
      OR NOT pg_catalog.has_schema_privilege('microapp_migrator', 'public', 'CREATE')
      OR pg_catalog.has_schema_privilege('microapp_runtime', 'public', 'CREATE')
      OR NOT pg_catalog.has_table_privilege('microapp_runtime', 'public.products', 'SELECT')
-     OR pg_catalog.has_table_privilege('microapp_runtime', 'public.products', 'INSERT')
+     OR NOT pg_catalog.has_table_privilege('microapp_runtime', 'public.products', 'INSERT')
      OR pg_catalog.has_table_privilege('microapp_runtime', 'public.products', 'UPDATE')
-     OR pg_catalog.has_table_privilege('microapp_runtime', 'public.products', 'DELETE') THEN
+     OR pg_catalog.has_table_privilege('microapp_runtime', 'public.products', 'DELETE')
+     OR NOT pg_catalog.has_column_privilege('microapp_runtime', 'public.products', 'price_usd', 'UPDATE') THEN
     RAISE EXCEPTION 'CATALOG_0036_PRIVILEGE_BOUNDARY_CHANGED';
   END IF;
 END;

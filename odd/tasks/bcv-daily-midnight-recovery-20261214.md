@@ -1,7 +1,7 @@
 # ODD task: daily BCV midnight recovery schedule
 
-- Status: implementation prepared; PR validation pending
-- Issue / PR: pending
+- Status: implementation committed; PR #444 open; exact-HEAD CI tracked live
+- Issue / PR: [PR #444](https://github.com/BTF14/Micro-app/pull/444) — OPEN, not merged
 - Owner / reviewer: repository owner / independent review pending
 - Started: 2026-12-14
 - Risk: high (BCV freshness and recovery reliability)
@@ -50,14 +50,14 @@ Excluded:
 |---|---|---|---|
 | Verify base | `main` is exact requested SHA | GitHub `refs/heads/main` read returned `a93fa60e993c3dfb69a5e46da0efb3646378b811` | completed |
 | Inspect workflow and documentation | identify exact schedule and preserve history | `.github/workflows/bcv-sync.yml` and prior BCV ODD record inspected | completed |
-| Add daily schedule and ODD addendum | exactly two new UTC cron expressions; historical record retained | PR diff pending | in progress |
-| Validate and open PR | only intended files, PR against main | exact HEAD and CI outcomes pending | pending |
+| Add daily schedule and ODD addendum | exactly two new UTC cron expressions; historical record retained | PR #444 exact diff inspected | completed |
+| Validate and open PR | only intended files, PR against main | exact HEAD and CI outcomes tracked on live PR #444; all must pass before merge | in progress |
 
 ## Closure and handoff
 
 - Feature branch: `fix/bcv-daily-midnight-recovery-20261214`
-- Final HEAD: pending
-- PR: pending; must remain unmerged until owner approval
-- Checks: pending exact-HEAD GitHub Actions results
+- Final HEAD: use the live head SHA displayed by PR #444; do not reuse earlier commit/check evidence
+- PR: [#444](https://github.com/BTF14/Micro-app/pull/444) OPEN; must remain unmerged until owner approval
+- Checks: verify every required check against the live PR head SHA; merge gate is all SUCCESS
 - Neon/main, secrets, Cloudflare, `wrangler.toml`, `BCV_SYNC_ENABLED=false`, migrations and billing: outside scope and untouched
-- Next step: inspect final diff, open PR, and wait for all required checks to complete successfully.
+- Next step: keep the PR unmerged until all checks on its exact live HEAD are SUCCESS and the owner approves the merge.

@@ -1,3 +1,11 @@
+## Addendum — daily midnight recovery schedule (2026-12-14)
+
+- The current GitHub Actions producer schedule is extended by PR `pending` with two daily recovery invocations: `07 4 * * *` (00:07 VET) and `41 4 * * *` (00:41 VET). These are UTC cron expressions and intentionally have no weekday restriction, so they also run on Saturdays, Sundays and public holidays.
+- Existing schedules remain unchanged: `17 11 * * *`, `23 22 * * MON-FRI`, and `23 23 * * MON-FRI`. The manual `workflow_dispatch`, strict pinned Sectigo OV R36 certificate validation, normal TLS verification, `production-bcv-sync` environment, main-only guard and dedicated `DATABASE_URL_BCV_SYNC` remain unchanged.
+- Purpose: retry from shortly after VET midnight and again later in the midnight window after a prior failed or missed sync, without a fixed holiday calendar or changes to sync/business logic.
+- This addendum supersedes the schedule description above only as the current operational schedule. All earlier PR #374 implementation evidence and its historical acceptance criteria are retained verbatim.
+- No Neon main, SQL/migrations, secrets, Cloudflare configuration, `wrangler.toml`, `BCV_SYNC_ENABLED=false`, backup workflow or billing changes are part of this schedule-only change.
+
 # ODD task: BCV dedicated Node TLS producer
 
 - Status: **completed / closed** — implementation merged and first production dispatch verified

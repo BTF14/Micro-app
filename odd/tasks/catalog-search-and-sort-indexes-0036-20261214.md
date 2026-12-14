@@ -1,7 +1,7 @@
 # ODD task: Catalog search and sort indexes — migration 0036
 
 - Status: in progress
-- Issue / PR: pending
+- Issue / PR: [PR #448](https://github.com/BTF14/Micro-app/pull/448) — Draft
 - Owner / reviewer: repository owner; independent review required before merge
 - Started: 2026-12-14
 - Risk: high
@@ -53,8 +53,9 @@ Excluded:
 | Verify base and inspect repository instructions/schema/query builders/workflows | Exact base and compatible implementation points established | Live GitHub main ref, AGENTS.md, Constitution, ODD workflow, source and CI inspection | Done |
 | Search legacy index name dependencies | Determine whether old index can be removed | GitHub repository code search: no test/assertion/script references; historical baseline snapshot and architecture prose only | Done |
 | Implement migration and assertions | Transactional, least-privilege-safe index migration | Migration-check and CI PostgreSQL 18 assertions | Pending |
-| Add CI and integration coverage | Atomic rollback, exact cursor/search behavior and plan proofs | PostgreSQL 18 workflow checks on final HEAD | Pending |
-| Review diff and open Draft PR | Exact-base, no frontend/production changes | GitHub compare, PR metadata and exact-SHA check runs | Pending |
+| Add CI and integration coverage | Atomic rollback, exact cursor/search behavior and plan proofs | CI and migration-check on final HEAD; synthetic tenant fixtures and EXPLAIN assertions | In progress |
+| Extend migration-sequence contract | Managed-owner role test expects all 36 migrations and executes 0036 assertions | First run exposed the old hard-coded 35 count; fixed in `scripts/tests/test_managed_role_membership.sh`; BCV restore fixture range comment updated | Done |
+| Review diff and open Draft PR | Exact-base, no frontend/production changes | PR #448 open and Draft; base SHA and branch ancestry verified | Done |
 
 ## Technical decisions
 
@@ -66,9 +67,9 @@ Excluded:
 ## Closure and handoff
 
 - Final commit SHA: pending
-- PR: pending (must remain Draft)
-- Checks and exact outcomes: pending
+- PR: https://github.com/BTF14/Micro-app/pull/448 (open, Draft; no merge)
+- Checks and exact outcomes: rerunning on the final HEAD after updating the managed-owner migration count; record exact conclusions before closure
 - Acceptance criteria met / unmet: pending
 - Limitations not verified: local execution is not assumed; PostgreSQL 18 CI is the execution evidence.
 - Residual risks: planner choices and migration lock duration must be reviewed from the disposable CI results before merge.
-- Next step: implement migration 0036, assertions, CI integration and PostgreSQL 18 regression tests; then inspect exact diff and wait for all required checks.
+- Next step: wait for all applicable checks on the final HEAD, inspect their exact results and update this closure without merging.

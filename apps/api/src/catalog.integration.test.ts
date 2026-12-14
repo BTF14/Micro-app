@@ -305,8 +305,9 @@ describe.skipIf(!databaseUrl)("catalog route against PostgreSQL", () => {
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("private, no-store");
       expect(response.headers.get("Content-Type")).toContain("text/csv");
-      const csv = await response.text();
-      expect(csv.charCodeAt(0)).toBe(0xfeff);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+      const csv = new TextDecoder("utf-8").decode(bytes);
       expect(csv.split("\r\n")[0]).toBe("sku,name,barcode,unit_label,quantity_mode,price_usd,cost_usd,is_active");
       expect(csv).toContain("'=1+1");
       expect(csv).not.toContain("Tenant B Secret Product");

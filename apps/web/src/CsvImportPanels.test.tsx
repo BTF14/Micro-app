@@ -86,7 +86,7 @@ describe("CSV import preview filters", () => {
     await act(async () => onlyErrors.click());
     expect(container.querySelectorAll(".inventory-import-table tbody tr")).toHaveLength(1);
     expect(container.textContent).toContain("BAD");
-    expect(container.textContent).not.toContain("Good product");
+    expect(container.textContent).not.toContain("Good");
     expect(container.querySelector<HTMLButtonElement>(".catalog-import-primary")?.disabled).toBe(true);
   });
 });

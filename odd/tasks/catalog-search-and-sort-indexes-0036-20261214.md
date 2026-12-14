@@ -17,7 +17,7 @@
 Included:
 - Transactional `apps/api/migrations/0036_catalog_search_and_sort_indexes.sql` with direct migrator preflight and three tenant-leading indexes.
 - Migration assertions for index catalog state, table ownership, extension inventory and unchanged least-privilege role/database/schema boundaries.
-- CI and migration-check integration for migration 0036, including injected-failure atomic rollback.
+- CI, migration-check and synthetic restore-profile integration for migration 0036, including injected-failure atomic rollback.
 - PostgreSQL 18 integration coverage with at least 1,000 synthetic tenant products, foreign-tenant fixtures, cursor completeness, exact SKU/barcode search and planner assertions.
 - This ODD task record.
 
@@ -55,6 +55,7 @@ Excluded:
 | Implement migration and assertions | Transactional, least-privilege-safe index migration | Migration-check and CI PostgreSQL 18 assertions | Pending |
 | Add CI and integration coverage | Atomic rollback, exact cursor/search behavior and plan proofs | CI and migration-check on final HEAD; synthetic tenant fixtures and EXPLAIN assertions | In progress |
 | Extend migration-sequence contract | Managed-owner role test expects all 36 migrations and executes 0036 assertions | First run exposed the old hard-coded 35 count; fixed in `scripts/tests/test_managed_role_membership.sh`; BCV restore fixture range comment updated | Done |
+| Extend synthetic restore profiles | Restore and ACL replay accept the complete 0001–0036 BCV ledger | `restore_remote_backup_ephemeral.sh`, `reapply_restore_role_grants.sh`, restore-profile tests and BCV restore harness now recognize `bcv-0036` and execute 0036 assertions | Done |
 | Review diff and open Draft PR | Exact-base, no frontend/production changes | PR #448 open and Draft; base SHA and branch ancestry verified | Done |
 
 ## Technical decisions
@@ -68,7 +69,7 @@ Excluded:
 
 - Final commit SHA: pending
 - PR: https://github.com/BTF14/Micro-app/pull/448 (open, Draft; no merge)
-- Checks and exact outcomes: rerunning on the final HEAD after updating the managed-owner migration count; record exact conclusions before closure
+- Checks and exact outcomes: rerunning on the final HEAD after updating the managed-owner count and synthetic restore profile to 0036; record exact conclusions before closure
 - Acceptance criteria met / unmet: pending
 - Limitations not verified: local execution is not assumed; PostgreSQL 18 CI is the execution evidence.
 - Residual risks: planner choices and migration lock duration must be reviewed from the disposable CI results before merge.

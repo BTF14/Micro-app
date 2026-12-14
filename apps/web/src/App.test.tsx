@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 const user = { id: "user-1", email: "ana@example.com", display_name: "Ana Pérez" };
@@ -48,6 +48,14 @@ async function settle() {
     for (let index = 0; index < 10; index += 1) await Promise.resolve();
   });
 }
+
+beforeAll(async () => {
+  await Promise.all([
+    import("./CatalogPanel"), import("./InventoryPanel"), import("./QuickProductLookup"),
+    import("./RegisterShiftsPanel"), import("./SalesPanel"), import("./OrganizationStructurePanel"),
+    import("./FxContingencyPanel"), import("./ReportsPanel"), import("./PlatformAdminPanel"),
+  ]);
+});
 
 beforeEach(() => {
   container = document.createElement("div");

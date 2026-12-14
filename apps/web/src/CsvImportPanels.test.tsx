@@ -25,6 +25,7 @@ async function preview() {
   const button = [...container.querySelectorAll("button")].find(item => item.textContent?.includes("Previsualizar importación"))!;
   await act(async () => button.click());
   await settle();
+  await vi.waitFor(() => expect(container.querySelector(".catalog-import-preview")).not.toBeNull());
 }
 beforeEach(() => {
   container = document.createElement("div");
@@ -37,6 +38,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("CSV import preview filters", () => {

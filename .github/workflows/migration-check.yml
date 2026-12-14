@@ -519,7 +519,7 @@ jobs:
           test "$rollback_state" = "t"
       - name: Apply catalog search and sort indexes migration 0036 as microapp_migrator
         run: docker exec -i -e PGPASSWORD=migrator-test-only "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U microapp_migrator -d microapp_test -f /dev/stdin < apps/api/migrations/0036_catalog_search_and_sort_indexes.sql
-      - name: Verify migrations 0031–0035 assertions on PostgreSQL 18
+      - name: Verify migrations 0031–0036 assertions on PostgreSQL 18
         run: |
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U microapp -d microapp_test -f /dev/stdin < apps/api/migrations/0031_bcv_preserve_confirmed_daily_rate.assertions.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U microapp -d microapp_test -f /dev/stdin < apps/api/migrations/0032_owner_org_rename_invitations_force_shift_cleanup.assertions.sql

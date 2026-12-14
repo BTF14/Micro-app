@@ -410,6 +410,9 @@ describe.skipIf(!databaseUrl)("catalog route against PostgreSQL", () => {
       "SELECT p.id FROM public.products p WHERE p.organization_id=$1 AND lower(p.sku)=lower($2) LIMIT 1",
       [organizationA, "mixed-sku-catalog"], "products_org_lower_sku_idx");
     await assertIndexPlan(
+      "SELECT p.id FROM public.products p WHERE p.organization_id=$1 AND lower(p.sku)=ANY($2::text[]) LIMIT 1",
+      [organizationA, ["mixed-sku-catalog"]], "products_org_lower_sku_idx");
+    await assertIndexPlan(
       "SELECT p.id FROM public.products p WHERE p.organization_id=$1 AND p.barcode=$2 LIMIT 1",
       [organizationA, "CATALOG-BARCODE-EXACT"], "products_organization_id_barcode_key");
   });

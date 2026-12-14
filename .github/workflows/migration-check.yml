@@ -509,13 +509,24 @@ jobs:
         run: docker exec -i -e PGPASSWORD=migrator-test-only "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U microapp_migrator -d microapp_test -f /dev/stdin < apps/api/migrations/0034_security_hardening_tenant_bcv_shifts.sql
       - name: Apply BCV applicability preflight migration 0035
         run: docker exec -i -e PGPASSWORD=migrator-test-only "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U microapp_migrator -d microapp_test -f /dev/stdin < apps/api/migrations/0035_bcv_sync_applicability_preflight.sql
-      - name: Verify migrations 0031–0035 assertions on PostgreSQL 18
+      - name: Verify catalog search and sort indexes 0036 rollback is atomic
+        run: |
+          sed '/^COMMIT;$/i SELECT 1/0;' apps/api/migrations/0036_catalog_search_and_sort_indexes.sql > /tmp/0036-catalog-indexes-failure.sql
+          status=0
+          docker exec -i -e PGPASSWORD=migrator-test-only "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U microapp_migrator -d microapp_test -f /dev/stdin < /tmp/0036-catalog-indexes-failure.sql || status=$?
+          test "$status" -ne 0
+          rollback_state="$(docker exec "${{ job.services.postgres.id }}" psql -At -U microapp -d microapp_test -c "SELECT to_regclass('public.products_org_name_lower_idx') IS NOT NULL AND to_regclass('public.products_org_lower_sku_idx') IS NULL AND to_regclass('public.products_org_lower_name_id_idx') IS NULL AND to_regclass('public.products_org_created_at_id_idx') IS NULL")"
+          test "$rollback_state" = "t"
+      - name: Apply catalog search and sort indexes migration 0036 as microapp_migrator
+        run: docker exec -i -e PGPASSWORD=migrator-test-only "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U microapp_migrator -d microapp_test -f /dev/stdin < apps/api/migrations/0036_catalog_search_and_sort_indexes.sql
+      - name: Verify migrations 0031–0036 assertions on PostgreSQL 18
         run: |
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U microapp -d microapp_test -f /dev/stdin < apps/api/migrations/0031_bcv_preserve_confirmed_daily_rate.assertions.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U microapp -d microapp_test -f /dev/stdin < apps/api/migrations/0032_owner_org_rename_invitations_force_shift_cleanup.assertions.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U microapp -d microapp_test -f /dev/stdin < apps/api/migrations/0033_platform_admins_and_tenant_provisioning.assertions.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U microapp -d microapp_test -f /dev/stdin < apps/api/migrations/0034_security_hardening_tenant_bcv_shifts.assertions.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U microapp -d microapp_test -f /dev/stdin < apps/api/migrations/0035_bcv_sync_applicability_preflight.assertions.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U microapp -d microapp_test -f /dev/stdin < apps/api/migrations/0036_catalog_search_and_sort_indexes.assertions.sql
       - name: Verify application objects are owned by the non-superuser migrator
         run: |
           ownership="$(docker exec "${{ job.services.postgres.id }}" psql -At -U microapp -d microapp_test -c "SELECT NOT EXISTS (SELECT 1 FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind IN ('r','p','S','v','m') AND relowner <> (SELECT oid FROM pg_roles WHERE rolname='microapp_migrator')) AND NOT EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace='public'::regnamespace AND proowner <> (SELECT oid FROM pg_roles WHERE rolname='microapp_migrator'))")"

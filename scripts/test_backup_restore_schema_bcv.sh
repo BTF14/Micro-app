@@ -218,7 +218,7 @@ MIGRATIONS_DIR="$repo_root/apps/api/migrations" \
 
 pg_restore --exit-on-error --single-transaction --no-owner --no-privileges --dbname="$migration_restore_url" "$tmpdir/schema.restored.dump"
 
-MIGRATION_DATABASE_URL="$migration_restore_url" MIGRATIONS_DIR="$repo_root/apps/api/migrations" RESTORE_GRANTS_PROFILE=bcv-0035 \
+MIGRATION_DATABASE_URL="$migration_restore_url" MIGRATIONS_DIR="$repo_root/apps/api/migrations" RESTORE_GRANTS_PROFILE=bcv-0036 \
   bash scripts/db/reapply_restore_role_grants.sh
 psql "$migration_restore_url" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0025_inventory_receipts.assertions.sql
 psql "$migration_restore_url" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0026_fx_contingency_management.assertions.sql
@@ -231,6 +231,7 @@ psql "$migration_restore_url" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0032_
 psql "$migration_restore_url" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0033_platform_admins_and_tenant_provisioning.assertions.sql
 psql "$schema_restore_url" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0034_security_hardening_tenant_bcv_shifts.assertions.sql
 psql "$schema_restore_url" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0035_bcv_sync_applicability_preflight.assertions.sql
+psql "$schema_restore_url" -X -v ON_ERROR_STOP=1 -f apps/api/migrations/0036_catalog_search_and_sort_indexes.assertions.sql
 
 manifest() {
   psql "$1" -X -v ON_ERROR_STOP=1 -Atq <<'SQL'

@@ -105,6 +105,8 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 --dbname "$ADMIN_DATABASE_URL" -f apps/api/migrations/0034_security_hardening_tenant_bcv_shifts.assertions.sql
       - name: Verify BCV applicability preflight migration 0035 contract
         run: psql -X -v ON_ERROR_STOP=1 --dbname "$ADMIN_DATABASE_URL" -f apps/api/migrations/0035_bcv_sync_applicability_preflight.assertions.sql
+      - name: Verify catalog search and sort indexes migration 0036 contract
+        run: psql -X -v ON_ERROR_STOP=1 --dbname "$ADMIN_DATABASE_URL" -f apps/api/migrations/0036_catalog_search_and_sort_indexes.assertions.sql
       - name: PostgreSQL 18 BCV 0027 effective-date matrix
         run: pnpm --filter @micro-app/api test:bcv-0027
       - name: Build and typecheck

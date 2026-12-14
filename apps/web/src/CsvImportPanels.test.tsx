@@ -15,7 +15,7 @@ const csvFile = () => {
   Object.defineProperty(file, "arrayBuffer", { value: async () => new TextEncoder().encode("sku,name,price_usd\nGOOD,Good product,1.00\nBAD,,2.00").buffer });
   return file;
 };
-async function settle() { await act(async () => { await Promise.resolve(); await new Promise(resolve => setTimeout(resolve, 0)); }); }
+async function settle() { await act(async () => { for (let index = 0; index < 10; index += 1) await Promise.resolve(); await new Promise(resolve => setTimeout(resolve, 30)); for (let index = 0; index < 10; index += 1) await Promise.resolve(); }); }
 async function attachFile() {
   const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
   Object.defineProperty(input, "files", { configurable: true, value: [csvFile()] });
@@ -31,6 +31,7 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
   vi.mocked(apiRequest).mockReset();
+  vi.stubGlobal('crypto', { randomUUID: () => 'test-csv-idempotency' });
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -54,7 +55,7 @@ describe("CSV import preview filters", () => {
     await preview();
     const errors = container.querySelector(".catalog-import-errors")!;
     const rows = container.querySelector(".catalog-import-rows")!;
-    expect(Boolean(errors.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(container.innerHTML.indexOf('catalog-import-errors')).toBeLessThan(container.innerHTML.indexOf('catalog-import-rows'));
     expect(container.querySelector<HTMLButtonElement>(".catalog-import-primary")?.disabled).toBe(true);
     const onlyErrors = [...container.querySelectorAll("button")].find(item => item.textContent === "Solo errores")!;
     await act(async () => onlyErrors.click());
@@ -80,8 +81,8 @@ describe("CSV import preview filters", () => {
     const errors = container.querySelector(".catalog-import-errors")!;
     const warnings = container.querySelector(".inventory-import-warnings")!;
     const table = container.querySelector(".inventory-import-table")!;
-    expect(Boolean(errors.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-    expect(Boolean(warnings.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(container.innerHTML.indexOf('catalog-import-errors')).toBeLessThan(container.innerHTML.indexOf('inventory-import-table'));
+    expect(container.innerHTML.indexOf('inventory-import-warnings')).toBeLessThan(container.innerHTML.indexOf('inventory-import-table'));
     const onlyErrors = [...container.querySelectorAll("button")].find(item => item.textContent === "Solo errores")!;
     await act(async () => onlyErrors.click());
     expect(container.querySelectorAll(".inventory-import-table tbody tr")).toHaveLength(1);

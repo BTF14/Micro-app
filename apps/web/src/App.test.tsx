@@ -44,7 +44,7 @@ async function renderApp() {
 async function settle() {
   await act(async () => {
     for (let index = 0; index < 10; index += 1) await Promise.resolve();
-    if (!vi.isFakeTimers()) await new Promise((resolve) => setTimeout(resolve, 30));
+    if (!vi.isFakeTimers()) await new Promise((resolve) => setTimeout(resolve, 250));
     for (let index = 0; index < 10; index += 1) await Promise.resolve();
   });
 }

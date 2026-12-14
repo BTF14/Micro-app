@@ -299,7 +299,7 @@ export function registerCatalogRoutes(app: Hono<{ Bindings: Bindings }>): void {
       try {
         const base64 = cursorValue.replace(/-/g, "+").replace(/_/g, "/");
         const bytes = Uint8Array.from(atob(base64 + "=".repeat((4 - base64.length % 4) % 4)), (ch) => ch.charCodeAt(0));
-        const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        const decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
         const parsed: unknown = JSON.parse(decoded);
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid cursor");
         const candidate = parsed as Record<string, unknown>;

@@ -342,4 +342,41 @@ describe("catalog CSV import", () => {
   expect(vi.mocked(fetch).mock.calls.some(call=>String(call[0]).includes("sort=recent"))).toBe(true);
  });
 
+  it("concatenates multiple CSV pages into one download and exposes standalone batches", async () => {
+    const firstCsv = "\\uFEFFsku,name,barcode,unit_label,quantity_mode,price_usd,cost_usd,is_active\\r\\nA-001,Alpha,,,,,,true\\r\\n";
+    const secondCsv = "A-002,Beta,,,,,,true\\r\\n";
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ items: [], nextCursor: null, limit: 25 }))
+      .mockResolvedValueOnce(new Response(firstCsv, { status: 200, headers: { "X-Row-Count": "1000", "X-Next-Cursor": "cursor-page-2" } }))
+      .mockResolvedValueOnce(new Response(secondCsv, { status: 200, headers: { "X-Row-Count": "1" } }));
+    const createObjectURL = vi.fn(() => "blob:catalog-test");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", { ...URL, createObjectURL, revokeObjectURL });
+    await renderPanel({ organizationId: "00000000-0000-4000-8000-000000000010", exchangeRate: null, exchangeRateStatus: "unavailable", canManage: true });
+    await act(async () => { [...container.querySelectorAll("button")].find(button => button.textContent === "Exportar CSV")?.click(); });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(vi.mocked(fetch).mock.calls.some(call => String(call[0]).includes("include_header=true"))).toBe(true);
+    expect(vi.mocked(fetch).mock.calls.some(call => String(call[0]).includes("cursor=cursor-page-2") && String(call[0]).includes("include_header=false"))).toBe(true);
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".catalog-export-batches")?.textContent).toContain("Tanda 1 (1–1.000)");
+    expect(container.querySelector(".catalog-export-batches")?.textContent).toContain("Tanda 2 (1.001–1.001)");
+  });
+
+  it("downloads individual CSV batches with a standalone header", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ items: [], nextCursor: null, limit: 25 }))
+      .mockResolvedValueOnce(new Response("\\uFEFFsku,name\\r\\nA,Alpha\\r\\n", { status: 200, headers: { "X-Row-Count": "1000", "X-Next-Cursor": "cursor-2" } }))
+      .mockResolvedValueOnce(new Response("B,Beta\\r\\n", { status: 200, headers: { "X-Row-Count": "1" } }))
+      .mockResolvedValueOnce(new Response("\\uFEFFsku,name\\r\\nB,Beta\\r\\n", { status: 200, headers: { "X-Row-Count": "1" } }));
+    vi.stubGlobal("URL", { ...URL, createObjectURL: vi.fn(() => "blob:batch"), revokeObjectURL: vi.fn() });
+    await renderPanel({ organizationId: "00000000-0000-4000-8000-000000000010", exchangeRate: null, exchangeRateStatus: "unavailable", canManage: true });
+    await act(async () => { [...container.querySelectorAll("button")].find(button => button.textContent === "Exportar CSV")?.click(); });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const batch = [...container.querySelectorAll("button")].find(button => button.textContent?.includes("Tanda 2"));
+    expect(batch).toBeTruthy();
+    await act(async () => { batch!.click(); });
+    expect(String(vi.mocked(fetch).mock.calls.at(-1)?.[0])).toContain("cursor=cursor-2");
+    expect(String(vi.mocked(fetch).mock.calls.at(-1)?.[0])).toContain("include_header=true");
+  });
+
 });

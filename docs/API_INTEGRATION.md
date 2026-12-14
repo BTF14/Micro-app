@@ -1,28 +1,36 @@
-# Integración API — contrato vigente al 2026-12-01
+# Integración API — contrato vigente al 2026-12-14
 
-**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`, por aprobación GO del propietario; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen congelados **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
+**Corte de código:** `main` = `667845a192b1f6485fde533624c77d9c5f3317bd`. Neon main PostgreSQL 18: `0001–0036`, Run #25 SUCCESS, 36 applied / 0 pending. PR #442–#448 integradas. Producción READY solo para operación interna FISC-01; no es factura fiscal SENIAT. SENIAT/terceros BLOCKED / NOT READY. Presupuesto USD $0.
 
-## Base de datos
+## FX / BCV
+- `GET /api/orgs/:organizationId/branches/:branchId/fx-contingency`: proyección mínima branch-scoped para roles autorizados, incluido `inventory` en sucursales asignadas; no concede escritura/delegación.
+- Contingencia interna habilitada por `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`; `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` confirmados activos por el propietario.
+- BCV `current` siempre prevalece; fallback manual solo si está habilitado comercialmente y no expirado.
+- `BCV_SYNC_ENABLED="false"` permanece en Worker `micro-app-bcv-sync`; sync oficial en `.github/workflows/bcv-sync.yml`.
 
-Neon PostgreSQL 18 tiene aplicadas las migraciones `0001–0034`. `neon-main-migrations.yml` Run #21: **34 applied / 0 pending**, assertions `0019–0034`.
+## Inventario CSV por sucursal y almacén
+Rutas en `apps/api/src/inventory-import.ts`:
+- `POST /api/orgs/:organizationId/branches/:branchId/warehouses/:warehouseId/inventory/imports/preview`
+- `POST /api/orgs/:organizationId/branches/:branchId/warehouses/:warehouseId/inventory/imports/apply`
 
-## Superficie HTTP
+CSV UTF-8 hasta 500 filas; preview sin escritura y apply transaccional: recepción delegada a la función SQL existente o conteo físico confirmado con ledger/idempotencia. Scope organización/sucursal/almacén; permisos diferenciados `inventory.receive` / `inventory.adjust`.
 
-La API Hono se ejecuta en Cloudflare Workers y se publica same-origin mediante Cloudflare Pages Functions (`functions/api/[[path]].ts`). Los módulos montados incluyen autenticación Google/sesiones, catálogo e importación CSV, inventario/conteos/recepciones, checkout y consulta de ventas, caja/turnos/cierres, reportes, estructura organizacional, tasas/estado BCV y salud.
+## Lectura y resumen de inventario
+- `GET /api/orgs/:organizationId/reports/inventory` permite resumen al rol `inventory`, filtrado por membresía activa de sucursal; sin valoración de costo cuando el rol no tiene permiso.
+- Lecturas de saldo y movimientos siguen branch/warehouse-scoped.
 
-| Área | Contratos |
-|---|---|
-| Catálogo | `GET/POST/PATCH /api/orgs/:organizationId/catalog`; importación mediante `/catalog/imports/preview` y `/catalog/imports/apply`. |
-| Inventario | Lecturas y movimientos por sucursal/almacén; conteos y recepciones con validación de scope. |
-| Ventas | `POST /api/orgs/:organizationId/branches/:branchId/checkout`; consulta branch-scoped de venta. |
-| Caja y turnos | `/api/orgs/:organizationId/register-shifts`, operaciones de apertura/cierre y resumen de cierre. |
-| Reportes | Ventas e inventario con filtros por rol/sucursal y exportación CSV. |
-| Invitaciones | `GET /api/auth/invitations`; `POST /api/auth/invitations/:invitationId/respond`. |
-| Plataforma | Rutas administrativas bajo `/api/platform/...` para provisión y suspensión de organizaciones; reservadas a `platform_admin`. |
-| FX/BCV | Estado de sincronización, tasas e historial, delegaciones y endpoints de contingencia; contingencia deshabilitada. |
+## Catálogo y exportación CSV
+- `GET /api/orgs/:organizationId/catalog`: búsqueda y orden por id, nombre o reciente, paginación keyset.
+- `GET /api/orgs/:organizationId/catalog/export`: exportación CSV por cursor keyset `(sku,id)`, páginas de hasta 1.000 filas, encabezado solo primera página y headers de continuación expuestos por CORS. Cliente concatena hasta 50 páginas / 50.000 filas por descarga y permite tandas; no trunca silenciosamente.
+- Índices 0036 respaldan SKU normalizado y orden de nombre/reciente.
 
-La sincronización BCV se ejecuta exclusivamente desde `.github/workflows/bcv-sync.yml`; el Worker `micro-app-bcv-sync` permanece pausado. La contingencia manual sigue bloqueada por AC-6. La autorización tenant/branch/rol se aplica en servidor.
+## Superficie relacionada
+API Hono en Cloudflare Workers y same-origin mediante Pages Functions. Módulos montados: auth/sesiones, branches, catálogo/escritura/importación/exportación, inventario/lecturas/conteos/recepciones/importación, checkout/ventas, caja/turnos/cierres, reportes, organización, FX/BCV, plataforma y health. Autorización tenant/sucursal/rol en servidor.
 
+## Evidencia y límites
+PR #442–#448 merged; checks de HEAD final SUCCESS (17/17, 19/19, 16/16, 19/19, 16/16, 16/16, 22/22). Neon #24/#25 verify/applied 0036. BCV #66/#67 y backup #59 SUCCESS. No certifica SENIAT ni sustituye observación continua, ACK de alertas o restore integral.
+
+---
 
 ## Snapshots históricos supersedidos
 

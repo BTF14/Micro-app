@@ -1,19 +1,25 @@
-# Readiness vigente — 2026-12-12 — Gestión cambiaria autorizada para FISC-01
+# Readiness vigente — 2026-12-14 — alcance interno FISC-01
 
-## Corte vigente — 2026-12-12
+## Decisión y límites
+**Estado:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante `FISC-01`, presupuesto USD $0. FISC-01 **no** es factura fiscal SENIAT. Facturación SENIAT y uso comercial público/terceros: `BLOCKED / NOT READY`.
 
-**Decisión del propietario:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante de control `FISC-01`, con presupuesto USD $0. El propietario aprobó el uso interno de `Gestión cambiaria` y confirmó el 2026-12-12 la activación en producción de `FX_CONTINGENCY_ENABLED="true"` en Cloudflare `micro-app-api`. También confirmó activos los secretos encriptados `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER`. Esta autorización AC-6 se limita al alcance interno FISC-01.
+- **Issue #53:** CLOSED (`completed`). **AC-6:** aprobado solo para el alcance interno FISC-01.
+- **FX:** propietario confirmó `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos. No se modificaron ni releyeron secretos.
+- **BCV:** `BCV_SYNC_ENABLED="false"` permanece en `micro-app-bcv-sync`; sincronización oficial por `.github/workflows/bcv-sync.yml`. Runs #66 schedule y #67 manual SUCCESS.
+- **Backups:** `backup.yml` #59 SUCCESS; el log valida SHA-256 de bytes cifrados remotos. No prueba recuperación total.
+- **Neon main:** PostgreSQL 18, migraciones `0001–0036`; #24 verify y #25 migrate SUCCESS, 36 applied / 0 pending; assertions 0036 completadas.
+- **PR #442–#448:** merged; checks de HEAD final SUCCESS: 17/17, 19/19, 16/16, 19/19, 16/16, 16/16 y 22/22.
 
-**Issue #53:** CLOSED (`completed`) por BTF14 el 2026-12-02T00:52:05Z; no reabrir ni volver a describirla como OPEN/P0.
+## Evidencia y limitaciones
+Los checks incluyen CI, PostgreSQL 18, seguridad y E2E según el alcance de cada PR; no son certificación fiscal ni sustituyen la observación de producción. Continuar verificando entrega/ACK de alertas. Restore aislado no es simulacro de caída total. **RPO real y RTO integral no están medidos**; próximo ensayo recomendado en destino efímero, sin tocar Neon main.
 
-**Naturaleza y límites:** FISC-01 es un comprobante de control interno, **no** una factura fiscal SENIAT. La facturación SENIAT y el uso comercial público/terceros siguen `BLOCKED / NOT READY`. Presupuesto total autorizado: USD $0. `BCV_SYNC_ENABLED=false` permanece intacto en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización oficial se mantiene en GitHub Actions. Si BCV está `current`, su tasa oficial prevalece siempre; la tasa manual solo puede utilizarse con autorización activa, comercialmente habilitada y no expirada.
+## Capacidades integradas
+- Gestión cambiaria interna: resumen FX branch-scoped de solo lectura para inventory y fallback en Consultar precio; BCV current prioritario.
+- Inventario: importación CSV por almacén con preview/apply transaccional.
+- Catálogo: exportación CSV paginada por keyset; índices 0036 para SKU case-insensitive, nombre y orden reciente.
+- Operación: mejoras Fase A, recuperación diaria BCV y pulido UI/UX.
 
-**Estado de implementación y revisión:** la habilitación del resumen GET para `inventory` y el fallback de `Consultar precio` están en la PR #442, OPEN / Ready for review. En el HEAD verificado, los 17 check-runs y los 10 workflows `pull_request` terminaron en `success`. La PR aún no está fusionada ni desplegada; no afirmar que la ampliación está en producción hasta confirmar merge, despliegue automático y smoke test autenticado.
-
-**Controles no modificados:** autorización de escritura owner/admin delegado, PIN, delegaciones, locks BCV → FX y transición automática `bcv_restored`; Neon main, migraciones SQL, `apps/api/wrangler.toml`, secretos y workflows BCV/backups no forman parte de esta implementación.
-
-**Evidencia previa conservada:** migraciones 0001–0035 verificadas en Neon main por Run #23 / 48922415140 (35 applied / 0 pending); arreglo BCV en 3ee41a1a; schedule 48929735517 y ejecución manual 48933603910 SUCCESS; backups 48876577546 / 48902269309 y restore aislado 48876986382 SUCCESS. RPO real y RTO integral siguen sin medirse.
-
+Este estado no autoriza terceros, SENIAT, cambios de secretos/configuración, Neon main ni servicios con coste.
 
 ---
 

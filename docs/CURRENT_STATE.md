@@ -1,16 +1,42 @@
-# Estado operativo vigente — 2026-12-12 — autorización de contingencia FISC-01
+# Estado operativo vigente — 2026-12-14 — continuidad, esquema y API reconciliados
 
-- **Base verificada antes del cambio:** main `5005b8ee751412586f3c82db5f6f1d1ea09aff17`; 0 PR abiertas.
-- **Readiness:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante de control `FISC-01`, presupuesto USD $0. FISC-01 no es factura fiscal SENIAT.
-- **Issue #53:** CLOSED (`completed`) por BTF14 el 2026-12-02T00:52:05Z; no reabrir.
-- **Autorización del propietario (2026-12-12):** aprobó `Gestión cambiaria` para uso interno FISC-01 y confirmó activado `FX_CONTINGENCY_ENABLED="true"` en Cloudflare Worker/API `micro-app-api`. Los secretos encriptados `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` están configurados y confirmados activos en producción, según la verificación comunicada por el propietario.
-- **AC-6:** aprobado únicamente para el alcance interno FISC-01; no constituye autorización fiscal ni habilita uso público/terceros.
-- **BCV:** `BCV_SYNC_ENABLED=false` permanece en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización oficial continúa por `.github/workflows/bcv-sync.yml`. La tasa oficial `current` siempre prevalece sobre cualquier contingencia manual.
-- **Límites:** presupuesto USD $0; FISC-01 es control interno y no factura SENIAT; facturación SENIAT y uso comercial público/terceros permanecen `BLOCKED / NOT READY`.
-- **Implementación en curso:** rama `feat/quick-lookup-fx-contingency-20261212` desde la base anterior. Objetivo: permitir al rol `inventory` leer solo el resumen de contingencia de su sucursal y habilitar fallback manual temporal en `Consultar precio`; la autorización de producción no implica que este código esté desplegado antes de integrar la PR.
-- **Protecciones preservadas:** escritura/delegación/PIN solo owner y admin delegado; orden de locks BCV → FX; cierre automático `bcv_restored`. Sin cambios a `wrangler.toml`, migraciones, Neon main, workflows BCV/backups, secretos ni configuración Cloudflare durante esta PR.
-- **Estado de revisión:** PR #442 está OPEN y Ready for review, mergeable, con 17/17 check-runs y 10/10 workflows `pull_request` en `success` sobre su HEAD verificado. No está fusionada ni desplegada; después del merge habrá que confirmar el despliegue automático y ejecutar smoke test autenticado de la consulta.
+**Corte:** `BTF14/Micro-app`, `main` = `667845a192b1f6485fde533624c77d9c5f3317bd` (merge de #448). Antes de abrir esta PR documental había **0 PR abiertas**; #442–#448 estaban integradas. Esta reconciliación permanece Draft.
 
+- **Producción:** `PRODUCTION: READY` solo para operación comercial interna bajo comprobante `FISC-01`; no es factura fiscal SENIAT. SENIAT y uso público/terceros siguen `BLOCKED / NOT READY`.
+- **Issue #53:** CLOSED (`completed`). **AC-6:** aprobado únicamente para alcance interno FISC-01.
+- **FX:** propietario confirmó `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos. Confirmación del propietario; no se releen ni modifican secretos/Cloudflare.
+- **BCV:** `BCV_SYNC_ENABLED="false"` permanece en Worker `micro-app-bcv-sync`; sync oficial en `.github/workflows/bcv-sync.yml`. Run #66 schedule (`49198916931`) SUCCESS; #67 manual (`49211807948`) SUCCESS, log `sync_completed_and_current_rate_confirmed`.
+- **Backups:** `backup.yml` #59 (`49172142849`) SUCCESS; log confirma SHA-256 de bytes cifrados remotos. No equivale a restore total ni mide RPO/RTO.
+- **Neon PostgreSQL 18 main:** migraciones `0001–0036`, **36 applied / 0 pending**. `neon-main-migrations.yml` #24 verify (`49294642067`) y #25 migrate (`49295692759`) SUCCESS sobre este SHA; #25 aplica los tres índices 0036 y ejecuta sus assertions.
+- **Presupuesto:** USD $0.
+
+## Integraciones #442–#448
+Todas cerradas/merged. HEADs finales, merge SHAs y checks exact-SHA:
+
+| PR | HEAD final | Merge SHA | Checks |
+|---|---|---|---|
+| #442 | `b3f31a24f18a7e6c1e247d27e37fb7843219e424` | `ff71bedb44a6467dd401172684e4dfcfd0a417d4` | 17/17 SUCCESS |
+| #443 | `8c3f74db273fc813d45493f7c1e58b3fc309ef0f` | `a93fa60e993c3dfb69a5e46da0efb3646378b811` | 19/19 SUCCESS |
+| #444 | `30bdb961d0455fc26c5ae9c29500c52615eb133b` | `598625d742e51a81ce10600b55ea6b22ca1d26c8` | 16/16 SUCCESS |
+| #445 | `619b10359d7dd61826d340a67b420e03b2c392be` | `637a662134441d54dd1ae6a0594fabe65f4dfabd` | 19/19 SUCCESS |
+| #446 | `449298eca49283a818b8f365e801b3cd524da5e5` | `fab94ec2efc8ff245ec862bdee958ecba058e67d` | 16/16 SUCCESS |
+| #447 | `162ec2e863083de61301d624a002e10012c60f89` | `fceba785d109ca9c7510a551ead35b96b0b57e91` | 16/16 SUCCESS |
+| #448 | `757d5488596dc01d6516abca452cbf26277c9fe2` | `667845a192b1f6485fde533624c77d9c5f3317bd` | 22/22 SUCCESS |
+
+- #442: resumen FX branch-scoped de solo lectura para inventory y fallback en Consultar precio; BCV current prevalece.
+- #443: importación CSV masiva de inventario por sucursal/almacén, preview/apply atómico.
+- #444: recuperación BCV diaria a medianoche Caracas.
+- #445: mejoras operativas de Fase A.
+- #446: exportación CSV de catálogo por keyset, sin truncamiento a 1.000 filas; límite cliente explícito.
+- #447: pulido UI/UX y corrección del autofocus táctil.
+- #448: migración 0036 con tres índices y retirada del índice redundante anterior.
+
+## Próximos pasos reales
+1. Vigilar BCV `current`, runs de sync, backups y recepción/ACK de alertas.
+2. Ejecutar ensayo API/UI contra restore efímero y estimar RTO; nunca restaurar sobre Neon main. RPO/RTO integrales siguen sin medirse.
+3. Priorizar backlog v1.2 en workstream separado (devoluciones/reversos, transferencias/proveedores, accesibilidad formal).
+
+No quedan tareas de integración pendientes de #442–#448. Esta reconciliación no modifica aplicación, SQL, workflows, Neon, secretos, Cloudflare ni infraestructura.
 
 ---
 

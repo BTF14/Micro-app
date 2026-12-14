@@ -1,25 +1,33 @@
-# Handoff vigente — 2026-12-12 — Gestión cambiaria y fallback Consultar precio
+# Handoff vigente — 2026-12-14 — main integrado hasta 0036
 
 ## Punto de partida verificado
-- Repositorio `BTF14/Micro-app`; main base `5005b8ee751412586f3c82db5f6f1d1ea09aff17`; al iniciar no había PR abiertas.
-- Rama de trabajo: `feat/quick-lookup-fx-contingency-20261212`.
-- Issue #53 permanece CLOSED (`completed`) desde 2026-12-02T00:52:05Z; no reabrir.
-- El propietario autorizó el 2026-12-12 `Gestión cambiaria` para operación comercial interna FISC-01 y confirmó `FX_CONTINGENCY_ENABLED=true` activo en Cloudflare `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos como secretos encriptados.
-- `AC-6` aprobado solo para alcance interno FISC-01. Presupuesto USD $0.
-- `BCV_SYNC_ENABLED=false` permanece en Worker Cloudflare `micro-app-bcv-sync`. FISC-01 es comprobante interno, no factura fiscal SENIAT. SENIAT y uso público/terceros siguen `BLOCKED / NOT READY`.
+- `BTF14/Micro-app`; `main` = `667845a192b1f6485fde533624c77d9c5f3317bd`, merge de PR #448.
+- Antes de esta PR documental: 0 PR abiertas; #442–#448 integradas. Esta PR es documental y Draft.
+- Issue #53 CLOSED (`completed`); AC-6 aprobado solo para operación interna FISC-01.
+- `PRODUCTION: READY` exclusivamente para operación comercial interna FISC-01. No es factura SENIAT; SENIAT y uso público/terceros siguen BLOCKED / NOT READY.
+- Propietario confirmó `FX_CONTINGENCY_ENABLED="true"` y secretos PIN activos en `micro-app-api`; no se releyeron ni modificaron.
+- `BCV_SYNC_ENABLED="false"` en Worker `micro-app-bcv-sync`; sync oficial GitHub Actions. Runs #66 schedule y #67 manual SUCCESS.
+- `backup.yml` #59 SUCCESS; SHA-256 remoto verificado. No equivale a restore integral.
+- Neon main PostgreSQL 18: `0001–0036`, 36 applied / 0 pending; #24 verify y #25 migrate SUCCESS sobre el SHA exacto.
 
-## Implementación de esta PR
-- API: permitir GET de proyección mínima (`id`, `rate`, `expires_at`) al rol `inventory` solo en sucursales asignadas mediante `resolveBranchContext`; ninguna mutación o delegación nueva.
-- UI: `Consultar precio` consulta la autorización de la sucursal solo cuando BCV no está `current`; usa tasa manual únicamente si `commercial_enabled=true` y `expires_at > now`; BCV oficial `current` tiene prioridad.
-- Mantener el orden de locks BCV → FX y cierre automático `bcv_restored`.
-- No tocar `apps/api/wrangler.toml`, migraciones, Neon main, secretos/variables Cloudflare, workflows BCV/backups ni billing.
+## Integración confirmada
+PR #442–#448 merged. Check-runs de HEAD final SUCCESS: #442 17/17, #443 19/19, #444 16/16, #445 19/19, #446 16/16, #447 16/16, #448 22/22. Ver SHAs en [CURRENT_STATE.md](CURRENT_STATE.md).
 
-## Próximos pasos
-1. Solicitar/revisar la revisión técnica independiente de [PR #442](https://github.com/BTF14/Micro-app/pull/442), actualmente OPEN / Ready for review; los 17 check-runs y 10 workflows `pull_request` del HEAD verificado están en `success`.
-2. No fusionar hasta completar la revisión independiente y confirmar que no hay observaciones pendientes; mantener todos los límites de alcance y coste.
-3. Tras merge autorizado, comprobar checks post-merge, despliegue automático y smoke test autenticado de `Consultar precio`. No hacer cambios manuales de producción.
-4. Continuar observación BCV/alertas y el simulacro de restore efímero cuando corresponda.
+- #442 FX contingency read summary for inventory + Consultar precio fallback.
+- #443 inventory CSV bulk import by branch/warehouse.
+- #444 daily BCV midnight recovery schedules.
+- #445 Phase A operational improvements.
+- #446 catalog CSV keyset export.
+- #447 UI/UX polish.
+- #448 migration 0036: three catalog indexes; redundant legacy name index removed.
 
+## Próximas acciones
+1. Observación rutinaria de BCV, backups y ACK de alertas.
+2. Restore efímero con smoke API/UI y medición aproximada de RTO; nunca sobre Neon main.
+3. Backlog v1.2 en rama/PR independiente, presupuesto $0.
+
+## Límites
+No modificar Neon main, secretos, Cloudflare, billing ni despliegues manuales sin autorización específica. FISC-01 es control interno, no factura SENIAT. No quedan tareas pendientes de PR #442–#448.
 
 ---
 

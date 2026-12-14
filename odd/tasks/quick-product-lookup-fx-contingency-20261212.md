@@ -1,8 +1,8 @@
 # ODD task: QuickProductLookup branch FX contingency fallback
 
-- Status: in review
-- Issue / PR: [PR #442](https://github.com/BTF14/Micro-app/pull/442) — OPEN / Ready for review
-- Owner / reviewer: BTF14 / independent review pending
+- Status: completed — PR #442 merged
+- Issue / PR: [PR #442](https://github.com/BTF14/Micro-app/pull/442) — MERGED
+- Owner / reviewer: BTF14 / merge and exact-HEAD CI verified
 - Started: 2026-12-12
 - Risk: high
 
@@ -49,7 +49,7 @@ Excluded:
 | Implement API read projection | inventory read only, same branch authorization as cashier | PostgreSQL FX contingency integration test success, including minimal projection, unassigned 403 and create/renew/revoke 403 | completed |
 | Implement lookup fallback | branch-scoped active manual fallback with BCV priority | Web unit tests, build and typecheck success; fallback/expiry/BCV priority/visible notice covered | completed |
 | Update control docs | current authorization cut without deleting history | four current document heads updated | completed |
-| Open PR and validate | ready-for-review PR with exact-HEAD required checks green | PR #442; 17 check-runs and 10 pull_request workflows success on initial code HEAD aef81f9936af2777a977cd7a357c1faae28c178f; documentation refresh then advanced HEAD, so rerun checks on latest HEAD is required | in progress |
+| Open PR and validate | ready-for-review PR with exact-HEAD required checks green | PR #442; 17 check-runs and 10 pull_request workflows success on initial code HEAD aef81f9936af2777a977cd7a357c1faae28c178f; final PR HEAD `b3f31a24f18a7e6c1e247d27e37fb7843219e424` has 17/17 check-runs SUCCESS | completed |
 
 ## Technical decisions
 
@@ -59,12 +59,13 @@ Excluded:
 - Do not fetch contingency when exchangeRateStatus is current; use official exchangeRate unconditionally in that state.
 - Expiry is checked against the browser clock at render and a timeout forces a rerender at expiry.
 
-## Closure and handoff
 
-- Final commit SHA: current HEAD of PR #442 (verify live; this task file update advances the branch HEAD).
-- PR: https://github.com/BTF14/Micro-app/pull/442 — OPEN / Ready for review.
-- Checks and exact outcomes: code HEAD aef81f9936af2777a977cd7a357c1faae28c178f had 17/17 check-runs and 10/10 pull_request workflows SUCCESS; subsequent documentation-only refresh requires exact-HEAD checks to rerun.
-- Acceptance criteria met / unmet: AC-1 through AC-6 implemented; final exact-HEAD CI revalidation pending after documentation refresh.
-- Limitations not verified: production smoke test after merge not yet performed.
-- Residual risks: owner-reported production flag/secrets were not changed or independently re-read during this code-only task.
-- Next step: verify all required checks on the latest PR HEAD, then hand off for independent review; do not merge until review is complete.
+## Closure and handoff — completed
+
+- PR: [#442](https://github.com/BTF14/Micro-app/pull/442) — MERGED into `main`.
+- Final PR HEAD audited: `b3f31a24f18a7e6c1e247d27e37fb7843219e424`.
+- Merge commit: `ff71bedb44a6467dd401172684e4dfcfd0a417d4`.
+- Exact-HEAD check-runs: **17/17 completed / success**.
+- Included in `main` `667845a192b1f6485fde533624c77d9c5f3317bd`; ODD task closed.
+- This documentation reconciliation did not change Neon main, secrets, Cloudflare settings, billing or runtime code.
+- Operational follow-up: routine BCV/backup monitoring and restore rehearsal where applicable; see [CURRENT_STATE.md](../../docs/CURRENT_STATE.md).

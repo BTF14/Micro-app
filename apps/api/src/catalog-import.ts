@@ -173,7 +173,17 @@ async function buildPlan(
     "SELECT id, barcode FROM public.products WHERE organization_id=$1 AND barcode IS NOT NULL ORDER BY id ASC",
     [organizationId],
   );
-  const bySku = new Map(productsResult.rows.map((product) => [product.sku, product]));
+  const productsBySku = new Map<string, Product[]>();
+  for (const product of productsResult.rows) {
+    const key = product.sku.toLocaleLowerCase("en-US");
+    const matches = productsBySku.get(key) ?? [];
+    matches.push(product);
+    productsBySku.set(key, matches);
+  }
+  const uniqueProductForSku = (sku: string): Product | undefined => {
+    const matches = productsBySku.get(sku.toLocaleLowerCase("en-US")) ?? [];
+    return matches.length === 1 ? matches[0] : undefined;
+  };
   const errors: CatalogCsvRowError[] = [...parserErrors];
   const items: PlannedItem[] = [];
   const parserErrorsByRow = new Map<number, CatalogCsvRowError[]>();
@@ -183,7 +193,7 @@ async function buildPlan(
     parserErrorsByRow.set(error.row, bucket);
   }
 
-  const touchedExisting = rows.map((row) => bySku.get(row.sku)).filter((p): p is Product => Boolean(p));
+  const touchedExisting = rows.map((row) => uniqueProductForSku(row.sku)).filter((p): p is Product => Boolean(p));
   const finalBarcodes = new Map<string, string>();
   for (const product of barcodeResult.rows) {
     if (product.barcode) finalBarcodes.set(product.barcode, product.id);
@@ -198,8 +208,12 @@ async function buildPlan(
     const row = rows[index]!;
     const rowNumber = index + 2;
     const rowErrors = [...(parserErrorsByRow.get(rowNumber) ?? [])];
-    const existing = bySku.get(row.sku);
+    const skuMatches = productsBySku.get(row.sku.toLocaleLowerCase("en-US")) ?? [];
+    const existing = skuMatches.length === 1 ? skuMatches[0] : undefined;
     const values = rowValues(row);
+    if (skuMatches.length > 1) {
+      addError(rowErrors, rowNumber, "sku", "AMBIGUOUS_SKU_CASE", "Hay varios productos cuyo SKU coincide sin distinguir mayúsculas; corrige el catálogo antes de importar.");
+    }
     let action: PlannedItem["action"] = existing ? "unchanged" : "create";
 
     if (!existing) {

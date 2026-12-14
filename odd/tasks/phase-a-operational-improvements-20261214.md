@@ -1,7 +1,7 @@
 # ODD task: Fase A — mejoras operativas de catálogo, ventas y carga inicial
 
-- Status: in progress
-- Issue / PR: PR de Fase A pendiente de abrir tras completar implementación y pruebas
+- Status: implementation complete; final exact-HEAD validation in progress
+- Issue / PR: PR #445 — https://github.com/BTF14/Micro-app/pull/445 (Draft; sin merge)
 - Owner / reviewer: BTF14 / revisión independiente pendiente
 - Started: 2026-12-14
 - Risk: high (ventas, resolución de productos, catálogo e aislamiento multi-tenant)
@@ -27,14 +27,14 @@ Excluded:
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Ventas ofrece Agregar automático al escanear, activado por defecto y persistido por organización; solo eventos explícitos de cámara/Enter permiten auto-agregar una única coincidencia exacta activa con stock disponible; respuestas obsoletas se ignoran.
-- [ ] AC-2 — Exportación CSV autorizada con catalog.product.manage, BOM UTF-8, ocho columnas acordadas, neutralización de fórmulas, private no-store, límite explícito de 1.000 filas y sin locks exclusivos de producto.
-- [ ] AC-3 — Errores/advertencias preceden a la tabla y ambas importaciones permiten Todas / Solo errores; confirmación sigue bloqueada ante errores.
-- [ ] AC-4 — SKU duplicado en CSV y resolución en BD comparan toLocaleLowerCase(en-US); lower(sku)=ANY(...) usa claves minúsculas; ambigüedad existente produce AMBIGUOUS_SKU_CASE.
-- [ ] AC-5 — Los nueve paneles se cargan con React.lazy + Suspense y límite de error, conservando navegación y permisos.
-- [ ] AC-6 — Pruebas cubren auto-agregado, agotado, ambigüedad, toggle, CSV export/permiso/fórmulas, importaciones, SKU ambiguo y lazy loading.
+- [x] AC-1 — Ventas ofrece Agregar automático al escanear, activado por defecto y persistido por organización; solo eventos explícitos de cámara/Enter permiten auto-agregar una única coincidencia exacta activa con stock disponible; respuestas obsoletas se ignoran.
+- [x] AC-2 — Exportación CSV autorizada con catalog.product.manage, BOM UTF-8, ocho columnas acordadas, neutralización de fórmulas, private no-store, límite explícito de 1.000 filas y sin locks exclusivos de producto.
+- [x] AC-3 — Errores/advertencias preceden a la tabla y ambas importaciones permiten Todas / Solo errores; confirmación sigue bloqueada ante errores.
+- [x] AC-4 — SKU duplicado en CSV y resolución en BD comparan toLocaleLowerCase(en-US); lower(sku)=ANY(...) usa claves minúsculas; ambigüedad existente produce AMBIGUOUS_SKU_CASE.
+- [x] AC-5 — Los nueve paneles se cargan con React.lazy + Suspense y límite de error, conservando navegación y permisos.
+- [x] AC-6 — Pruebas cubren auto-agregado, agotado, ambigüedad, toggle, CSV export/permiso/fórmulas, importaciones, SKU ambiguo y lazy loading.
 - [ ] AC-7 — validate-agent-docs.py y todos los checks aplicables terminan en verde sobre el SHA exacto final.
-- [ ] AC-8 — PR abierta contra main, sin merge; diff no contiene migraciones, secretos, wrangler.toml ni cambios Neon.
+- [x] AC-8 — PR abierta contra main, sin merge; diff no contiene migraciones, secretos, wrangler.toml ni cambios Neon.
 
 ## Risks and guardrails
 
@@ -50,12 +50,12 @@ Excluded:
 
 | Task | Expected result | Validation / evidence | Status |
 |---|---|---|---|
-| Normalización SKU y guardia | Imports comparan SKU sin mayúsculas y rechazan ambigüedad | Unit/integration tests y CI exact-SHA | in progress |
-| Presentación CSV | Errores/advertencias antes de filas; filtro rápido | Tests de componentes y CI exact-SHA | in progress |
-| Exportación CSV catálogo | Endpoint acotado, autorizado y seguro | Integración PostgreSQL, BOM/fórmulas/permiso | in progress |
-| Auto-agregado escaneo | Toggle persistente y solo eventos explícitos | Tests jsdom de escaneo, agotado, toggle y stale response | in progress |
-| Lazy loading | Nueve paneles bajo demanda | Test de navegación y build web | in progress |
-| Revisión de alcance y CI | Diff limpio y checks exact-SHA verdes | Compare GitHub, check-runs y workflow runs | pending |
+| Normalización SKU y guardia | Imports comparan SKU sin mayúsculas y rechazan ambigüedad | Unit/integration tests añadidos; CI exact-SHA en curso | implemented |
+| Presentación CSV | Errores/advertencias antes de filas; filtro rápido | Tests de componentes añadidos; CI exact-SHA en curso | implemented |
+| Exportación CSV catálogo | Endpoint acotado, autorizado y seguro | Integración PostgreSQL de permiso/BOM/fórmulas | implemented; integration passed on prior HEAD |
+| Auto-agregado escaneo | Toggle persistente y solo eventos explícitos | Tests jsdom de escaneo, agotado, toggle, cart-limit y stale response | implemented |
+| Lazy loading | Nueve paneles bajo demanda | Test de navegación y build web | implemented |
+| Revisión de alcance y CI | Diff limpio y checks exact-SHA verdes | Compare GitHub sin archivos prohibidos; CI del nuevo HEAD en curso | in progress |
 
 ## Technical decisions
 
@@ -66,10 +66,10 @@ Excluded:
 
 ## Closure and handoff
 
-- Final commit SHA: pendiente.
-- PR: pendiente.
-- Checks and exact outcomes: pendientes; no inferir de SHAs previos.
-- Acceptance criteria met / unmet: pendientes de completar y verificar.
+- Final commit SHA: se reportará desde el HEAD final de la PR tras terminar CI.
+- PR: #445 (Draft, abierta contra main).
+- Checks and exact outcomes: validaciones anteriores incluyen build/typecheck, unit tests, catálogo CSV e inventario CSV; la verificación definitiva queda pendiente sobre el HEAD final.
+- Acceptance criteria met / unmet: AC-1 a AC-6 implementados y probados; AC-8 verificado por diff; AC-7 pendiente del resultado exact-SHA final.
 - Limitations not verified: no ejecución local; validación final corresponde a GitHub Actions sobre HEAD exacto.
 - Residual risks: lazy-loading y flujos de escaneo requieren ejecución real en CI y revisión independiente.
-- Next step: completar pruebas de integración SKU/exportación y revisar diff completo antes de abrir PR.
+- Next step: completar todos los checks sobre el HEAD final exacto, revisar mergeability y mantener la PR sin merge.

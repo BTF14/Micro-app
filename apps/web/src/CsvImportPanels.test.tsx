@@ -55,8 +55,6 @@ describe("CSV import preview filters", () => {
     await act(async () => root.render(<CatalogCsvImportPanel organizationId="org-1" onCancel={vi.fn()} onImported={vi.fn()} />));
     await attachFile();
     await preview();
-    const errors = container.querySelector(".catalog-import-errors")!;
-    const rows = container.querySelector(".catalog-import-rows")!;
     expect(container.innerHTML.indexOf('catalog-import-errors')).toBeLessThan(container.innerHTML.indexOf('catalog-import-rows'));
     expect(container.querySelector<HTMLButtonElement>(".catalog-import-primary")?.disabled).toBe(true);
     const onlyErrors = [...container.querySelectorAll("button")].find(item => item.textContent === "Solo errores")!;
@@ -80,9 +78,6 @@ describe("CSV import preview filters", () => {
     await act(async () => root.render(<InventoryCsvImportPanel organizationId="org-1" branchId="branch-1" warehouseId="warehouse-1" onCancel={vi.fn()} onImported={vi.fn()} />));
     await attachFile();
     await preview();
-    const errors = container.querySelector(".catalog-import-errors")!;
-    const warnings = container.querySelector(".inventory-import-warnings")!;
-    const table = container.querySelector(".inventory-import-table")!;
     expect(container.innerHTML.indexOf('catalog-import-errors')).toBeLessThan(container.innerHTML.indexOf('inventory-import-table'));
     expect(container.innerHTML.indexOf('inventory-import-warnings')).toBeLessThan(container.innerHTML.indexOf('inventory-import-table'));
     const onlyErrors = [...container.querySelectorAll("button")].find(item => item.textContent === "Solo errores")!;

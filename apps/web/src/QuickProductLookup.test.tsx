@@ -12,7 +12,7 @@ const ORG="11111111-2222-4333-8444-555555555555",BRANCH="22222222-3333-4444-8555
 const product={product_id:"00000000-0000-4000-8000-000000000001",is_active:true,sku:"SKU-1",barcode:"750123",name:"Café molido",unit:"bolsa",quantity_mode:"fractional",price_usd:"4.2500",available_quantity:"0.000",cost_usd:"0.7500"};
 const json=(body:unknown)=>new Response(JSON.stringify(body),{status:200,headers:{"Content-Type":"application/json"}});
 const settle=()=>act(async()=>{await new Promise(r=>setTimeout(r,0));});
-async function render(status:"current"|"stale"|"unavailable",rate:string|null,options:{autoAddOnScan?:boolean;onScanAdd?:(value:typeof product)=>void}={}){await act(async()=>{root.render(<QuickProductLookup organizationId={ORG} exchangeRate={rate} exchangeRateStatus={status} {...options}/>);});await settle();await settle();}
+async function render(status:"current"|"stale"|"unavailable",rate:string|null,options:{autoAddOnScan?:boolean;onScanAdd?:(value:unknown)=>void}={}){await act(async()=>{root.render(<QuickProductLookup organizationId={ORG} exchangeRate={rate} exchangeRateStatus={status} {...options}/>);});await settle();await settle();}
 async function search(){const input=container.querySelector<HTMLInputElement>("#quick-product-search");if(!input)throw Error("lookup input missing");const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")?.set;await act(async()=>{setter?.call(input,"750123");input.dispatchEvent(new Event("input",{bubbles:true}));});await act(async()=>{await new Promise(r=>setTimeout(r,220));});await settle();}
 beforeEach(()=>{container=document.createElement("div");document.body.appendChild(container);root=createRoot(container);window.localStorage.clear();vi.stubGlobal("fetch",vi.fn());});
 afterEach(async()=>{vi.useRealTimers();await act(async()=>root.unmount());container.remove();vi.unstubAllGlobals();window.localStorage.clear();});
@@ -167,6 +167,24 @@ describe("QuickProductLookup",()=>{
   await settle();
   expect(onScanAdd).not.toHaveBeenCalled();
   expect(container.textContent).toContain("varias coincidencias exactas");
+ });
+
+
+ it("ignores an obsolete scan response after the cashier starts typing manually",async()=>{
+  const onScanAdd=vi.fn();
+  let resolveInventory: ((response:Response)=>void) | undefined;
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockImplementationOnce(()=>new Promise<Response>(resolve=>{resolveInventory=resolve;}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  const input=container.querySelector<HTMLInputElement>("#quick-product-search")!;
+  const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")?.set;
+  await act(async()=>{setter?.call(input,"manual");input.dispatchEvent(new Event("input",{bubbles:true}));});
+  await act(async()=>{resolveInventory?.(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));});
+  await settle();
+  expect(onScanAdd).not.toHaveBeenCalled();
  });
 
 });

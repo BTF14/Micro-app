@@ -112,6 +112,8 @@ export default function QuickProductLookup({
   const [fxState, setFxState] = useState<{ branchId: string; data: FxLookupState } | null>(null);
   const [fxNow, setFxNow] = useState(() => Date.now());
   const requestSequence = useRef(0);
+  const onScanAddRef = useRef(onScanAdd);
+  onScanAddRef.current = onScanAdd;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const debounceTimer = useRef<number | null>(null);
   const previousResetSignal = useRef(resetSignal);
@@ -276,7 +278,7 @@ export default function QuickProductLookup({
         `${base}/branches/${encodeURIComponent(branchId)}/warehouses/${encodeURIComponent(warehouseId)}/inventory?${params.toString()}`,
       );
       if (requestId !== requestSequence.current) return;
-      if (explicitScan && autoAddOnScan && onScanAdd) {
+      if (explicitScan && autoAddOnScan && onScanAddRef.current) {
         const exactTerm = normalizedTerm.toLocaleLowerCase("en-US");
         const exactMatches = result.items.filter((item) => item.is_active &&
           (item.sku.toLocaleLowerCase("en-US") === exactTerm || item.barcode?.toLocaleLowerCase("en-US") === exactTerm));
@@ -285,7 +287,7 @@ export default function QuickProductLookup({
           const product = exactMatches[0]!;
           if (isOutOfStock(product.available_quantity)) setScanNotice(product.name + " está agotado. No se agregó al carrito.");
           else {
-            onScanAdd(product);
+            onScanAddRef.current(product);
             setScanNotice(product.name + " agregado al carrito.");
             requestSequence.current += 1;
             setQuery(""); setItems([]); setNextCursor(null); setHasSearched(false); setError(""); setLoading(false);
@@ -304,7 +306,7 @@ export default function QuickProductLookup({
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
-  }, [autoAddOnScan, base, branchId, onScanAdd, warehouseId]);
+  }, [autoAddOnScan, base, branchId, warehouseId]);
 
   useEffect(() => {
     if (!warehouseId) return;

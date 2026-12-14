@@ -112,8 +112,8 @@ describe.skipIf(!databaseUrl)("catalog route against PostgreSQL", () => {
   }
 
 
-  async function requestCatalogExport(token: string, targetOrganizationId: string): Promise<Response> {
-    return app.fetch(new Request("https://api.example/api/orgs/" + targetOrganizationId + "/catalog/export", {
+  async function requestCatalogExport(token: string, targetOrganizationId: string, query = ""): Promise<Response> {
+    return app.fetch(new Request("https://api.example/api/orgs/" + targetOrganizationId + "/catalog/export" + query, {
       headers: { Cookie: "microapp_session=" + token },
     }), { DATABASE_URL: databaseUrl });
   }
@@ -296,21 +296,33 @@ describe.skipIf(!databaseUrl)("catalog route against PostgreSQL", () => {
   });
 
 
-  it("exports a bounded UTF-8 BOM CSV only to catalog managers and neutralizes formulas", async () => {
+  it("exports CSV pages by SKU/id cursor, omits header on continuation, and preserves tenant isolation", async () => {
     await cleanupClient!.query("UPDATE products SET name=$1 WHERE id=$2", ["=1+1", "10000000-0000-4000-8000-000000000001"]);
     try {
-      const denied = await requestCatalogExport(members.cashier.token, organizationA);
-      expect(denied.status).toBe(403);
-      const response = await requestCatalogExport(members.owner.token, organizationA);
-      expect(response.status).toBe(200);
-      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-      expect(response.headers.get("Content-Type")).toContain("text/csv");
-      const bytes = new Uint8Array(await response.arrayBuffer());
+      expect((await requestCatalogExport(members.cashier.token, organizationA, "?limit=1")).status).toBe(403);
+      const first = await requestCatalogExport(members.owner.token, organizationA, "?limit=1");
+      expect(first.status).toBe(200);
+      expect(first.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(first.headers.get("X-Row-Count")).toBe("1");
+      const cursor = first.headers.get("X-Next-Cursor");
+      expect(cursor).toMatch(/^[A-Za-z0-9_-]+$/);
+      const bytes = new Uint8Array(await first.arrayBuffer());
       expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
       const csv = new TextDecoder("utf-8").decode(bytes);
       expect(csv.split("\r\n")[0]).toBe("sku,name,barcode,unit_label,quantity_mode,price_usd,cost_usd,is_active");
       expect(csv).toContain("'=1+1");
       expect(csv).not.toContain("Tenant B Secret Product");
+      const second = await requestCatalogExport(members.owner.token, organizationA, "?limit=1&cursor=" + cursor + "&include_header=false");
+      expect(second.status).toBe(200);
+      expect(second.headers.get("X-Row-Count")).toBe("1");
+      expect(second.headers.get("X-Next-Cursor")).toBeNull();
+      const secondCsv = await second.text();
+      expect(secondCsv.startsWith("\uFEFF")).toBe(false);
+      expect(secondCsv.startsWith("sku,name")).toBe(false);
+      expect(secondCsv).toContain("A-002");
+      expect((await requestCatalogExport(members.owner.token, organizationA, "?cursor=%%%")).status).toBe(400);
+      expect((await requestCatalogExport(members.owner.token, organizationA, "?limit=1001")).status).toBe(400);
+      expect((await requestCatalogExport(members.owner.token, organizationB)).status).toBe(401);
     } finally {
       await cleanupClient!.query("UPDATE products SET name=$1 WHERE id=$2", ["Tenant A Product One", "10000000-0000-4000-8000-000000000001"]);
     }

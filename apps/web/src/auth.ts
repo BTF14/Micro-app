@@ -90,3 +90,14 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 export async function apiDownload(path: string, options: ApiRequestOptions = {}): Promise<Blob> {
   return apiResponse(path, options, (response) => response.blob());
 }
+
+export type CsvDownloadPage = { text: string; nextCursor: string | null; rowCount: number };
+
+export async function apiDownloadCsv(path: string, options: ApiRequestOptions = {}): Promise<CsvDownloadPage> {
+  return apiResponse(path, options, async (response) => {
+    const rowCountValue = response.headers.get("X-Row-Count");
+    const rowCount = rowCountValue === null ? NaN : Number(rowCountValue);
+    if (!Number.isSafeInteger(rowCount) || rowCount < 0) throw new Error("La API devolvió un conteo CSV inválido.");
+    return { text: await response.text(), nextCursor: response.headers.get("X-Next-Cursor"), rowCount };
+  });
+}

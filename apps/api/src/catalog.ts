@@ -146,6 +146,13 @@ function parsePageSize(value: string | undefined): number | null {
   return parsed;
 }
 
+function encodeCatalogExportCursor(cursor: { sku: string; id: string }): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(cursor));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
+}
+
 export function registerCatalogRoutes(app: Hono<{ Bindings: Bindings }>): void {
   app.get("/api/orgs/:organizationId/catalog", async (c) => {
     // Tenant-specific catalog and price data must never enter a shared cache.
@@ -278,25 +285,62 @@ export function registerCatalogRoutes(app: Hono<{ Bindings: Bindings }>): void {
     c.header("Cache-Control", "private, no-store");
     const organizationId = c.req.param("organizationId");
     if (!UUID_PATTERN.test(organizationId)) return c.json({ error: "INVALID_ORGANIZATION_ID", message: "El identificador de organización no es válido." }, 400);
+    const limitValue = c.req.query("limit");
+    const limit = limitValue === undefined ? 1000 : (/^[1-9][0-9]*$/.test(limitValue) ? Number(limitValue) : NaN);
+    const cursorValue = c.req.query("cursor");
+    const includeHeaderValue = c.req.query("include_header");
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000 ||
+        (includeHeaderValue !== undefined && includeHeaderValue !== "true" && includeHeaderValue !== "false")) {
+      return c.json({ error: "INVALID_CATALOG_EXPORT_QUERY", message: "Los parámetros de exportación no son válidos." }, 400);
+    }
+    let cursor: { sku: string; id: string } | null = null;
+    if (cursorValue !== undefined) {
+      if (cursorValue.length > 512 || !/^[A-Za-z0-9_-]+$/.test(cursorValue)) return c.json({ error: "INVALID_CATALOG_EXPORT_CURSOR", message: "El cursor de exportación no es válido." }, 400);
+      try {
+        const base64 = cursorValue.replace(/-/g, "+").replace(/_/g, "/");
+        const bytes = Uint8Array.from(atob(base64 + "=".repeat((4 - base64.length % 4) % 4)), (ch) => ch.charCodeAt(0));
+        const decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
+        const parsed: unknown = JSON.parse(decoded);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid cursor");
+        const candidate = parsed as Record<string, unknown>;
+        const canonical = btoa(Array.from(new TextEncoder().encode(decoded), (byte) => String.fromCharCode(byte)).join("")).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
+        if (Object.keys(candidate).sort().join(",") !== "id,sku" ||
+            typeof candidate.sku !== "string" || candidate.sku.trim().length === 0 || candidate.sku.length > 120 ||
+            candidate.sku.includes("\u0000") || typeof candidate.id !== "string" || !UUID_PATTERN.test(candidate.id) ||
+            canonical !== cursorValue) throw new Error("invalid cursor");
+        cursor = { sku: candidate.sku, id: candidate.id };
+      } catch {
+        return c.json({ error: "INVALID_CATALOG_EXPORT_CURSOR", message: "El cursor de exportación no es válido." }, 400);
+      }
+    }
+    const includeHeader = includeHeaderValue !== "false";
     const sessionToken = getCookie(c, SESSION_COOKIE);
     if (!sessionToken || sessionToken.length > 128) { clearSessionCookie(c); return c.json({ error: "UNAUTHENTICATED", message: "Inicia sesión para continuar." }, 401); }
     try {
       const result = await withDatabaseClient(c.env.DATABASE_URL, (client) => withDatabaseTransaction(client, async (transaction) => {
         const authorization = await authorizeTenantOperation(transaction, sessionToken, organizationId, "catalog.product.manage");
         if (!authorization.allowed) return authorization.reason === "operation_denied" ? { kind: "forbidden" as const } : { kind: "unauthenticated" as const };
-        const rows = await transaction.query<{sku:string;name:string;barcode:string|null;unit:string;quantity_mode:"integer"|"fractional";price_usd:string;cost_usd:string;is_active:boolean}>(
-          "SELECT sku,name,barcode,unit,quantity_mode,price_usd::text AS price_usd,cost_usd::text AS cost_usd,is_active FROM public.products WHERE organization_id=$1 ORDER BY sku ASC,id ASC LIMIT 1001",
-          [organizationId],
+        const values: unknown[] = [organizationId];
+        let cursorFilter = "";
+        if (cursor) { values.push(cursor.sku, cursor.id); cursorFilter = " AND (sku, id) > ($2, $3::uuid)"; }
+        values.push(limit + 1);
+        const rows = await transaction.query<{sku:string;id:string;name:string;barcode:string|null;unit:string;quantity_mode:"integer"|"fractional";price_usd:string;cost_usd:string;is_active:boolean}>(
+          "SELECT sku,id,name,barcode,unit,quantity_mode,price_usd::text AS price_usd,cost_usd::text AS cost_usd,is_active FROM public.products WHERE organization_id=$1" + cursorFilter + " ORDER BY sku ASC,id ASC LIMIT $" + values.length,
+          values,
         );
-        if (rows.rows.length > 1000) return { kind: "too_large" as const };
+        const hasMore = rows.rows.length > limit;
+        const pageRows = rows.rows.slice(0, limit);
         const headers = ["sku","name","barcode","unit_label","quantity_mode","price_usd","cost_usd","is_active"];
-        const lines = [headers, ...rows.rows.map(row => [row.sku,row.name,row.barcode ?? "",row.unit,row.quantity_mode,row.price_usd,row.cost_usd,row.is_active ? "true" : "false"])]
+        const lines = [...(includeHeader ? [headers] : []), ...pageRows.map(row => [row.sku,row.name,row.barcode ?? "",row.unit,row.quantity_mode,row.price_usd,row.cost_usd,row.is_active ? "true" : "false"])]
           .map(line => line.map(value => formatSafeCsvCell(String(value))).join(","));
-        return { kind: "ok" as const, csv: "\uFEFF" + lines.join("\r\n") + "\r\n" };
+        const last = pageRows[pageRows.length - 1];
+        const nextCursor = hasMore && last ? encodeCatalogExportCursor({ sku: last.sku, id: last.id }) : null;
+        return { kind: "ok" as const, csv: (includeHeader ? "\uFEFF" : "") + (lines.length ? lines.join("\r\n") + "\r\n" : ""), nextCursor, rowCount: pageRows.length };
       }));
       if (result.kind === "unauthenticated") return c.json({ error: "UNAUTHENTICATED", message: "Inicia sesión para continuar." }, 401);
       if (result.kind === "forbidden") return c.json({ error: "FORBIDDEN", message: "No tienes permiso para exportar el catálogo." }, 403);
-      if (result.kind === "too_large") return c.json({ error: "CATALOG_EXPORT_TOO_LARGE", message: "El catálogo supera el límite seguro de 1.000 productos por exportación." }, 413);
+      c.header("X-Row-Count", String(result.rowCount));
+      if (result.nextCursor) c.header("X-Next-Cursor", result.nextCursor);
       return c.body(result.csv, 200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="catalogo-productos.csv"' });
     } catch {
       return c.json({ error: "CATALOG_EXPORT_FAILED", message: "No se pudo exportar el catálogo." }, 500);

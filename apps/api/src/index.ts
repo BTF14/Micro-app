@@ -63,6 +63,7 @@ app.use(
     },
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
+    exposeHeaders: ["X-Next-Cursor", "X-Row-Count"],
     credentials: true,
     maxAge: 600,
   }),

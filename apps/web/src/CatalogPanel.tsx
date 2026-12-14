@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { convertUsdToVes } from "@micro-app/money";
 import { formatLocalizedDecimal } from "./decimal";
-import { apiRequest, apiDownload } from "./auth";
+import { apiRequest, apiDownloadCsv } from "./auth";
 import ProductForm from "./ProductForm";
 import CatalogCsvImportPanel from "./CatalogCsvImportPanel";
 import "./catalog.css";
@@ -77,6 +77,8 @@ export default function CatalogPanel({
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showImportPanel, setShowImportPanel] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
+  const [exportBatches, setExportBatches] = useState<Array<{ cursor: string | null; start: number; end: number }>>([]);
   const [editingProduct, setEditingProduct] = useState<CatalogProduct | null>(null);
   const requestSequence = useRef(0);
 
@@ -119,18 +121,52 @@ export default function CatalogPanel({
   }, [fetchPage]);
 
 
+  function downloadCsv(text: string) {
+    const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "catalogo-productos.csv";
+    document.body.appendChild(anchor); anchor.click(); anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
   async function exportCatalog() {
-    setExporting(true); setError("");
+    setExporting(true); setExportProgress(0); setError(""); setExportBatches([]);
     try {
-      const blob = await apiDownload(`/api/orgs/${encodeURIComponent(organizationId)}/catalog/export`);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url; anchor.download = "catalogo-productos.csv";
-      document.body.appendChild(anchor); anchor.click(); anchor.remove();
-      URL.revokeObjectURL(url);
+      const base = `/api/orgs/${encodeURIComponent(organizationId)}/catalog/export`;
+      const parts: string[] = [];
+      const batches: Array<{ cursor: string | null; start: number; end: number }> = [];
+      let cursor: string | null = null;
+      let totalRows = 0;
+      for (let page = 0; page < 50; page += 1) {
+        setExportProgress(page + 1);
+        const query = new URLSearchParams({ limit: "1000", include_header: page === 0 ? "true" : "false" });
+        if (cursor) query.set("cursor", cursor);
+        const result = await apiDownloadCsv(`${base}?${query.toString()}`);
+        if (result.rowCount > 1000 || totalRows + result.rowCount > 50000) throw new Error("La exportación superó el límite de seguridad de 50.000 filas.");
+        parts.push(result.text);
+        batches.push({ cursor, start: totalRows + 1, end: totalRows + result.rowCount });
+        totalRows += result.rowCount;
+        cursor = result.nextCursor;
+        if (!cursor) break;
+        if (page === 49) throw new Error("El catálogo supera el máximo seguro de 50 tandas. Reduce el catálogo antes de exportar.");
+      }
+      downloadCsv(parts.join(""));
+      setExportBatches(batches.length > 1 ? batches : []);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo exportar el catálogo.");
-    } finally { setExporting(false); }
+    } finally { setExporting(false); setExportProgress(0); }
+  }
+
+  async function exportBatch(cursor: string | null) {
+    try {
+      const query = new URLSearchParams({ limit: "1000", include_header: "true" });
+      if (cursor) query.set("cursor", cursor);
+      const result = await apiDownloadCsv(`/api/orgs/${encodeURIComponent(organizationId)}/catalog/export?${query.toString()}`);
+      downloadCsv(result.text);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo descargar la tanda CSV.");
+    }
   }
 
   const canConvert = exchangeRateStatus === "current" && exchangeRate !== null;
@@ -154,7 +190,7 @@ export default function CatalogPanel({
                 Importar CSV
               </button>
               <button className="catalog-create catalog-import-open" type="button" onClick={() => void exportCatalog()} disabled={exporting}>
-                {exporting ? "Exportando…" : "Exportar CSV"}
+                {exporting ? `Exportando… (${exportProgress}/50)` : "Exportar CSV"}
               </button>
             </>
           )}
@@ -164,6 +200,16 @@ export default function CatalogPanel({
         </div>
       </div>
 
+      {exportBatches.length > 1 && (
+        <div className="catalog-export-batches" role="status">
+          <span>El catálogo se exportó en {exportBatches.length} tandas. También puedes descargar cada tanda por separado para reimportarla.</span>
+          {exportBatches.map((batch, index) => (
+            <button key={index} type="button" onClick={() => void exportBatch(batch.cursor)}>
+              Tanda {index + 1} ({batch.start.toLocaleString("es-VE")}–{batch.end.toLocaleString("es-VE")})
+            </button>
+          ))}
+        </div>
+      )}
       {exchangeRateStatus === "stale" && (
         <p className="catalog-rate-warning" role="status">
           La última tasa BCV está desactualizada. La conversión a VES está suspendida hasta validar una tasa vigente.

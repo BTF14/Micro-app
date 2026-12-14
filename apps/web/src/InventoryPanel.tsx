@@ -4,6 +4,7 @@ import { apiRequest } from "./auth";
 import { formatLocalizedDecimal, normalizeDecimalInput } from "./decimal";
 import "./catalog.css";
 import BarcodeScanner from "./BarcodeScanner";
+import InventoryCsvImportPanel from "./InventoryCsvImportPanel";
 
 type Branch = { id: string; name: string; slug: string };
 type Warehouse = { id: string; code: string; name: string; is_active: boolean };
@@ -59,6 +60,7 @@ export default function InventoryPanel({ organizationId, canManageInventory }: {
   const [sortOrder,setSortOrder]=useState<"name"|"recent">("name");
   const sortOrderRef=useRef<"name"|"recent">("name");
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [showCsvImport, setShowCsvImport] = useState(false);
   const [receipts, setReceipts] = useState<ReceiptItem[]>([]);
   const [receiptReason, setReceiptReason] = useState("");
   const [receiptProductId, setReceiptProductId] = useState("");
@@ -291,6 +293,7 @@ export default function InventoryPanel({ organizationId, canManageInventory }: {
               Almacén: <strong>{warehouses[0]?.name}</strong>
             </span>
           ) : null}
+          {canManageInventory && warehouseId && <button className="catalog-create" type="button" onClick={() => setShowCsvImport(true)}>Importar CSV</button>}
           <button className="catalog-refresh" type="button" onClick={() => void fetchBalances(undefined, activeSearch)} disabled={loading || !warehouseId}>
             {loading ? "Actualizando…" : "Actualizar"}
           </button>
@@ -308,6 +311,11 @@ export default function InventoryPanel({ organizationId, canManageInventory }: {
       </form>
       {error && <p className="catalog-error" role="alert">{error}</p>}
       {notice && <p className="catalog-success" role="status">{notice}</p>}
+      {showCsvImport && canManageInventory && warehouseId && <InventoryCsvImportPanel key={branchId + ":" + warehouseId}
+        organizationId={organizationId} branchId={branchId} warehouseId={warehouseId}
+        onCancel={() => setShowCsvImport(false)}
+        onImported={() => { setShowCsvImport(false); setNotice("Importación CSV aplicada y existencias actualizadas."); void Promise.all([fetchBalances(undefined, activeSearchRef.current), fetchReceipts()]); }}
+      />}
       {canManageInventory && warehouseId && manageableProducts.length > 0 && (
         <div className="inventory-operations">
           <p className="inventory-batch-note">El catálogo y el inventario no tienen un límite total de 1.000 productos. Cada envío o tanda admite hasta 500 productos. Si necesitas registrar más de 500 productos, divídelos en tandas de hasta 500 productos cada una.</p>

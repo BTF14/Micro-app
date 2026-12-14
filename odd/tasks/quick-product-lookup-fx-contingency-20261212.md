@@ -2,7 +2,7 @@
 
 - Status: completed — PR #442 merged
 - Issue / PR: [PR #442](https://github.com/BTF14/Micro-app/pull/442) — MERGED
-- Owner / reviewer: BTF14 / independent review pending
+- Owner / reviewer: BTF14 / merge and exact-HEAD CI verified
 - Started: 2026-12-12
 - Risk: high
 
@@ -49,7 +49,7 @@ Excluded:
 | Implement API read projection | inventory read only, same branch authorization as cashier | PostgreSQL FX contingency integration test success, including minimal projection, unassigned 403 and create/renew/revoke 403 | completed |
 | Implement lookup fallback | branch-scoped active manual fallback with BCV priority | Web unit tests, build and typecheck success; fallback/expiry/BCV priority/visible notice covered | completed |
 | Update control docs | current authorization cut without deleting history | four current document heads updated | completed |
-| Open PR and validate | ready-for-review PR with exact-HEAD required checks green | PR #442; 17 check-runs and 10 pull_request workflows success on initial code HEAD aef81f9936af2777a977cd7a357c1faae28c178f; documentation refresh then advanced HEAD, so rerun checks on latest HEAD is required | completed |
+| Open PR and validate | ready-for-review PR with exact-HEAD required checks green | PR #442; 17 check-runs and 10 pull_request workflows success on initial code HEAD aef81f9936af2777a977cd7a357c1faae28c178f; final PR HEAD `b3f31a24f18a7e6c1e247d27e37fb7843219e424` has 17/17 check-runs SUCCESS | completed |
 
 ## Technical decisions
 

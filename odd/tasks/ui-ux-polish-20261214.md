@@ -6,7 +6,7 @@
 - Base: `main` at `fab94ec2efc8ff245ec862bdee958ecba058e67d`
 - Budget: USD $0
 - Scope: `apps/web/src/` and this ODD task only
-- Merge: not authorized; PR remains Draft
+- Initial merge gate: Draft / no merge until owner approval; live GitHub now confirms PR #447 merged.
 
 ## Objective
 
@@ -23,7 +23,7 @@ Mejorar la presentación de las acciones CSV, recuperar el estado de módulos al
 
 - No changes to `apps/api/`, SQL, migrations, Neon `main`, secrets, `wrangler.toml`, Cloudflare configuration or billing.
 - No changes to `BCV_SYNC_ENABLED=false`, BigInt money contracts, or backend/API contracts.
-- No merge and no transition out of Draft without explicit approval.
+- Initial restriction was superseded by the subsequent merge; see verified closure below.
 
 ## Acceptance criteria
 
@@ -39,7 +39,7 @@ Mejorar la presentación de las acciones CSV, recuperar el estado de módulos al
 
 - `main` was verified at the exact base SHA above before branch creation.
 - Branch created directly from that SHA.
-- Checks are pending until GitHub Actions reports results for the final PR HEAD.
+- Historical pre-merge check status; final PR HEAD `162ec2e863083de61301d624a002e10012c60f89` has 16/16 check-runs SUCCESS.
 - No local test execution is claimed.
 
 

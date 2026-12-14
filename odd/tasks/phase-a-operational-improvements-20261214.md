@@ -2,7 +2,7 @@
 
 - Status: completed — PR #445 merged
 - Issue / PR: [PR #445](https://github.com/BTF14/Micro-app/pull/445) — MERGED
-- Owner / reviewer: BTF14 / revisión independiente pendiente
+- Owner / reviewer: BTF14 / merge y CI exact-HEAD verificados
 - Started: 2026-12-14
 - Risk: high (ventas, resolución de productos, catálogo e aislamiento multi-tenant)
 
@@ -55,7 +55,7 @@ Excluded:
 | Exportación CSV catálogo | Endpoint acotado, autorizado y seguro | Integración PostgreSQL de permiso/BOM/fórmulas | implemented; integration passed on prior HEAD |
 | Auto-agregado escaneo | Toggle persistente y solo eventos explícitos | Tests jsdom de escaneo, agotado, toggle, cart-limit y stale response | implemented |
 | Lazy loading | Nueve paneles bajo demanda | Test de navegación y build web | implemented |
-| Revisión de alcance y CI | Diff limpio y checks exact-SHA verdes | Compare GitHub sin archivos prohibidos; CI del nuevo HEAD en curso | completed |
+| Revisión de alcance y CI | Diff limpio y checks exact-SHA verdes | Compare GitHub sin archivos prohibidos; HEAD final `619b10359d7dd61826d340a67b420e03b2c392be`: 19/19 check-runs SUCCESS | completed |
 
 ## Technical decisions
 

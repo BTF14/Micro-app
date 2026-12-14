@@ -2,14 +2,14 @@
 
 - Status: completed — PR #448 merged
 - Issue / PR: [PR #448](https://github.com/BTF14/Micro-app/pull/448) — MERGED
-- Owner / reviewer: repository owner; independent review required before merge
+- Owner / reviewer: repository owner / merge and exact-HEAD CI verified
 - Started: 2026-12-14
 - Risk: high
 
 ## Objective and authorization
 
 - Desired outcome: add PostgreSQL 18 indexes supporting tenant-scoped catalog/inventory name and recent keyset ordering, case-insensitive SKU lookup, and exact barcode lookup without changing HTTP contracts or frontend behavior.
-- Authorization boundary: implement and validate in a Draft PR based exactly on `fceba785d109ca9c7510a551ead35b96b0b57e91`. No merge, no Neon `main` DDL/DML, no production changes.
+- Initial authorization boundary (historical): Draft PR based exactly on `fceba785d109ca9c7510a551ead35b96b0b57e91`; no Neon `main` DDL/DML or production changes. The no-merge gate was superseded by the merged PR recorded below.
 - Relevant original request: Fase B — Índices SQL de búsqueda y ordenamiento en catálogo/inventario; migration 0036, assertions, CI rollback/application checks, PostgreSQL 18 integration tests and ODD evidence.
 
 ## Scope and exclusions
@@ -44,7 +44,7 @@ Excluded:
 | Planner may choose a sequential scan on small fixtures | Medium | Seed at least 1,000 tenant rows, ANALYZE, use realistic LIMIT queries, never disable sequential scans; assert plans on PostgreSQL 18. |
 | Tenant leakage in pagination/search | High | Include foreign-tenant products and assert route results remain scoped to the target organization. |
 | Migration transaction or ownership mismatch | High | Direct migrator preflight, exact transaction markers, injected failure rollback and catalog assertions. |
-| Production data/configuration impact | Critical | No Neon `main`, secrets, Cloudflare, RLS, role, or deployment operations. PR remains Draft pending independent review. |
+| Production data/configuration impact | Critical | No Neon `main`, secrets, Cloudflare, RLS, role, or deployment operations. Initial Draft gate; final PR #448 merge and 22/22 exact-HEAD checks are recorded below. |
 
 ## Tasks and evidence
 
@@ -52,11 +52,11 @@ Excluded:
 |---|---|---|---|
 | Verify base and inspect repository instructions/schema/query builders/workflows | Exact base and compatible implementation points established | Live GitHub main ref, AGENTS.md, Constitution, ODD workflow, source and CI inspection | Done |
 | Search legacy index name dependencies | Determine whether old index can be removed | GitHub repository code search: no test/assertion/script references; historical baseline snapshot and architecture prose only | Done |
-| Implement migration and assertions | Transactional, least-privilege-safe index migration | Migration-check and CI PostgreSQL 18 assertions | Pending |
+| Implement migration and assertions | Transactional, least-privilege-safe index migration | Migration-check and CI PostgreSQL 18 assertions | Done |
 | Add CI and integration coverage | Atomic rollback, exact cursor/search behavior and plan proofs | CI and migration-check on final HEAD; synthetic tenant fixtures and EXPLAIN assertions | completed |
 | Extend migration-sequence contract | Managed-owner role test expects all 36 migrations and executes 0036 assertions | First run exposed the old hard-coded 35 count; fixed in `scripts/tests/test_managed_role_membership.sh`; BCV restore fixture range comment updated | Done |
 | Extend synthetic restore profiles | Restore and ACL replay accept the complete 0001–0036 BCV ledger | `restore_remote_backup_ephemeral.sh`, `reapply_restore_role_grants.sh`, restore-profile tests and BCV restore harness now recognize `bcv-0036` and execute 0036 assertions | Done |
-| Review diff and open Draft PR | Exact-base, no frontend/production changes | PR #448 open and Draft; base SHA and branch ancestry verified | Done |
+| Review diff and open Draft PR | Exact-base, no frontend/production changes | PR #448 merged; base SHA and branch ancestry verified | Done |
 
 ## Technical decisions
 

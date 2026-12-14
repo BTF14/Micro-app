@@ -2,14 +2,14 @@
 
 - Status: completed — PR #443 merged
 - Issue / PR: [PR #443](https://github.com/BTF14/Micro-app/pull/443) — MERGED
-- Owner / reviewer: BTF14 / independent review pending
+- Owner / reviewer: BTF14 / merge and exact-HEAD CI verified
 - Started: 2026-12-13
 - Risk: critical (inventory integrity, tenant/branch isolation, runtime authorization, money and stock ledger)
 
 ## Objective and authorization
 
 - Desired outcome: add a two-step CSV preview/apply flow in Inventory to atomically record up to 500 product lines as either an inventory receipt or a physical count in one selected branch and warehouse.
-- Authorization boundary: implementation is authorized only on a new feature branch based on `ff71bedb44a6467dd401172684e4dfcfd0a417d4`; open a PR against `main`, never merge it.
+- Initial authorization boundary (historical): implementation on a feature branch based on `ff71bedb44a6467dd401172684e4dfcfd0a417d4`; open a PR against `main`. The initial no-merge gate was superseded by the later merge reflected in the closure below.
 - Relevant original request: implement `POST .../inventory/imports/preview` and `POST .../inventory/imports/apply`, strict CSV validation and canonical hash, receipt function delegation, physical count ledger transaction, role/branch isolation, frontend two-step import, PostgreSQL and frontend tests, and ODD documentation.
 - Budget: USD $0.
 
@@ -24,7 +24,7 @@ Included:
 Excluded / prohibited:
 - No edits or new files under `apps/api/migrations/` or any other migrations directory.
 - No Neon `main` access or writes, no production data changes, no Cloudflare changes, no secrets/variables changes, no `wrangler.toml` changes, no BCV or backup workflow edits, no billing or paid services.
-- No merge, production deployment, or manual deployment.
+- Initial exclusions: no production deployment or manual deployment. The feature PR was subsequently merged; no manual deployment is claimed.
 - No unrelated source, policy, or historical-document rewrites.
 
 ## Acceptance criteria
@@ -58,10 +58,10 @@ Excluded / prohibited:
 |---|---|---|---|
 | Verify baseline | exact main SHA and requested code contracts inspected | live `main` SHA `ff71bedb44a6467dd401172684e4dfcfd0a417d4`; feature branch created from that SHA; requested receipt/count/lock/auth/rate-limit/index and UI files inspected | completed |
 | Inspect database contracts and repository gates | know existing SQL function, schema constraints, test patterns and ODD validator requirements | read-only inspection of migrations 0006/0019/0025, `create_inventory_receipt` signature/body/grant, count lifecycle, lock helpers, authorization and ODD validator | completed |
-| Implement parser and API | secure preview/apply with exact decimal/hash/authorization semantics | `apps/api/src/inventory-import.ts`; registered in `index.ts`; unit + PostgreSQL integration suites added; CI run pending | implemented; verified after merge |
+| Implement parser and API | secure preview/apply with exact decimal/hash/authorization semantics | `apps/api/src/inventory-import.ts`; registered in `index.ts`; unit + PostgreSQL integration suites added; CI exact HEAD `8c3f74db273fc813d45493f7c1e58b3fc309ef0f`: 19/19 check-runs SUCCESS | completed |
 | Implement frontend | two-step Inventory CSV import, gated by canManageInventory | `InventoryCsvImportPanel.tsx`, `InventoryPanel.tsx`, `catalog.css`; component and panel tests added | implemented; verified after merge |
 | Update ODD docs | preserve history and satisfy repository validator | this task record added; PR will trigger `tools/validate-agent-docs.py` and its unittest suite | recorded; validated after merge |
-| Review diff and open PR | only intended paths changed, PR against main, no merge | PR #443 opened Draft against main; exact final HEAD, complete changed-file inventory and final CI/check-run outcomes remain pending | completed |
+| Review diff and open PR | only intended paths changed, PR against main, no merge | PR #443 merged; final HEAD `8c3f74db273fc813d45493f7c1e58b3fc309ef0f`, 19/19 check-runs SUCCESS | completed |
 
 ## Technical decisions
 
@@ -84,7 +84,7 @@ Excluded / prohibited:
 - Physical apply follows tenant/branch authorization → warehouse mutex → product share-read → idempotency document claim → balance-lock helper → reserved-stock revalidation → count lines → confirmed state → non-zero ledger movements → audit, in one transaction. Below-reserved stock throws an abort sentinel so the transaction rolls back the newly claimed document.
 - Preview uses read-only authorization and non-locking reads; no `FOR UPDATE`, `FOR SHARE`, or warehouse/balance lock helper is called on preview.
 - No migration file, Neon resource, Cloudflare resource, secret, `wrangler.toml`, BCV workflow, or backup workflow was modified. CI workflow change is limited to registering the new disposable PostgreSQL integration test.
-- No tests have yet been claimed as passed; the exact-HEAD PR workflows are the next verification gate.
+- At this pre-merge snapshot, final tests had not yet been claimed; superseded by the merged PR #443 evidence: 19/19 check-runs SUCCESS.
 
 
 ## Closure and handoff — completed

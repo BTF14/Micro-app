@@ -220,21 +220,29 @@ function addError(errors: RowError[], row: number, field: string, code: string, 
 }
 async function resolveRows(tx: DatabaseClient, organizationId: string, branchId: string, warehouseId: string, mode: Mode, parsed: ParsedCsv, lockProducts: boolean, includeBalances: boolean): Promise<{ rows: ImportRow[]; errors: RowError[]; warnings: RowError[]; warehouseExists: boolean }> {
   const errors = [...parsed.errors], warnings: RowError[] = [];
-  const skus = [...new Set(parsed.rows.map((row) => row.sku).filter(Boolean))];
+  const skus = [...new Set(parsed.rows.map((row) => row.sku.toLocaleLowerCase("en-US")).filter(Boolean))];
   const products = await tx.query<ProductRow>(
-    "SELECT id,sku,name,quantity_mode,is_active FROM public.products WHERE organization_id=$1 AND sku=ANY($2::text[]) ORDER BY id ASC" + (lockProducts ? " FOR SHARE" : ""),
+    "SELECT id,sku,name,quantity_mode,is_active FROM public.products WHERE organization_id=$1 AND lower(sku)=ANY($2::text[]) ORDER BY id ASC" + (lockProducts ? " FOR SHARE" : ""),
     [organizationId, skus],
   );
-  const bySku = new Map(products.rows.map((product) => [product.sku.toLocaleLowerCase("en-US"), product]));
+  const productsBySku = new Map<string, ProductRow[]>();
+  for (const product of products.rows) {
+    const key = product.sku.toLocaleLowerCase("en-US");
+    const matches = productsBySku.get(key) ?? [];
+    matches.push(product);
+    productsBySku.set(key, matches);
+  }
   const warehouse = await tx.query<{ id: string }>(
     "SELECT id FROM public.warehouses WHERE organization_id=$1 AND branch_id=$2 AND id=$3 AND is_active=true",
     [organizationId, branchId, warehouseId],
   );
   if (!warehouse.rows[0]) return { rows: [], errors: [{ row: 0, field: "warehouse", code: "WAREHOUSE_NOT_FOUND", message: "El almacén no existe o está inactivo en esta sucursal." }, ...errors], warnings, warehouseExists: false };
   const rows = parsed.rows.map((row) => {
-    const product = bySku.get(row.sku.toLocaleLowerCase("en-US"));
+    const skuMatches = productsBySku.get(row.sku.toLocaleLowerCase("en-US")) ?? [];
+    const product = skuMatches.length === 1 ? skuMatches[0] : undefined;
     const result: ImportRow = { ...row };
-    if (!product) addError(errors, row.row, "sku", "SKU_NOT_FOUND", "El SKU no existe en esta organización.");
+    if (skuMatches.length > 1) addError(errors, row.row, "sku", "AMBIGUOUS_SKU_CASE", "Hay varios productos cuyo SKU coincide sin distinguir mayúsculas; corrige el catálogo antes de importar.");
+    else if (!product) addError(errors, row.row, "sku", "SKU_NOT_FOUND", "El SKU no existe en esta organización.");
     else {
       result.product_id = product.id; result.name = product.name; result.quantity_mode = product.quantity_mode;
       if (!product.is_active) addError(errors, row.row, "sku", "PRODUCT_INACTIVE", "El producto está inactivo.");

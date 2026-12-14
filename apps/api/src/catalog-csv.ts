@@ -380,10 +380,11 @@ export function parseCatalogCsv(
     rows.push(row);
 
     if (row.sku) {
-      const previous = skuFirstRow.get(row.sku);
+      const skuKey = row.sku.toLocaleLowerCase("en-US");
+      const previous = skuFirstRow.get(skuKey);
       if (previous !== undefined) {
         addError(errors, rowNumber, "sku", "DUPLICATE_SKU", `SKU repetido dentro del archivo (primera aparición en fila ${previous}).`);
-      } else skuFirstRow.set(row.sku, rowNumber);
+      } else skuFirstRow.set(skuKey, rowNumber);
     }
     if (row.barcode) {
       const previous = barcodeFirstRow.get(row.barcode);

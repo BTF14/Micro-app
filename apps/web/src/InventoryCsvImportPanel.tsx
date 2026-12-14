@@ -54,9 +54,10 @@ export default function InventoryCsvImportPanel({ organizationId, branchId, ware
   const [alert, setAlert] = useState("");
   const [serverErrors, setServerErrors] = useState<RowError[]>([]);
   const [applied, setApplied] = useState<ApplyResult | null>(null);
+  const [rowFilter, setRowFilter] = useState<"all" | "errors">("all");
 
   function resetPreview() {
-    setCsv(null); setPreview(null); setIdempotencyKey(null); setServerErrors([]); setApplied(null); setAlert("");
+    setCsv(null); setPreview(null); setIdempotencyKey(null); setServerErrors([]); setApplied(null); setAlert(""); setRowFilter("all");
   }
   function changeFile(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null); resetPreview();
@@ -163,11 +164,19 @@ export default function InventoryCsvImportPanel({ organizationId, branchId, ware
           <div><dt>Errores</dt><dd>{preview.summary.errors}</dd></div>
           <div><dt>Advertencias</dt><dd>{preview.summary.warnings}</dd></div>
         </dl>
+        {errors.length > 0 && <div className="catalog-import-errors" role="alert"><h3>Errores por fila</h3>
+          <ul>{errors.map((item, index) => <li key={item.row + "-" + item.field + "-" + index}>Fila {item.row || "—"}, {fieldName(item.field)}: {item.message}</li>)}</ul></div>}
+        {preview.warnings.length > 0 && <div className="inventory-import-warnings" role="status"><strong>Advertencias</strong>
+          <ul>{preview.warnings.map((item, index) => <li key={item.row + "-" + index}>Fila {item.row}, {fieldName(item.field)}: {item.message}</li>)}</ul></div>}
+        <div className="catalog-import-row-filter" role="group" aria-label="Filtrar filas previsualizadas">
+          <button type="button" aria-pressed={rowFilter === "all"} onClick={() => setRowFilter("all")}>Todas</button>
+          <button type="button" aria-pressed={rowFilter === "errors"} onClick={() => setRowFilter("errors")}>Solo errores</button>
+        </div>
         <h3>Existencias y cambios estimados</h3>
         <div className="catalog-table-wrap">
           <table className="catalog-table inventory-import-table">
             <thead><tr><th>Producto / SKU</th><th>Existencia actual</th><th>Ingresada / contada</th><th>Delta</th><th>Nuevo saldo</th><th>Estado</th></tr></thead>
-            <tbody>{preview.items.map(item => <tr key={item.row}>
+            <tbody>{preview.items.filter(item => rowFilter === "all" || item.action === "invalid").map(item => <tr key={item.row}>
               <td data-label="Producto"><strong>{item.name ?? "Producto no encontrado"}</strong><span className="catalog-product-meta">{item.sku} · fila {item.row}</span></td>
               <td data-label="Existencia actual">{quantity(item.current_quantity)}</td>
               <td data-label="Ingresada / contada">{quantity(item.entered_quantity)}</td>
@@ -177,10 +186,6 @@ export default function InventoryCsvImportPanel({ organizationId, branchId, ware
             </tr>)}</tbody>
           </table>
         </div>
-        {errors.length > 0 && <div className="catalog-import-errors" role="alert"><h3>Errores por fila</h3>
-          <ul>{errors.map((item, index) => <li key={item.row + "-" + item.field + "-" + index}>Fila {item.row || "—"}, {fieldName(item.field)}: {item.message}</li>)}</ul></div>}
-        {preview.warnings.length > 0 && <div className="inventory-import-warnings" role="status"><strong>Advertencias</strong>
-          <ul>{preview.warnings.map((item, index) => <li key={item.row + "-" + index}>Fila {item.row}, {fieldName(item.field)}: {item.message}</li>)}</ul></div>}
         <div className="catalog-import-actions"><button className="catalog-import-primary" type="button" onClick={() => void handleApply()}
           disabled={busy || !preview.can_apply || errors.length > 0}>
           {busy && preview ? "Aplicando…" : "Confirmar importación"}

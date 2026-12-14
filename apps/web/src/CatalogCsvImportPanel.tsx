@@ -47,9 +47,10 @@ export default function CatalogCsvImportPanel({ organizationId, onCancel, onImpo
   const [alert, setAlert] = useState("");
   const [serverErrors, setServerErrors] = useState<RowError[]>([]);
   const [applied, setApplied] = useState<ApplyResult | null>(null);
+  const [rowFilter, setRowFilter] = useState<"all" | "errors">("all");
 
   function resetPreview() {
-    setCsv(null); setPreview(null); setIdempotencyKey(null); setServerErrors([]); setApplied(null); setAlert("");
+    setCsv(null); setPreview(null); setIdempotencyKey(null); setServerErrors([]); setApplied(null); setAlert(""); setRowFilter("all");
   }
   function changeFile(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null); resetPreview();
@@ -118,13 +119,17 @@ export default function CatalogCsvImportPanel({ organizationId, onCancel, onImpo
           <div><dt>Actualizaciones</dt><dd>{preview.summary.updates}</dd></div><div><dt>Sin cambios</dt><dd>{preview.summary.unchanged}</dd></div>
           <div><dt>Errores</dt><dd>{preview.summary.errors}</dd></div>
         </dl>
-        <h3>Filas del archivo</h3><div className="catalog-import-rows">{preview.items.map(item =>
+        {errors.length > 0 && <div className="catalog-import-errors" role="alert"><h3>Errores</h3>
+          <ul>{errors.map((item, index) => <li key={item.row + "-" + item.field + "-" + index}>Fila {item.row}, {fieldLabel(item.field)}: {friendlyMessage(item.message)}</li>)}</ul></div>}
+        <div className="catalog-import-row-filter" role="group" aria-label="Filtrar filas previsualizadas">
+          <button type="button" aria-pressed={rowFilter === "all"} onClick={() => setRowFilter("all")}>Todas</button>
+          <button type="button" aria-pressed={rowFilter === "errors"} onClick={() => setRowFilter("errors")}>Solo errores</button>
+        </div>
+        <h3>Filas del archivo</h3><div className="catalog-import-rows">{preview.items.filter(item => rowFilter === "all" || item.action === "invalid").map(item =>
           <article className="catalog-import-row" key={item.row}>
             <div><strong>Fila {item.row}</strong><span>{item.sku}</span></div>
             <span className={item.action === "invalid" ? "catalog-import-row-error" : "catalog-import-row-action"}>{actionLabel(item.action)}</span>
           </article>)}</div>
-        {errors.length > 0 && <div className="catalog-import-errors" role="alert"><h3>Detalles que debes revisar</h3>
-          <ul>{errors.map((item, index) => <li key={item.row + "-" + item.field + "-" + index}>Fila {item.row}, {fieldLabel(item.field)}: {friendlyMessage(item.message)}</li>)}</ul></div>}
         <div className="catalog-import-actions"><button className="catalog-import-primary" type="button" onClick={() => void handleApply()}
           disabled={busy || preview.can_apply !== true || preview.errors.length > 0 || errors.length > 0}>
           {busy && preview ? "Aplicando…" : "Confirmar importación"}</button></div>

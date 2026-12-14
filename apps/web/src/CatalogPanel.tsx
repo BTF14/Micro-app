@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { convertUsdToVes } from "@micro-app/money";
 import { formatLocalizedDecimal } from "./decimal";
-import { apiRequest } from "./auth";
+import { apiRequest, apiDownload } from "./auth";
 import ProductForm from "./ProductForm";
 import CatalogCsvImportPanel from "./CatalogCsvImportPanel";
 import "./catalog.css";
@@ -76,6 +76,7 @@ export default function CatalogPanel({
   const [scannerOpen, setScannerOpen] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showImportPanel, setShowImportPanel] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [editingProduct, setEditingProduct] = useState<CatalogProduct | null>(null);
   const requestSequence = useRef(0);
 
@@ -117,6 +118,21 @@ export default function CatalogPanel({
     return () => { requestSequence.current += 1; };
   }, [fetchPage]);
 
+
+  async function exportCatalog() {
+    setExporting(true); setError("");
+    try {
+      const blob = await apiDownload(`/api/orgs/${encodeURIComponent(organizationId)}/catalog/export`);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url; anchor.download = "catalogo-productos.csv";
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo exportar el catálogo.");
+    } finally { setExporting(false); }
+  }
+
   const canConvert = exchangeRateStatus === "current" && exchangeRate !== null;
   const canReadCosts = items.some((item) => item.cost_usd !== undefined);
 
@@ -136,6 +152,9 @@ export default function CatalogPanel({
               </button>
               <button className="catalog-create catalog-import-open" type="button" onClick={() => { setShowCreateForm(false); setEditingProduct(null); setShowImportPanel(true); }}>
                 Importar CSV
+              </button>
+              <button className="catalog-create catalog-import-open" type="button" onClick={() => void exportCatalog()} disabled={exporting}>
+                {exporting ? "Exportando…" : "Exportar CSV"}
               </button>
             </>
           )}

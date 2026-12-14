@@ -1,17 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import PendingInvitations from "./PendingInvitations";
 import { apiRequest, ApiError, googleLoginUrl, type AuthResponse } from "./auth";
 import { formatLocalizedDecimal } from "./decimal";
 import "./auth.css";
-import CatalogPanel from "./CatalogPanel";
-import InventoryPanel from "./InventoryPanel";
-import QuickProductLookup from "./QuickProductLookup";
-import RegisterShiftsPanel from "./RegisterShiftsPanel";
-import SalesPanel from "./SalesPanel";
-import OrganizationStructurePanel from "./OrganizationStructurePanel";
-import FxContingencyPanel from "./FxContingencyPanel";
-import ReportsPanel from "./ReportsPanel";
-import PlatformAdminPanel from "./PlatformAdminPanel";
+const CatalogPanel = React.lazy(() => import("./CatalogPanel"));
+const InventoryPanel = React.lazy(() => import("./InventoryPanel"));
+const QuickProductLookup = React.lazy(() => import("./QuickProductLookup"));
+const RegisterShiftsPanel = React.lazy(() => import("./RegisterShiftsPanel"));
+const SalesPanel = React.lazy(() => import("./SalesPanel"));
+const OrganizationStructurePanel = React.lazy(() => import("./OrganizationStructurePanel"));
+const FxContingencyPanel = React.lazy(() => import("./FxContingencyPanel"));
+const ReportsPanel = React.lazy(() => import("./ReportsPanel"));
+const PlatformAdminPanel = React.lazy(() => import("./PlatformAdminPanel"));
+
+class ModuleErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  render() { return this.state.hasError ? <div className="form-alert error-alert" role="alert">No se pudo cargar este módulo. Actualiza la pantalla e inténtalo de nuevo.</div> : this.props.children; }
+}
 
 // WhatsApp number format (no "+", no spaces) per https://faq.whatsapp.com/general/chats/how-to-use-click-to-chat.
 function whatsappUrl(message: string): string {
@@ -692,6 +698,7 @@ export default function App() {
               <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>.
             </div>
           )}
+          <ModuleErrorBoundary><Suspense fallback={<div className="catalog-empty" role="status">Cargando módulo…</div>}>
           {renderedView === "platform-admin" && session.is_platform_admin ? (
             <PlatformAdminPanel onOrganizationsChanged={refreshSession} />
           ) : renderedView === "overview" ? (
@@ -759,6 +766,7 @@ export default function App() {
           ) : (
             <section className="welcome"><div><p className="eyebrow">TU NEGOCIO, EN UN SOLO LUGAR</p><h1>Hola, {greetingName}.</h1><p className="welcome-copy">Tu espacio de trabajo está listo.</p></div></section>
           )}
+          </Suspense></ModuleErrorBoundary>
         </div>
       </section>
     </main>

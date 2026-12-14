@@ -547,4 +547,18 @@ describe("SalesPanel", () => {
     expect(container.textContent).toContain("Tu carrito está vacío");
     expect(window.sessionStorage.getItem(key)).toBeNull();
   });
+
+  it("persists the automatic scan-add toggle per organization", async () => {
+    vi.mocked(apiRequest).mockResolvedValueOnce({ shift } as never).mockResolvedValueOnce({ warehouses } as never);
+    await render();
+    const toggle = container.querySelector<HTMLInputElement>(".sales-auto-add-toggle input");
+    expect(toggle?.checked).toBe(true);
+    await settle();
+    expect(window.localStorage.getItem("micro-app:sales:auto-add-on-scan:" + ORG)).toBe("true");
+    await act(async () => { toggle!.click(); });
+    await settle();
+    expect(toggle!.checked).toBe(false);
+    expect(window.localStorage.getItem("micro-app:sales:auto-add-on-scan:" + ORG)).toBe("false");
+  });
+
 });

@@ -1,15 +1,31 @@
-# Esquema de base de datos — corte 2026-12-01
+# Esquema de base de datos — corte 2026-12-14
 
-**Corte vigente — 2026-12-01 — main `b9ed9ccf1482334bcada133b98e05376c5689230`.** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo el comprobante de control `FISC-01`, por aprobación GO del propietario; **Issue #53 CLOSED** (`completed`). Presupuesto aprobado: **USD $0**. FISC-01 no es factura fiscal SENIAT. Se mantienen congelados **AC-6 OPEN**, `FX_CONTINGENCY_ENABLED=false` y `BCV_SYNC_ENABLED=false` en el Worker Cloudflare `micro-app-bcv-sync`; la sincronización BCV oficial corre exclusivamente en `.github/workflows/bcv-sync.yml`.
+**Corte verificado:** GitHub `main` = `667845a192b1f6485fde533624c77d9c5f3317bd`. Neon PostgreSQL 18 `main` tiene migraciones `0001–0036` (**36 applied / 0 pending**). Evidencia: `neon-main-migrations.yml` #24 verify (`49294642067`) SUCCESS y #25 migrate (`49295692759`) SUCCESS sobre este SHA; #25 aplicó 0036 y completó assertions desde 0019, incluida 0036.
 
-## Estado verificado de Neon main
+## Migración 0035 — preflight de aplicabilidad BCV
+Archivo `apps/api/migrations/0035_bcv_sync_applicability_preflight.sql`:
+- Exige login directo `microapp_migrator` y roles `microapp_runtime` / `microapp_bcv_sync`.
+- Añade `get_bcv_applicable_rate_for_sync` y `get_bcv_current_applicable_rate_for_sync`, delegados al selector durable de checkout y con salida limitada a metadata de fecha/prioridad.
+- Añade `lock_bcv_sync_attempt` y `read_bcv_sync_attempt_state` para acceso estrecho al estado del intento.
+- Funciones propiedad de `microapp_migrator`; EXECUTE limitado a `microapp_bcv_sync`, sin SELECT directo del productor sobre tablas protegidas.
 
-Neon PostgreSQL 18 tiene aplicadas las migraciones `0001–0034`. Evidencia: `neon-main-migrations.yml` Run #21, **34 applied / 0 pending**, assertions `0019–0034`.
+## Migración 0036 — índices de catálogo PostgreSQL 18
+Archivo `apps/api/migrations/0036_catalog_search_and_sort_indexes.sql`; transacción única y preflight de login directo `microapp_migrator`.
 
-Los cuatro roles separados son `migrator`, `runtime`, `bcv_sync` y `backup`. Los contratos relevantes incluyen `platform_admins`, `organization_invitations` con estado `declined`, `list_user_pending_invitations`, `respond_organization_invitation`, `guard_bcv_exchange_rate_producer()` SECURITY INVOKER y `platform_set_organization_active()`.
+| Índice | Definición | Uso |
+|---|---|---|
+| `products_org_lower_sku_idx` | `(organization_id, lower(sku))` | lookup SKU case-insensitive |
+| `products_org_lower_name_id_idx` | `(organization_id, lower(name) ASC, id ASC)` | orden por nombre y keyset determinista |
+| `products_org_created_at_id_idx` | `(organization_id, created_at DESC, id DESC)` | orden reciente y keyset |
 
-La assertion 0034 condiciona `SET LOCAL ROLE` con `pg_has_role(..., 'SET')`, de modo que el migrator no necesita SUPERUSER. La evidencia de aplicación remota citada aquí es Run #21; no extrapolarla a otra rama o base.
+Elimina `public.products_org_name_lower_idx`, redundante con el nuevo índice de nombre que añade desempate por `id`. No instala extensiones ni amplía grants. Assertions 0036 comprueban definición/validez/ready, ownership, extensiones y privilegios. Run #25 ejecutó tres CREATE INDEX, DROP INDEX y assertion 0036 rollback-safe con éxito.
 
+## Estado y límites
+- Neon main se verificó mediante workflow protegido; esta reconciliación no ejecutó SQL ni accedió directamente a Neon.
+- Pruebas PostgreSQL 18 desechables y restore sintético de PR #448 son evidencia separada de aplicación remota.
+- Migraciones futuras deben usar runner canónico y gates de la Constitución.
+
+---
 
 ## Snapshots históricos supersedidos
 

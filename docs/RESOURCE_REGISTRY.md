@@ -1,16 +1,34 @@
-# Registro de recursos — estado vigente 2026-12-12
+# Registro de recursos — estado vigente 2026-12-14
 
-**Corte documental único — 2026-12-12 — base main 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb.** El propietario confirma PRODUCTION: READY exclusivamente para operación comercial interna FISC-01, con presupuesto USD $0. FISC-01 es comprobante de control interno y **no** factura fiscal SENIAT. Issue #53 está CLOSED (completed) por BTF14 desde 2026-12-02T00:52:05Z; no reabrirla ni describirla como OPEN/P0.
+**Corte:** `main` = `667845a192b1f6485fde533624c77d9c5f3317bd`; PR #442–#448 integradas. Antes de esta PR documental había 0 PR abiertas. Presupuesto USD $0.
 
-**Evidencia del corte:** migraciones 0001–0035 verificadas en Neon main por neon-main-migrations.yml Run #23 / 48922415140 (35 applied / 0 pending; assertions 0019–0035); arreglo BCV integrado en 3ee41a1a0104659af0f29c139186f9705b14446d y migración 0035 en c26eb94e74a12e63a8bdf36b243c2d489f15527e; bcv-sync.yml schedule Run 48929735517 y ejecución manual normal Run 48933603910, ambas SUCCESS; backups 48876577546 / 48902269309 y restore aislado 48876986382, SUCCESS. El restore aislado no es simulacro de caída total ni medición RTO; RPO real tampoco está medido.
+## Controles vigentes
+- Producción READY solo para operación interna FISC-01; no factura SENIAT. SENIAT/terceros BLOCKED / NOT READY.
+- Issue #53 CLOSED (`completed`); AC-6 aprobado solo para FISC-01.
+- FX: `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`; secretos PIN confirmados activos por el propietario.
+- BCV Worker: `BCV_SYNC_ENABLED="false"` en `micro-app-bcv-sync`; sync oficial por GitHub Actions.
+- Neon PostgreSQL 18 main: `0001–0036`, Run #25, 36 applied / 0 pending.
 
-**Límites que permanecen congelados:** AC-6 OPEN; FX_CONTINGENCY_ENABLED=false (contingencia manual bloqueada); BCV_SYNC_ENABLED=false en el Worker Cloudflare (sincronización oficial por GitHub Actions); facturación SENIAT y uso comercial público/terceros = BLOCKED / NOT READY. No ampliar el alcance FISC-01 ni modificar flags, Neon main, Cloudflare, secretos o billing.
+## Workflows y evidencia
+| Recurso | Evidencia | Resultado |
+|---|---|---|
+| `neon-main-migrations.yml` | #24 verify (`49294642067`), #25 migrate (`49295692759`) sobre `667845a192b1f6485fde533624c77d9c5f3317bd` | SUCCESS; 0036 aplicada y assertions ejecutadas; 36/0 |
+| `bcv-sync.yml` | #66 schedule (`49198916931`), #67 manual (`49211807948`) | SUCCESS; #67 confirma tasa actual aplicable |
+| `backup.yml` | #59 schedule (`49172142849`) | SUCCESS; SHA-256 remoto verificado |
+| PR #442–#448 | HEADs finales y check-runs exactos | 17/17, 19/19, 16/16, 19/19, 16/16, 16/16 y 22/22 SUCCESS |
 
-- **BCV automático:** workflow .github/workflows/bcv-sync.yml; Run schedule 48929735517 SUCCESS; Run manual 48933603910 SUCCESS (force_sync=false). Worker Cloudflare permanece deshabilitado.
-- **Respaldo:** backup.yml Runs 48876577546 y 48902269309 SUCCESS; backup-real-restore.yml Run 48876986382 SUCCESS en restore aislado. No afirmar RTO total/RPO medidos.
-- **Base de datos:** PostgreSQL 18; migraciones 0001–0035; Run #23 48922415140; 35 applied / 0 pending.
-- **Alertas BCV:** upstream externo y entrega/ACK externo siguen siendo riesgo/pendiente operativo; no declarar configurado el monitor externo.
-- **Coste y límites:** USD $0; no activar servicios pagos, cambios de billing, secretos ni infraestructura.
+BCV y backup workflows no se editaron. El backup cifrado y su hash fueron verificados; no inferir RPO/RTO integral ni restore de desastre. El propietario confirmó FX flags/secretos; esta sesión no consultó valores ni hizo cambios Cloudflare.
+
+## Capacidades versionadas
+- API Hono / Workers, Pages Functions same-origin, PostgreSQL 18.
+- FX branch-scoped; inventario por sucursal/almacén e import CSV transaccional; reportes de inventario; export CSV keyset del catálogo.
+- Índices 0036 en `public.products`: SKU normalizado, nombre normalizado + id, creación DESC + id DESC; elimina `products_org_name_lower_idx`.
+- Backups cifrados en repositorio privado con verificación SHA-256 remota.
+
+## Siguientes controles
+Observación rutinaria BCV/backups y ACK de alertas; ensayo restore efímero para estimar RTO. RPO/RTO integrales no medidos. Backlog v1.2 en workstreams separados.
+
+---
 
 ## Snapshots históricos supersedidos
 

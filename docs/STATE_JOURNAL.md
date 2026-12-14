@@ -1,3 +1,18 @@
+## Hito vigente — 2026-12-14 — PR #442–#448 integradas y esquema 0036 aplicado
+
+**Corte GitHub:** `main` = `667845a192b1f6485fde533624c77d9c5f3317bd`; PR #442–#448 merged. Sus HEADs finales, merge SHAs y checks exact-SHA SUCCESS están en [CURRENT_STATE.md](CURRENT_STATE.md): 17/17, 19/19, 16/16, 19/19, 16/16, 16/16 y 22/22. Antes de esta reconciliación había cero PR abiertas.
+
+- #442: lectura branch-scoped del resumen FX para inventory y fallback Consultar precio; BCV current prevalece.
+- #443: importación CSV masiva por almacén; #444: schedules de recuperación BCV a medianoche.
+- #445: mejoras Fase A; #446: export CSV keyset; #447: pulido UI/UX.
+- #448: migración 0036 con `products_org_lower_sku_idx`, `products_org_lower_name_id_idx`, `products_org_created_at_id_idx`; elimina `products_org_name_lower_idx`.
+- Neon PostgreSQL 18 main: #24 verify (`49294642067`) y #25 migrate (`49295692759`) SUCCESS sobre `667845a192b1f6485fde533624c77d9c5f3317bd`; ledger final 36 applied / 0 pending; assertions 0036 completadas.
+- BCV: `BCV_SYNC_ENABLED="false"` sigue en Worker Cloudflare; sync oficial por Actions. #66 schedule (`49198916931`) y #67 manual (`49211807948`) SUCCESS. Backup #59 (`49172142849`) SUCCESS; SHA-256 remoto verificado.
+- Estado comercial: READY solo para operación interna FISC-01; Issue #53 CLOSED; AC-6 aprobado solo FISC-01; `FX_CONTINGENCY_ENABLED="true"` y secretos PIN activos según confirmación del propietario. SENIAT/terceros BLOCKED / NOT READY; USD $0.
+- Próximos pasos: vigilar BCV/backups/ACK, ensayo restore API/UI efímero para estimar RTO y backlog v1.2 separado. RPO/RTO integrales no medidos. Esta reconciliación no muta Neon, Cloudflare, secretos, workflows ni aplicación.
+
+---
+
 ## Hito vigente — 2026-12-12 — reconciliación documental única FISC-01
 
 **Corte documental único — 2026-12-12 — base main 2d00bb2dc9c9781fb59f12a0e4ecfe5108c064eb.** El propietario confirma PRODUCTION: READY exclusivamente para operación comercial interna FISC-01, con presupuesto USD $0. FISC-01 es comprobante de control interno y **no** factura fiscal SENIAT. Issue #53 está CLOSED (completed) por BTF14 desde 2026-12-02T00:52:05Z; no reabrirla ni describirla como OPEN/P0.

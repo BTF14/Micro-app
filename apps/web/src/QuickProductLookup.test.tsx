@@ -103,17 +103,17 @@ describe("QuickProductLookup",()=>{
  });
 
 
- it("does not auto-agregar when multiple exact products match",async()=>{
+ it("does not auto-agregar when the per-screen toggle is disabled",async()=>{
   const onScanAdd=vi.fn();
   vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
    .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
-   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"},{...product,product_id:"00000000-0000-4000-8000-000000000002",sku:"SKU-2",available_quantity:"3.000"}],nextCursor:null,limit:30}));
-  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:false,onScanAdd});
   await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
   await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
   await settle();
   expect(onScanAdd).not.toHaveBeenCalled();
-  expect(container.textContent).toContain("varias coincidencias exactas");
+  expect(container.querySelector<HTMLInputElement>("#quick-product-search")!.value).toBe("750123");
  });
 
 });

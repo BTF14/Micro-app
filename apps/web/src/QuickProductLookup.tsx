@@ -38,8 +38,6 @@ type QuickProductLookupProps = {
   lockedWarehouseId?: string;
   selectLabel?: string;
   resetSignal?: number;
-  autoAddOnScan?: boolean;
-  onScanAdd?: (product: QuickLookupProduct) => void;
 };
 
 function formatEffectiveDate(value?: string | null): string {
@@ -92,8 +90,6 @@ export default function QuickProductLookup({
   lockedWarehouseId,
   selectLabel = "Seleccionar",
   resetSignal = 0,
-  autoAddOnScan = false,
-  onScanAdd,
 }: QuickProductLookupProps) {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchId, setBranchId] = useState("");
@@ -108,7 +104,6 @@ export default function QuickProductLookup({
   const [hasSearched, setHasSearched] = useState(false);
   const [error, setError] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [scanNotice, setScanNotice] = useState("");
   const [fxState, setFxState] = useState<{ branchId: string; data: FxLookupState } | null>(null);
   const [fxNow, setFxNow] = useState(() => Date.now());
   const requestSequence = useRef(0);
@@ -253,7 +248,7 @@ export default function QuickProductLookup({
     }
   }, [warehouseId, warehouseStorageKey, warehouses.length]);
 
-  const search = useCallback(async (term: string, explicitScan = false) => {
+  const search = useCallback(async (term: string) => {
     const normalizedTerm = term.trim();
     if (!branchId || !warehouseId || !normalizedTerm) return;
 
@@ -276,24 +271,6 @@ export default function QuickProductLookup({
         `${base}/branches/${encodeURIComponent(branchId)}/warehouses/${encodeURIComponent(warehouseId)}/inventory?${params.toString()}`,
       );
       if (requestId !== requestSequence.current) return;
-      if (explicitScan && autoAddOnScan && onScanAdd) {
-        const exactTerm = normalizedTerm.toLocaleLowerCase("en-US");
-        const exactMatches = result.items.filter((item) => item.is_active &&
-          (item.sku.toLocaleLowerCase("en-US") === exactTerm || item.barcode?.toLocaleLowerCase("en-US") === exactTerm));
-        if (exactMatches.length > 1) setScanNotice("Hay varias coincidencias exactas para este código. No se agregó ningún producto.");
-        else if (exactMatches.length === 1) {
-          const product = exactMatches[0]!;
-          if (isOutOfStock(product.available_quantity)) setScanNotice(product.name + " está agotado. No se agregó al carrito.");
-          else {
-            onScanAdd(product);
-            setScanNotice(product.name + " agregado al carrito.");
-            requestSequence.current += 1;
-            setQuery(""); setItems([]); setNextCursor(null); setHasSearched(false); setError(""); setLoading(false);
-            searchInputRef.current?.focus();
-            return;
-          }
-        } else setScanNotice("No hay una coincidencia exacta activa para este código. No se agregó ningún producto.");
-      }
       setItems(result.items);
       setNextCursor(result.nextCursor);
       setHasSearched(true);
@@ -304,7 +281,7 @@ export default function QuickProductLookup({
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
-  }, [autoAddOnScan, base, branchId, onScanAdd, warehouseId]);
+  }, [base, branchId, warehouseId]);
 
   useEffect(() => {
     if (!warehouseId) return;
@@ -335,7 +312,7 @@ export default function QuickProductLookup({
     return () => {
       window.clearTimeout(timer);
       if (debounceTimer.current === timer) debounceTimer.current = null;
-      if (skipNextQueryDebounce.current === null) requestSequence.current += 1;
+      requestSequence.current += 1;
     };
   }, [query, search, warehouseId]);
 
@@ -382,11 +359,10 @@ export default function QuickProductLookup({
     setScannerOpen(false);
     if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current);
     debounceTimer.current = null;
-    skipNextQueryDebounce.current = query.trim() === scannedCode.trim() ? null : scannedCode.trim();
+    skipNextQueryDebounce.current = scannedCode.trim();
     setHasSearched(false);
     setQuery(scannedCode);
-    setScanNotice("");
-    void search(scannedCode, true);
+    void search(scannedCode);
     searchInputRef.current?.focus();
   };
 
@@ -470,7 +446,7 @@ export default function QuickProductLookup({
           event.preventDefault();
           if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current);
           debounceTimer.current = null;
-          void search(query, true);
+          void search(query);
         }}
       >
         <label htmlFor="quick-product-search">Buscar producto</label>
@@ -485,10 +461,9 @@ export default function QuickProductLookup({
             placeholder="Código, SKU o nombre…"
             value={query}
             disabled={!warehouseId}
-            onChange={(event) => { requestSequence.current += 1; setScanNotice(""); setHasSearched(false); setQuery(event.target.value); }}
+            onChange={(event) => { setHasSearched(false); setQuery(event.target.value); }}
             onKeyDown={(event) => {
               if (event.key === "Escape") clearSearch();
-              if (event.key === "Enter") { event.preventDefault(); if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current); debounceTimer.current = null; void search(query, true); }
             }}
           />
           <button type="button" className="quick-lookup-scan-button" disabled={!warehouseId}
@@ -505,8 +480,7 @@ export default function QuickProductLookup({
 
       {scannerOpen && <BarcodeScanner onDetected={handleScannedBarcode} onClose={() => setScannerOpen(false)} />}
 
-      {scanNotice && <p className="quick-lookup-status" role="status" aria-live="polite">{scanNotice}</p>}
-      {loading && <p className="quick-lookup-status" role="status">Buscando productos…</p>
+      {loading && <p className="quick-lookup-status" role="status">Buscando productos…</p>}
       {!loading && hasSearched && !error && query.trim() && items.length === 0 && (
         <p className="quick-lookup-status" role="status">No se encontraron productos activos.</p>
       )}

@@ -11,9 +11,10 @@ function ViewHarness() {
   const [view, setView] = useState("broken");
   return createElement("div", null,
     createElement("button", { type: "button", onClick: () => setView("healthy") }, "Cambiar vista"),
-    createElement(ModuleErrorBoundary, { key: view },
-      view === "broken" ? createElement(BrokenModule) : createElement("p", null, "Módulo recuperado"),
-    ),
+    createElement(ModuleErrorBoundary, {
+      key: view,
+      children: view === "broken" ? createElement(BrokenModule) : createElement("p", null, "Módulo recuperado"),
+    }),
   );
 }
 

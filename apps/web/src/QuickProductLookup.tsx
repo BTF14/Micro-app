@@ -5,7 +5,9 @@ import { apiRequest } from "./auth";
 import "./catalog.css";
 import BarcodeScanner from "./BarcodeScanner";
 
-const isCoarsePointer = () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);\n\ntype ExchangeRateStatus = "current" | "scheduled" | "stale" | "unavailable";
+const isCoarsePointer = () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+
+type ExchangeRateStatus = "current" | "scheduled" | "stale" | "unavailable";
 type Branch = { id: string; name: string; slug: string };
 type Warehouse = { id: string; code: string; name: string; is_active: boolean };
 type FxLookupState = { commercial_enabled: boolean; authorization: { id: string; rate: string; expires_at: string } | null };

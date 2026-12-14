@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Client } from "pg";
+import { buildInventoryReadQuery } from "./inventory-read";
 
 vi.mock("@neondatabase/serverless", async () => {
   const postgres = await import("pg");
@@ -446,4 +447,86 @@ describe.skipIf(!databaseUrl)("inventory balance and ledger read APIs against Po
     expect(secondBody.items).toHaveLength(1);expect(secondBody.items[0]!.product_id).not.toBe(firstBody.items[0]!.product_id);
   });
 
+
+  it("uses PostgreSQL 18 inventory indexes for large-tenant keyset pagination and exact lookups", async () => {
+    const tenantSeed = await admin.query<{ id: string }>(
+      `INSERT INTO products
+        (organization_id, sku, barcode, name, unit, cost_usd, price_usd, minimum_stock, is_active)
+       SELECT $1,
+         CASE WHEN n = 1 THEN 'MiXeD-SKU-Inventory' ELSE 'IDX-INVENTORY-' || lpad(n::text, 5, '0') END,
+         CASE WHEN n = 2 THEN 'INVENTORY-BARCODE-EXACT' ELSE NULL END,
+         'Index Inventory Product ' || lpad(n::text, 5, '0'),
+         'unidad', 1.0000, 2.0000, 0.000, true
+       FROM generate_series(1, 1100) AS g(n)
+       RETURNING id`,
+      [organizationId],
+    );
+    await admin.query(
+      `INSERT INTO products (organization_id, sku, name, unit, cost_usd, price_usd, minimum_stock, is_active)
+       SELECT $1, 'FOREIGN-INVENTORY-' || n, 'Foreign Inventory Product ' || n,
+              'unidad', 1.0000, 2.0000, 0.000, true
+         FROM generate_series(1, 8) AS g(n)`,
+      [foreignOrganizationId],
+    );
+    await admin.query("ANALYZE public.products");
+    const expectedIds = new Set([...tenantSeed.rows.map((row) => row.id), firstProductId, secondProductId, inactiveProductId]);
+    const collectAll = async (sort: "name" | "recent"): Promise<string[]> => {
+      const ids: string[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < 20; page += 1) {
+        const query = "/inventory?limit=100&sort=" + sort + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+        const response = await get(root() + query);
+        expect(response.status, await response.clone().text()).toBe(200);
+        const body = await response.json() as { items: Array<{ product_id: string }>; nextCursor: string | null };
+        ids.push(...body.items.map((item) => item.product_id));
+        cursor = body.nextCursor;
+        if (cursor === null) return ids;
+      }
+      throw new Error("Inventory pagination did not terminate within 20 pages.");
+    };
+    for (const sort of ["name", "recent"] as const) {
+      const ids = await collectAll(sort);
+      expect(ids).toHaveLength(expectedIds.size);
+      expect(new Set(ids).size).toBe(expectedIds.size);
+      expect(new Set(ids)).toEqual(expectedIds);
+    }
+    const skuSearch = await get(root() + "/inventory?q=MiXeD-SKU-Inventory");
+    expect(skuSearch.status).toBe(200);
+    const skuBody = await skuSearch.json() as { items: Array<{ product_id: string; sku: string }> };
+    expect(skuBody.items).toHaveLength(1);
+    expect(skuBody.items[0]).toMatchObject({ product_id: tenantSeed.rows[0]!.id, sku: "MiXeD-SKU-Inventory" });
+    const barcodeSearch = await get(root() + "/inventory?q=INVENTORY-BARCODE-EXACT");
+    expect(barcodeSearch.status).toBe(200);
+    const barcodeBody = await barcodeSearch.json() as { items: Array<{ product_id: string; barcode: string }> };
+    expect(barcodeBody.items).toHaveLength(1);
+    expect(barcodeBody.items[0]).toMatchObject({ product_id: tenantSeed.rows[1]!.id, barcode: "INVENTORY-BARCODE-EXACT" });
+
+    const assertIndexPlan = async (statement: string, values: unknown[], indexName: string): Promise<void> => {
+      const result = await admin.query("EXPLAIN (FORMAT JSON) " + statement, values);
+      const document = result.rows[0]?.["QUERY PLAN"] as Array<{ Plan: Record<string, unknown> }>;
+      const nodes: Record<string, unknown>[] = [];
+      const visit = (node: Record<string, unknown>): void => {
+        nodes.push(node);
+        const children = node["Plans"];
+        if (Array.isArray(children)) for (const child of children) visit(child as Record<string, unknown>);
+      };
+      visit(document[0]!.Plan);
+      expect(nodes.some((node) => node["Index Name"] === indexName), JSON.stringify(document)).toBe(true);
+      expect(nodes.some((node) => node["Node Type"] === "Sort"), JSON.stringify(document)).toBe(false);
+    };
+    for (const sort of ["name", "recent"] as const) {
+      const query = buildInventoryReadQuery({
+        organizationId, branchId, warehouseId, search: "", activeOnly: false,
+        limit: 100, sort, canReadCost: true,
+      });
+      await assertIndexPlan(query.statement, query.values,
+        sort === "name" ? "products_org_lower_name_id_idx" : "products_org_created_at_id_idx");
+    }
+    await assertIndexPlan(
+      "SELECT p.id FROM public.products p WHERE p.organization_id=$1 AND lower(p.sku)=lower($2) LIMIT 1",
+      [organizationId, "mixed-sku-inventory"], "products_org_lower_sku_idx");
+    await assertIndexPlan(
+      "SELECT p.id FROM public.products p WHERE p.organization_id=$1 AND p.barcode=$2 LIMIT 1",
+      [organizationId, "INVENTORY-BARCODE-EXACT"], "products_organization_id_barcode_key");
+  });
 });

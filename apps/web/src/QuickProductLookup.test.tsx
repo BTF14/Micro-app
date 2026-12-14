@@ -187,4 +187,19 @@ describe("QuickProductLookup",()=>{
   expect(onScanAdd).not.toHaveBeenCalled();
  });
 
+
+ it("keeps the scan input and reports when the current cart cannot accept another unit",async()=>{
+  const onScanAdd=vi.fn(() => false);
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockResolvedValueOnce(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));
+  await render("current","36.50000000",{autoAddOnScan:true,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  await settle();
+  expect(onScanAdd).toHaveBeenCalledTimes(1);
+  expect(container.querySelector<HTMLInputElement>("#quick-product-search")!.value).toBe("750123");
+  expect(container.textContent).toContain("no se agregó");
+ });
+
 });

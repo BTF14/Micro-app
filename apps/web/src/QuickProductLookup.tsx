@@ -39,7 +39,7 @@ type QuickProductLookupProps = {
   selectLabel?: string;
   resetSignal?: number;
   autoAddOnScan?: boolean;
-  onScanAdd?: (product: QuickLookupProduct) => void;
+  onScanAdd?: (product: QuickLookupProduct) => boolean | void;
 };
 
 function formatEffectiveDate(value?: string | null): string {
@@ -287,7 +287,13 @@ export default function QuickProductLookup({
           const product = exactMatches[0]!;
           if (isOutOfStock(product.available_quantity)) setScanNotice(product.name + " está agotado. No se agregó al carrito.");
           else {
-            onScanAddRef.current(product);
+            const added = onScanAddRef.current(product);
+            if (added === false) {
+              setScanNotice(product.name + " no se agregó porque ya alcanzaste la existencia disponible.");
+              setItems(result.items); setNextCursor(result.nextCursor); setHasSearched(true);
+              searchInputRef.current?.focus();
+              return;
+            }
             setScanNotice(product.name + " agregado al carrito.");
             requestSequence.current += 1;
             setQuery(""); setItems([]); setNextCursor(null); setHasSearched(false); setError(""); setLoading(false);

@@ -340,12 +340,12 @@ export default function SalesPanel({
     resetIdempotency();
   }
 
-  function addProduct(product: QuickLookupProduct) {
+  function addProduct(product: QuickLookupProduct): boolean {
     const available = quantityUnits(product.available_quantity);
     const step = 1000n;
     if (available <= 0n) {
       setNotice(product.name + " está agotado en este almacén y no se agregó.");
-      return;
+      return false;
     }
     const currentCart = cartRef.current;
     const existing = currentCart.find((line) => line.product.product_id === product.product_id);
@@ -357,6 +357,7 @@ export default function SalesPanel({
       setNotice(product.name + " agregado al carrito.");
     } else if (quantityUnits(existing.quantity) + step > available) {
       setNotice("No puedes superar la existencia disponible de " + product.name + ".");
+      return false;
     } else {
       const nextQty = formatNumeric(quantityUnits(existing.quantity) + step, 14, 3);
       commitCart(currentCart.map((line) => line.product.product_id === product.product_id
@@ -366,6 +367,7 @@ export default function SalesPanel({
       setNotice("Se actualizó la cantidad de " + product.name + ".");
     }
     setError("");
+    return true;
   }
 
   function updateQuantity(productId: string, value: string) {

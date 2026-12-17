@@ -10,7 +10,7 @@ type PreviewItem = {
   entered_quantity: string; delta: string; estimated_quantity: string; action: "ready" | "invalid"; errors: RowError[];
 };
 type Preview = {
-  delimiter: "," | ";"; canonical_hash: string; can_apply: boolean;
+  delimiter: "," | ";"; canonical_hash: string; snapshot_token?: string | null; can_apply: boolean;
   summary: { total_rows: number; errors: number; warnings: number };
   items: PreviewItem[]; errors: RowError[]; warnings: RowError[];
 };
@@ -103,7 +103,7 @@ export default function InventoryCsvImportPanel({ organizationId, branchId, ware
       const result = await apiRequest<ApplyResult>(inventoryImportPath(organizationId, branchId, warehouseId, "apply"), {
         method: "POST",
         headers: { "Idempotency-Key": idempotencyKey },
-        body: JSON.stringify({ mode, reason, csv, delimiter: preview.delimiter, expected_hash: preview.canonical_hash }),
+        body: JSON.stringify({ mode, reason, csv, delimiter: preview.delimiter, expected_hash: preview.canonical_hash, ...(preview.snapshot_token ? { snapshot_token: preview.snapshot_token } : {}) }),
       });
       setApplied(result);
       onImported();
@@ -112,7 +112,7 @@ export default function InventoryCsvImportPanel({ organizationId, branchId, ware
       if (error instanceof ApiError) {
         const data = error.data as { error?: string; errors?: unknown } | undefined;
         setServerErrors(parseErrors(data?.errors));
-        if (data?.error === "HASH_MISMATCH" || data?.error === "COUNT_BELOW_RESERVED_STOCK") {
+        if (data?.error === "HASH_MISMATCH" || data?.error === "COUNT_BELOW_RESERVED_STOCK" || data?.error === "COUNT_STALE") {
           setPreview(null); setIdempotencyKey(null);
         }
       }

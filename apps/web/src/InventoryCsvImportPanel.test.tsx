@@ -81,6 +81,66 @@ describe("InventoryCsvImportPanel", () => {
     expect(container.textContent).toContain("Recepción registrada.");
   });
 
+  it("sends physical snapshot tokens and requires a fresh preview and idempotency key after COUNT_STALE", async () => {
+    const onImported = vi.fn();
+    const previewBody = (hash: string, snapshotToken: string) => ({
+      delimiter: ",", canonical_hash: hash, snapshot_token: snapshotToken, can_apply: true,
+      summary: { total_rows: 1, errors: 0, warnings: 0 },
+      items: [{ row: 2, sku: "SKU-PHYSICAL", name: "Producto", current_quantity: "2.000", reserved_quantity: "0.000", entered_quantity: "3.000", delta: "1.000", estimated_quantity: "3.000", action: "ready", errors: [] }],
+      errors: [], warnings: [],
+    });
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(response(previewBody("a".repeat(64), "signed-snapshot-first")))
+      .mockResolvedValueOnce(response({ error: "COUNT_STALE", message: "El inventario cambió desde la previsualización." }, 409))
+      .mockResolvedValueOnce(response(previewBody("b".repeat(64), "signed-snapshot-second")))
+      .mockResolvedValueOnce(response({ id: "count-physical-1", status: "confirmed", mode: "physical", replayed: false }, 201));
+
+    await act(async () => { root.render(<InventoryCsvImportPanel organizationId={ORG} branchId={BRANCH} warehouseId={WAREHOUSE} onCancel={vi.fn()} onImported={onImported} />); });
+    const mode = container.querySelector<HTMLSelectElement>("select")!;
+    const reason = container.querySelector<HTMLInputElement>('input[maxlength="500"]')!;
+    const fileInput = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await act(async () => {
+      setValue(mode, "physical");
+      setValue(reason, "Conteo físico mensual");
+      Object.defineProperty(fileInput, "files", { configurable: true, value: [new File(["sku,quantity\\nSKU-PHYSICAL,3"], "physical.csv", { type: "text/csv" })] });
+      fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    const previewButton = () => container.querySelector<HTMLButtonElement>("button.catalog-import-primary")!;
+    const confirmButton = () => [...container.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent?.includes("Confirmar importación"))!;
+    await act(async () => { previewButton().click(); });
+    await flush();
+    expect(container.textContent).toContain("Producto");
+    await act(async () => { confirmButton().click(); });
+    await flush();
+
+    const firstApplyCall = vi.mocked(fetch).mock.calls[1]!;
+    const firstApplyHeaders = new Headers(firstApplyCall[1]?.headers);
+    const firstApplyBody = JSON.parse(String(firstApplyCall[1]?.body));
+    const firstKey = firstApplyHeaders.get("Idempotency-Key");
+    expect(firstKey).toMatch(/^inventory-csv-/);
+    expect(firstApplyBody).toMatchObject({ mode: "physical", expected_hash: "a".repeat(64), snapshot_token: "signed-snapshot-first" });
+    expect(container.textContent).toContain("El inventario cambió desde la previsualización.");
+    expect(confirmButton()).toBeUndefined();
+
+    await act(async () => { previewButton().click(); });
+    await flush();
+    expect(container.textContent).toContain("Producto");
+    await act(async () => { confirmButton().click(); });
+    await flush();
+
+    const secondApplyCall = vi.mocked(fetch).mock.calls[3]!;
+    const secondApplyHeaders = new Headers(secondApplyCall[1]?.headers);
+    const secondApplyBody = JSON.parse(String(secondApplyCall[1]?.body));
+    const secondKey = secondApplyHeaders.get("Idempotency-Key");
+    expect(secondKey).toMatch(/^inventory-csv-/);
+    expect(secondKey).not.toBe(firstKey);
+    expect(secondApplyBody).toMatchObject({ mode: "physical", expected_hash: "b".repeat(64), snapshot_token: "signed-snapshot-second" });
+    expect(container.textContent).toContain("Conteo físico confirmado.");
+    expect(onImported).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
   it("disables confirmation and lists row errors and reserved-stock warnings", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(response({
       delimiter: ";", canonical_hash: "b".repeat(64), can_apply: false,

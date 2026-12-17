@@ -270,7 +270,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
   });
 
   it("rejects missing or tampered physical snapshot tokens without creating count documents", async () => {
-    const csv = "sku,quantity\\nCSV-FRACTIONAL,2";
+    const csv = "sku,quantity\nCSV-FRACTIONAL,2";
     const preview = await request(owner, "preview", "physical", csv);
     expect(preview.status).toBe(200);
     const plan = await preview.json() as { canonical_hash: string; snapshot_token?: string | null };
@@ -295,9 +295,13 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
   });
 
   it("returns COUNT_STALE and rolls back every count write when stock changes after physical preview", async () => {
-    const seed = await previewApply(owner, "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,5,1", "stale-seed-" + crypto.randomUUID());
+    const initial = await admin.query<{ balance: string | null }>(
+      "SELECT on_hand_quantity::text AS balance FROM public.inventory_balances WHERE organization_id=$1 AND warehouse_id=$2 AND product_id=$3",
+      [organizationId, warehouseId, fractionalProductId],
+    );
+    const seed = await previewApply(owner, "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,5,1", "stale-seed-" + crypto.randomUUID());
     expect(seed.applied.status).toBe(201);
-    const csv = "sku,quantity\\nCSV-FRACTIONAL,6";
+    const csv = "sku,quantity\nCSV-FRACTIONAL,6";
     const preview = await request(owner, "preview", "physical", csv);
     expect(preview.status).toBe(200);
     const plan = await preview.json() as { canonical_hash: string; snapshot_token?: string | null };
@@ -312,7 +316,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
         (SELECT on_hand_quantity::text FROM public.inventory_balances WHERE organization_id=$1 AND warehouse_id=$2 AND product_id=$3) balance`,
       [organizationId, warehouseId, fractionalProductId],
     );
-    expect(before.rows[0]!.balance).toBe("7.000");
+    expect(Number(before.rows[0]!.balance)).toBeCloseTo(Number(initial.rows[0]?.balance ?? "0") + 7, 3);
     const key = "stale-apply-" + crypto.randomUUID();
     const applied = await request(owner, "apply", "physical", csv, { key, hash: plan.canonical_hash, snapshotToken: plan.snapshot_token ?? undefined });
     expect(applied.status).toBe(409);
@@ -329,7 +333,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
   });
 
   it("replays a confirmed physical request before catalog and balance revalidation after mutation", async () => {
-    const csv = "sku,quantity\\nCSV-FRACTIONAL,4";
+    const csv = "sku,quantity\nCSV-FRACTIONAL,4";
     const key = "physical-replay-mutated-" + crypto.randomUUID();
     const preview = await request(owner, "preview", "physical", csv);
     expect(preview.status).toBe(200);
@@ -338,7 +342,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     const first = await request(owner, "apply", "physical", csv, original);
     expect(first.status).toBe(201);
     const count = await first.json() as { id: string };
-    const receiptMutation = await previewApply(owner, "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,1,1", "physical-replay-stock-" + crypto.randomUUID());
+    const receiptMutation = await previewApply(owner, "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,1,1", "physical-replay-stock-" + crypto.randomUUID());
     expect(receiptMutation.applied.status).toBe(201);
     await admin.query("UPDATE public.products SET is_active=false WHERE organization_id=$1 AND id=$2", [organizationId, fractionalProductId]);
     try {
@@ -348,7 +352,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
       const otherReason = await request(owner, "apply", "physical", csv, { ...original, reason: "Otro motivo" });
       expect(otherReason.status).toBe(409);
       await expect(otherReason.json()).resolves.toMatchObject({ error: "IDEMPOTENCY_KEY_REUSED" });
-      const otherCsv = "sku,quantity\\nCSV-FRACTIONAL,5";
+      const otherCsv = "sku,quantity\nCSV-FRACTIONAL,5";
       const changedPreview = await request(owner, "preview", "physical", otherCsv);
       expect(changedPreview.status).toBe(200);
       const changedPlan = await changedPreview.json() as { canonical_hash: string; snapshot_token?: string | null };

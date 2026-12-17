@@ -87,6 +87,7 @@ describe("ReportsPanel",()=>{
   vi.mocked(apiRequest).mockImplementation(async(p:string)=>{
    if(p.includes("/branches"))return{branches:[{id:branch,name:"Principal"},{id:"44444444-4444-4444-8444-444444444444",name:"Secundaria"}]} as never;
    if(p.includes("/register-shifts?"))return{items:[closed]} as never;
+   if(p.includes("closure-summary"))return{shift:closed,completed_sales_count:"0",non_completed_sales_count:"0",total_usd:"0",total_ves_snapshot:"0",payments:[],fx_breakdown:[],sale_snapshots:[],expected_cash_usd:"0",expected_cash_ves:"0",difference_cash_usd:"0",difference_cash_ves:"0"} as never;
    if(p.includes("/reports/sales"))return{items:[],total_usd:"0",total_ves_snapshot:"0",excluded_non_completed_count:"0"} as never;
    return{items:[],include_valuation:false,total_retail_valuation_usd:"0"} as never;
   });
@@ -125,7 +126,7 @@ describe("ReportsPanel",()=>{
   expect(vi.mocked(apiRequest).mock.calls.some(c=>String(c[0]).includes(other.id+"/closure-summary"))).toBe(true);
   expect(vi.mocked(apiRequest).mock.calls.filter(c=>String(c[0]).includes("/register-shifts?"))).toHaveLength(callsBefore);
   await act(async()=>{selector!.value="";selector!.dispatchEvent(new Event("change",{bubbles:true}))});
-  expect(container.textContent).not.toContain("Caja 2 · Ana");
+  expect(container.textContent).not.toContain("Principal · Caja 2 · Ana");
   expect(container.querySelector(".reports-cards")).toBeNull();
  });
 

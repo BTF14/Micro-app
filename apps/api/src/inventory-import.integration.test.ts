@@ -53,7 +53,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
   }
 
   async function request(fixture: Fixture, action: "preview" | "apply", mode: "receipt" | "physical", csv: string, options: {
-    branch?: string; warehouse?: string; reason?: string; key?: string; hash?: string; delimiter?: "auto" | "," | ";";
+    branch?: string; warehouse?: string; reason?: string; key?: string; hash?: string; snapshotToken?: string; delimiter?: "auto" | "," | ";";
   } = {}): Promise<Response> {
     return app.fetch(new Request("https://api.example" + path(options.branch, options.warehouse, action), {
       method: "POST",
@@ -67,7 +67,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
       body: JSON.stringify({
         mode, reason: options.reason ?? "Carga masiva de prueba", csv,
         delimiter: options.delimiter ?? "auto",
-        ...(action === "apply" ? { expected_hash: options.hash ?? "0".repeat(64) } : {}),
+        ...(action === "apply" ? { expected_hash: options.hash ?? "0".repeat(64), ...(options.snapshotToken ? { snapshot_token: options.snapshotToken } : {}) } : {}),
       }),
     }), {
       DATABASE_URL: runtimeUrl,
@@ -79,9 +79,9 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
   async function previewApply(fixture: Fixture, mode: "receipt" | "physical", csv: string, key: string) {
     const preview = await request(fixture, "preview", mode, csv);
     expect(preview.status).toBe(200);
-    const plan = await preview.json() as { canonical_hash: string; can_apply: boolean; errors: unknown[]; warnings: unknown[] };
+    const plan = await preview.json() as { canonical_hash: string; snapshot_token?: string | null; can_apply: boolean; errors: unknown[]; warnings: unknown[] };
     expect(plan.can_apply).toBe(true);
-    const applied = await request(fixture, "apply", mode, csv, { key, hash: plan.canonical_hash });
+    const applied = await request(fixture, "apply", mode, csv, { key, hash: plan.canonical_hash, ...(plan.snapshot_token ? { snapshotToken: plan.snapshot_token } : {}) });
     return { preview: plan, applied };
   }
 
@@ -269,6 +269,97 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     expect(counts.rows[0]!.count).toBe(before.rows[0]!.count);
   });
 
+  it("rejects missing or tampered physical snapshot tokens without creating count documents", async () => {
+    const csv = "sku,quantity\\nCSV-FRACTIONAL,2";
+    const preview = await request(owner, "preview", "physical", csv);
+    expect(preview.status).toBe(200);
+    const plan = await preview.json() as { canonical_hash: string; snapshot_token?: string | null };
+    expect(plan.snapshot_token).toEqual(expect.any(String));
+    const before = await admin.query<{ counts: string; lines: string; movements: string }>(
+      "SELECT (SELECT count(*)::text FROM public.inventory_counts WHERE organization_id=$1) counts,(SELECT count(*)::text FROM public.inventory_count_lines WHERE organization_id=$1) lines,(SELECT count(*)::text FROM public.warehouse_inventory_movements WHERE organization_id=$1) movements",
+      [organizationId],
+    );
+    const missing = await request(owner, "apply", "physical", csv, { key: "snapshot-missing-" + crypto.randomUUID(), hash: plan.canonical_hash });
+    expect(missing.status).toBe(409);
+    await expect(missing.json()).resolves.toMatchObject({ error: "HASH_MISMATCH" });
+    const token = plan.snapshot_token!;
+    const altered = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
+    const tampered = await request(owner, "apply", "physical", csv, { key: "snapshot-altered-" + crypto.randomUUID(), hash: plan.canonical_hash, snapshotToken: altered });
+    expect(tampered.status).toBe(409);
+    await expect(tampered.json()).resolves.toMatchObject({ error: "HASH_MISMATCH" });
+    const after = await admin.query<{ counts: string; lines: string; movements: string }>(
+      "SELECT (SELECT count(*)::text FROM public.inventory_counts WHERE organization_id=$1) counts,(SELECT count(*)::text FROM public.inventory_count_lines WHERE organization_id=$1) lines,(SELECT count(*)::text FROM public.warehouse_inventory_movements WHERE organization_id=$1) movements",
+      [organizationId],
+    );
+    expect(after.rows).toEqual(before.rows);
+  });
+
+  it("returns COUNT_STALE and rolls back every count write when stock changes after physical preview", async () => {
+    const seed = await previewApply(owner, "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,5,1", "stale-seed-" + crypto.randomUUID());
+    expect(seed.applied.status).toBe(201);
+    const csv = "sku,quantity\\nCSV-FRACTIONAL,6";
+    const preview = await request(owner, "preview", "physical", csv);
+    expect(preview.status).toBe(200);
+    const plan = await preview.json() as { canonical_hash: string; snapshot_token?: string | null };
+    expect(plan.snapshot_token).toEqual(expect.any(String));
+    const mutation = await previewApply(owner, "receipt", "CSV-FRACTIONAL" ? "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,2,1" : "", "stale-mutation-" + crypto.randomUUID());
+    expect(mutation.applied.status).toBe(201);
+    const before = await admin.query<{ counts: string; lines: string; movements: string; balance: string }>(
+      `SELECT
+        (SELECT count(*)::text FROM public.inventory_counts WHERE organization_id=$1) counts,
+        (SELECT count(*)::text FROM public.inventory_count_lines WHERE organization_id=$1) lines,
+        (SELECT count(*)::text FROM public.warehouse_inventory_movements WHERE organization_id=$1) movements,
+        (SELECT on_hand_quantity::text FROM public.inventory_balances WHERE organization_id=$1 AND warehouse_id=$2 AND product_id=$3) balance`,
+      [organizationId, warehouseId, fractionalProductId],
+    );
+    expect(before.rows[0]!.balance).toBe("7.000");
+    const key = "stale-apply-" + crypto.randomUUID();
+    const applied = await request(owner, "apply", "physical", csv, { key, hash: plan.canonical_hash, snapshotToken: plan.snapshot_token ?? undefined });
+    expect(applied.status).toBe(409);
+    await expect(applied.json()).resolves.toMatchObject({ error: "COUNT_STALE", sku: "CSV-FRACTIONAL", product_id: fractionalProductId });
+    const after = await admin.query<{ counts: string; lines: string; movements: string; balance: string }>(
+      `SELECT
+        (SELECT count(*)::text FROM public.inventory_counts WHERE organization_id=$1) counts,
+        (SELECT count(*)::text FROM public.inventory_count_lines WHERE organization_id=$1) lines,
+        (SELECT count(*)::text FROM public.warehouse_inventory_movements WHERE organization_id=$1) movements,
+        (SELECT on_hand_quantity::text FROM public.inventory_balances WHERE organization_id=$1 AND warehouse_id=$2 AND product_id=$3) balance`,
+      [organizationId, warehouseId, fractionalProductId],
+    );
+    expect(after.rows[0]).toEqual(before.rows[0]);
+  });
+
+  it("replays a confirmed physical request before catalog and balance revalidation after mutation", async () => {
+    const csv = "sku,quantity\\nCSV-FRACTIONAL,4";
+    const key = "physical-replay-mutated-" + crypto.randomUUID();
+    const preview = await request(owner, "preview", "physical", csv);
+    expect(preview.status).toBe(200);
+    const plan = await preview.json() as { canonical_hash: string; snapshot_token?: string | null };
+    const original = { key, hash: plan.canonical_hash, snapshotToken: plan.snapshot_token ?? undefined };
+    const first = await request(owner, "apply", "physical", csv, original);
+    expect(first.status).toBe(201);
+    const count = await first.json() as { id: string };
+    const receiptMutation = await previewApply(owner, "receipt", "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,1,1", "physical-replay-stock-" + crypto.randomUUID());
+    expect(receiptMutation.applied.status).toBe(201);
+    await admin.query("UPDATE public.products SET is_active=false WHERE organization_id=$1 AND id=$2", [organizationId, fractionalProductId]);
+    try {
+      const replay = await request(owner, "apply", "physical", csv, original);
+      expect(replay.status).toBe(200);
+      await expect(replay.json()).resolves.toMatchObject({ id: count.id, replayed: true, status: "confirmed" });
+      const otherReason = await request(owner, "apply", "physical", csv, { ...original, reason: "Otro motivo" });
+      expect(otherReason.status).toBe(409);
+      await expect(otherReason.json()).resolves.toMatchObject({ error: "IDEMPOTENCY_KEY_REUSED" });
+      const otherCsv = "sku,quantity\\nCSV-FRACTIONAL,5";
+      const changedPreview = await request(owner, "preview", "physical", otherCsv);
+      expect(changedPreview.status).toBe(200);
+      const changedPlan = await changedPreview.json() as { canonical_hash: string; snapshot_token?: string | null };
+      const changed = await request(owner, "apply", "physical", otherCsv, { ...original, hash: changedPlan.canonical_hash, snapshotToken: changedPlan.snapshot_token ?? undefined });
+      expect(changed.status).toBe(409);
+      await expect(changed.json()).resolves.toMatchObject({ error: "IDEMPOTENCY_KEY_REUSED" });
+    } finally {
+      await admin.query("UPDATE public.products SET is_active=true WHERE organization_id=$1 AND id=$2", [organizationId, fractionalProductId]);
+    }
+  });
+
   it("atomically confirms a physical count, rejects below-reserved stock, and replays a confirmed request", async () => {
     const seed = await previewApply(owner, "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,5,1", "seed-" + crypto.randomUUID());
     expect(seed.applied.status).toBe(201);
@@ -284,8 +375,8 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     expect(belowPlan.can_apply).toBe(false);
     expect(belowPlan.warnings).toEqual([expect.objectContaining({ code: "COUNT_BELOW_RESERVED_STOCK" })]);
     const freshPreview = await request(owner, "preview", "physical", "sku,quantity\nCSV-FRACTIONAL,2");
-    const freshPlan = await freshPreview.json() as { canonical_hash: string };
-    const below = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,2", { key: "below-reserved-" + crypto.randomUUID(), hash: freshPlan.canonical_hash });
+    const freshPlan = await freshPreview.json() as { canonical_hash: string; snapshot_token?: string | null };
+    const below = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,2", { key: "below-reserved-" + crypto.randomUUID(), hash: freshPlan.canonical_hash, snapshotToken: freshPlan.snapshot_token ?? undefined });
     expect(below.status).toBe(409);
     await expect(below.json()).resolves.toMatchObject({ error: "COUNT_BELOW_RESERVED_STOCK" });
     const noDraft = await admin.query<{ count: string }>("SELECT count(*)::text AS count FROM public.inventory_counts WHERE organization_id=$1 AND idempotency_key LIKE 'below-reserved-%'", [organizationId]);
@@ -296,12 +387,12 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     expect(applied.status).toBe(201);
     const count = await applied.json() as { id: string; replayed: boolean };
     expect(count.replayed).toBe(false);
-    const replay = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,6", { key, hash: preview.canonical_hash });
+    const replay = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,6", { key, hash: preview.canonical_hash, snapshotToken: preview.snapshot_token ?? undefined });
     expect(replay.status).toBe(200);
     await expect(replay.json()).resolves.toMatchObject({ id: count.id, replayed: true, status: "confirmed" });
     const changedPreview = await request(owner, "preview", "physical", "sku,quantity\nCSV-FRACTIONAL,7");
-    const changedPlan = await changedPreview.json() as { canonical_hash: string };
-    const changedKey = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,7", { key, hash: changedPlan.canonical_hash });
+    const changedPlan = await changedPreview.json() as { canonical_hash: string; snapshot_token?: string | null };
+    const changedKey = await request(owner, "apply", "physical", "sku,quantity\nCSV-FRACTIONAL,7", { key, hash: changedPlan.canonical_hash, snapshotToken: changedPlan.snapshot_token ?? undefined });
     expect(changedKey.status).toBe(409);
     const stored = await admin.query<{ status: string; lines: string; movements: string; balance: string }>(
       `SELECT c.status,
@@ -330,8 +421,8 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     try {
       const source = "sku,quantity\n" + ordered.map((product) => product.sku + ",2").join("\n");
       const preview = await request(owner, "preview", "physical", source);
-      const plan = await preview.json() as { canonical_hash: string };
-      const apply = await request(owner, "apply", "physical", source, { key, hash: plan.canonical_hash });
+      const plan = await preview.json() as { canonical_hash: string; snapshot_token?: string | null };
+      const apply = await request(owner, "apply", "physical", source, { key, hash: plan.canonical_hash, snapshotToken: plan.snapshot_token ?? undefined });
       expect(apply.status).toBe(400);
       const state = await admin.query<{ counts: string; lines: string; movements: string; audits: string; balances: string }>(
         `SELECT

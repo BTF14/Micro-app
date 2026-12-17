@@ -125,6 +125,21 @@ function redirectToFrontend(c: AppContext, path: string): Response {
   return c.redirect(`${configured}${path}`, 302);
 }
 
+async function constantTimeStringEqual(left: string, right: string): Promise<boolean> {
+  const encoder = new TextEncoder();
+  const [leftDigest, rightDigest] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(left)),
+    crypto.subtle.digest("SHA-256", encoder.encode(right)),
+  ]);
+  const leftBytes = new Uint8Array(leftDigest);
+  const rightBytes = new Uint8Array(rightDigest);
+  let difference = 0;
+  for (let index = 0; index < 32; index += 1) {
+    difference |= leftBytes[index]! ^ rightBytes[index]!;
+  }
+  return difference === 0;
+}
+
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 async function startGoogleAuthorization(c: AppContext, bootstrapRequest?: BootstrapRequest): Promise<Response> {
@@ -303,7 +318,7 @@ export function registerGoogleAuthRoutes(app: Hono<{ Bindings: Bindings }>): voi
       return c.json({ error: "INVALID_BOOTSTRAP_PARAMS", message: "Datos de organización inválidos." }, 400);
     }
 
-    if (!c.env.BOOTSTRAP_TOKEN || token !== c.env.BOOTSTRAP_TOKEN) {
+    if (!c.env.BOOTSTRAP_TOKEN || !(await constantTimeStringEqual(token, c.env.BOOTSTRAP_TOKEN))) {
       return c.json({ error: "BOOTSTRAP_NOT_AUTHORIZED", message: "No se pudo iniciar el alta administrativa." }, 403);
     }
 

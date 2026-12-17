@@ -229,6 +229,9 @@ describe.skipIf(!databaseUrl)("catalog product creation against PostgreSQL", () 
     const negativeMoney = await createRequest(fixtures.owner, organizationA, {
       sku: "NEGATIVE-MONEY", name: "Negative money", price_usd: "-0.0100",
     });
+    const zeroPrice = await createRequest(fixtures.owner, organizationA, {
+      sku: "ZERO-PRICE", name: "Zero price", price_usd: "0.0000",
+    });
     const negativeQuantity = await createRequest(fixtures.owner, organizationA, {
       sku: "NEGATIVE-STOCK", name: "Negative minimum stock", price_usd: "1.00", minimum_stock: "-0.001",
     });
@@ -237,6 +240,7 @@ describe.skipIf(!databaseUrl)("catalog product creation against PostgreSQL", () 
     expect(numericMoney.status).toBe(400);
     expect(integerOverflow.status).toBe(400);
     expect(negativeMoney.status).toBe(400);
+    expect(zeroPrice.status).toBe(400);
     expect(negativeQuantity.status).toBe(400);
   });
 

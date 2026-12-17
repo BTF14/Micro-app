@@ -138,6 +138,17 @@ describe("headers and row validation", () => {
     expect(codes("sku,minimum_stock\nA,1.1234", ",")).toContain("INVALID_DECIMAL");
   });
 
+  it("rejects a zero sale price while allowing a zero cost", () => {
+    const result = parseCatalogCsv("sku,name,price_usd,cost_usd\\nA,Alpha,0,0", ",");
+    expect(result.errors).toContainEqual({
+      row: 2,
+      field: "price_usd",
+      code: "INVALID_DECIMAL",
+      message: "price_usd debe ser mayor que cero.",
+    });
+    expect(result.rows[0]?.cost_usd).toBe("0.0000");
+  });
+
   it("validates quantity_mode and integer minimum_stock", () => {
     expect(codes("sku,quantity_mode\nA,other")).toContain("INVALID_QUANTITY_MODE");
     expect(codes("sku,quantity_mode,minimum_stock\nA,integer,1.250")).toContain("FRACTIONAL_INTEGER_MINIMUM");

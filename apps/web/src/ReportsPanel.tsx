@@ -47,6 +47,7 @@ export default function ReportsPanel({organizationId,role,initialShift}:{organiz
  const [branches,setBranches]=useState<Branch[]>([]),[sales,setSales]=useState<Sales|null>(null),[stock,setStock]=useState<Inventory|null>(null);
  const [period,setPeriod]=useState("daily"),[date,setDate]=useState(localDate()),[from,setFrom]=useState(""),[to,setTo]=useState(""),[salesBranch,setSalesBranch]=useState(""),[stockBranch,setStockBranch]=useState("");
  const [loading,setLoading]=useState(false),[error,setError]=useState(""),[exporting,setExporting]=useState(false),[lastSalesAt,setLastSalesAt]=useState<string|null>(null),[lastInventoryAt,setLastInventoryAt]=useState<string|null>(null);
+ const [shiftsLoading,setShiftsLoading]=useState(false),[summaryLoading,setSummaryLoading]=useState(false);
  const restorePrintTitleRef=useRef<(()=>void)|null>(null);
  const shiftIdRef=useRef(initialShift?.shiftId??"");
  const appliedInitialShiftRef=useRef<string|null>(null);

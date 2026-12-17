@@ -245,7 +245,7 @@ function parseInput(value: unknown, applying: boolean): Input | null {
   if (typeof body.csv !== "string" || !isValidUnicode(body.csv) || new TextEncoder().encode(body.csv).byteLength > INVENTORY_IMPORT_MAX_CSV_BYTES) return null;
   if (body.delimiter !== undefined && body.delimiter !== "auto" && body.delimiter !== "," && body.delimiter !== ";") return null;
   if (applying && (typeof body.expected_hash !== "string" || !HASH_PATTERN.test(body.expected_hash))) return null;
-  if (applying && body.snapshot_token !== undefined && (typeof body.snapshot_token !== "string" || body.snapshot_token.length < 3 || body.snapshot_token.length > 16384 || !/^[A-Za-z0-9_.-]+$/.test(body.snapshot_token))) return null;
+  if (applying && body.snapshot_token !== undefined && (typeof body.snapshot_token !== "string" || body.snapshot_token.length < 3 || body.snapshot_token.length > 262144 || !/^[A-Za-z0-9_.-]+$/.test(body.snapshot_token))) return null;
   return { mode: body.mode, reason: body.reason.trim(), csv: body.csv, delimiter: (body.delimiter ?? "auto") as Delimiter, ...(applying ? { expected_hash: body.expected_hash as string, ...(typeof body.snapshot_token === "string" ? { snapshot_token: body.snapshot_token } : {}) } : {}) };
 }
 function addError(errors: RowError[], row: number, field: string, code: string, message: string): void {

@@ -139,7 +139,7 @@ describe("headers and row validation", () => {
   });
 
   it("rejects a zero sale price while allowing a zero cost", () => {
-    const result = parseCatalogCsv("sku,name,price_usd,cost_usd\\nA,Alpha,0,0", ",");
+    const result = parseCatalogCsv("sku,name,price_usd,cost_usd\nA,Alpha,0,0", ",");
     expect(result.errors).toContainEqual({
       row: 2,
       field: "price_usd",

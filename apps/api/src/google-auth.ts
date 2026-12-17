@@ -125,7 +125,7 @@ function redirectToFrontend(c: AppContext, path: string): Response {
   return c.redirect(`${configured}${path}`, 302);
 }
 
-export async function constantTimeStringEqual left: string, right: string): Promise<boolean> {
+export async function constantTimeStringEqual(left: string, right: string): Promise<boolean> {
   const encoder = new TextEncoder();
   const [leftDigest, rightDigest] = await Promise.all([
     crypto.subtle.digest("SHA-256", encoder.encode(left)),

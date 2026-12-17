@@ -302,7 +302,7 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     expect(preview.status).toBe(200);
     const plan = await preview.json() as { canonical_hash: string; snapshot_token?: string | null };
     expect(plan.snapshot_token).toEqual(expect.any(String));
-    const mutation = await previewApply(owner, "receipt", "CSV-FRACTIONAL" ? "sku,quantity,unit_cost_usd\\nCSV-FRACTIONAL,2,1" : "", "stale-mutation-" + crypto.randomUUID());
+    const mutation = await previewApply(owner, "receipt", "sku,quantity,unit_cost_usd\nCSV-FRACTIONAL,2,1", "stale-mutation-" + crypto.randomUUID());
     expect(mutation.applied.status).toBe(201);
     const before = await admin.query<{ counts: string; lines: string; movements: string; balance: string }>(
       `SELECT

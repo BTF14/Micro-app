@@ -2050,8 +2050,8 @@ describe.skipIf(!isDisposableCheckoutDatabase || !isDisposableBcvProducerDatabas
         ],
         payments: [{ method: "cash", currency: "USD", amount: productIdPrice }],
       }, idempotencyKey);
-      expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({ error: "INVALID_PRODUCTS" });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ error: "PRODUCT_NOT_AVAILABLE" });
       const sales = await client.query(
         "SELECT count(*)::int AS count FROM public.sales WHERE organization_id=$1 AND idempotency_key=$2",
         [organizationId, idempotencyKey],

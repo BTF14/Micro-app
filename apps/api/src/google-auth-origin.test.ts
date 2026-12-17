@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { getConfiguredFrontendOrigin } from "./google-auth";
+import { constantTimeStringEqual, getConfiguredFrontendOrigin } from "./google-auth";
+
+describe("Google OAuth constant-time string comparison", () => {
+  it("returns true for equal strings", async () => {
+    await expect(constantTimeStringEqual("same-secret", "same-secret")).resolves.toBe(true);
+  });
+
+  it.each([
+    ["secret-a", "secret-b"],
+    ["short", "longer"],
+    ["secret", ""],
+  ])("returns false for unequal strings (%j, %j)", async (left, right) => {
+    await expect(constantTimeStringEqual(left, right)).resolves.toBe(false);
+  });
+});
 
 describe("Google OAuth frontend origin configuration", () => {
   it("accepts canonical HTTPS origins", () => {

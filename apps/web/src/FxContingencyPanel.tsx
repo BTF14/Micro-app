@@ -127,6 +127,10 @@ export default function FxContingencyPanel({ organizationId, role }: { organizat
 
   async function authorize() {
     if (!branchId) return;
+    if (!expiresAt || Number.isNaN(new Date(expiresAt).getTime())) {
+      setError("Indica una fecha y hora de vencimiento válida.");
+      return;
+    }
     setSaving(true); setError(""); setNotice("");
     try {
       await apiRequest(`${base}/branches/${encodeURIComponent(branchId)}/fx-contingency/authorizations`, {
@@ -231,9 +235,9 @@ export default function FxContingencyPanel({ organizationId, role }: { organizat
           <label className="fx-checkbox-label"><input type="checkbox" checked={elevatedConfirmed} onChange={(event) => setElevatedConfirmed(event.target.checked)} /> Confirmo expresamente la desviación superior al 5% (si aplica).</label>
           {elevatedConfirmed && <label>Motivo específico de confirmación reforzada<textarea value={elevatedReason} onChange={(event) => setElevatedReason(event.target.value)} maxLength={500} /></label>}
           <label>PIN individual<input type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} /></label>
-          <button type="button" className="fx-primary-button" disabled={saving || !rate || !reason.trim() || pin.length < 8} onClick={() => void authorize()}>Autorizar contingencia</button>
+          <button type="button" className="fx-primary-button" disabled={saving || !rate || !reason.trim() || !expiresAt || pin.length < 8} onClick={() => void authorize()}>Autorizar contingencia</button>
           {pin.length < 8 && <p className="fx-field-hint">El PIN debe tener al menos 8 caracteres.</p>}
-          {(!rate || !reason.trim()) && <p className="fx-field-hint">Completa la tasa y el motivo para autorizar la contingencia.</p>}
+          {(!rate || !reason.trim() || !expiresAt) && <p className="fx-field-hint">Completa la tasa, el motivo y el vencimiento para autorizar la contingencia.</p>}
         </div>}
         <p className="fx-commercial-gate">{state.commercial_enabled ? "Uso en caja: habilitado para esta sucursal." : "Uso en caja: desactivado por defecto hasta contar con validación contable y legal."}</p>
       </>}

@@ -75,7 +75,7 @@ function parseProductInput(value: unknown): ProductInput | null {
   if (
     sku === null || name === null || unit === null || barcode === null && body.barcode !== undefined && body.barcode !== null ||
     description === null && body.description !== undefined && body.description !== null ||
-    costUsd === null || priceUsd === null || minimumStock === null ||
+    costUsd === null || priceUsd === null || parseNumeric(priceUsd, 14, 4) <= 0n || minimumStock === null ||
     (quantityMode !== "integer" && quantityMode !== "fractional") ||
     (quantityMode === "integer" && parseNumeric(minimumStock, 14, 3) % 1000n !== 0n)
   ) return null;
@@ -150,7 +150,7 @@ function parseProductPatch(value: unknown): ProductPatch | null {
       }
       case "price_usd": {
         const parsed = decimalValue(body[key], 14, 4);
-        if (parsed === null) return null;
+        if (parsed === null || parseNumeric(parsed, 14, 4) <= 0n) return null;
         patch.priceUsd = parsed;
         break;
       }

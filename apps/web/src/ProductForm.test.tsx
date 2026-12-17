@@ -155,14 +155,30 @@ describe("product form", () => {
     await act(async () => {
       setValue(field("SKU"), "BAD-001");
       setValue(field("Nombre"), "Producto inválido");
-      setValue(field("Precio USD"), "-1.0000");
-      setValue(field("Costo USD"), "1.0000");
+      setValue(field("Precio USD"), "1.0000");
+      setValue(field("Costo USD"), "-1.0000");
     });
     await submitForm();
 
     expect(container.textContent).toContain("no pueden ser negativos");
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("rejects a zero sale price before sending a request", async () => {
+    await act(async () => {
+      root.render(<ProductForm organizationId="org-1" onCancel={vi.fn()} onSaved={vi.fn()} />);
+    });
+    await act(async () => {
+      setValue(field("SKU"), "ZERO-001");
+      setValue(field("Nombre"), "Producto sin precio");
+      setValue(field("Precio USD"), "0.0000");
+      setValue(field("Costo USD"), "1.0000");
+    });
+    await submitForm();
+
+    expect(container.textContent).toContain("El precio de venta USD debe ser mayor que cero.");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("starts new product cost and minimum stock fields empty with placeholders", async () => {
     await act(async () => { root.render(<ProductForm organizationId="org-1" onCancel={vi.fn()} onSaved={vi.fn()} />); });
     expect(field("Costo USD").value).toBe(""); expect(field("Costo USD").getAttribute("placeholder")).toBe("0.00");

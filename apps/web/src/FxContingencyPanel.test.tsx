@@ -179,8 +179,32 @@ describe("FX contingency presentation and branch feedback", () => {
     await act(async () => { root.render(<FxContingencyPanel organizationId={ORG} role="admin" />); });
     await settle(); await settle();
     expect(container.textContent).toContain("El PIN debe tener al menos 8 caracteres.");
-    expect(container.textContent).toContain("Completa la tasa y el motivo para autorizar la contingencia.");
+    expect(container.textContent).toContain("Completa la tasa, el motivo y el vencimiento para autorizar la contingencia.");
     expect(container.querySelector<HTMLButtonElement>("button.fx-primary-button")?.disabled).toBe(true);
+  });
+
+  it("keeps authorization disabled when expiry is empty even with the other fields complete", async () => {
+    vi.mocked(apiRequest)
+      .mockResolvedValueOnce(branchList as never)
+      .mockResolvedValueOnce(fxState as never);
+    await act(async () => { root.render(<FxContingencyPanel organizationId={ORG} role="admin" />); });
+    await settle(); await settle();
+
+    const inputs = [...container.querySelectorAll("input")];
+    const rate = inputs.find((input) => input.type === "text" || input.inputMode === "decimal")!;
+    const expiry = inputs.find((input) => input.type === "datetime-local")!;
+    const pin = inputs.find((input) => input.type === "password")!;
+    const reason = container.querySelector("textarea")!;
+    await act(async () => {
+      setInput(rate, "105.01000000");
+      setInput(reason, "Motivo de contingencia de prueba.");
+      setInput(pin, "12345678");
+      setInput(expiry, "");
+    });
+
+    const authorize = [...container.querySelectorAll<HTMLButtonElement>("button")]
+      .find((button) => button.textContent?.trim() === "Autorizar contingencia");
+    expect(authorize?.disabled).toBe(true);
   });
 
   it.each([

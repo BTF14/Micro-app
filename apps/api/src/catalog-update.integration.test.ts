@@ -215,6 +215,11 @@ describe.skipIf(!databaseUrl)("catalog product updates against PostgreSQL", () =
     expect(stored.rows[0]).toEqual({ sku: "UPDATE-A", stock_quantity: "0.000" });
   });
 
+  it("rejects a zero sale price", async () => {
+    const response = await updateRequest(fixtures.owner, organizationA, productA, { price_usd: "0.0000" });
+    expect(response.status).toBe(400);
+  });
+
   it("rejects invalid decimal precision", async () => {
     const response = await updateRequest(fixtures.owner, organizationA, duplicateProductA, { price_usd: "1.12345" });
     expect(response.status).toBe(400);

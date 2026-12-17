@@ -19,6 +19,10 @@ vi.mock("./QuickProductLookup", () => ({
       })}>Agregar producto B</button>
       <button type="button" onClick={() => onSelect({ product_id: "00000000-0000-4000-8000-000000000003", is_active: true, sku: "C-1", barcode: null, name: "Producto C", unit: "kg", quantity_mode: "fractional", price_usd: "1000.0000", available_quantity: "5.000" })}>Agregar producto C</button>
       <button type="button" onClick={() => onSelect({ product_id: "00000000-0000-4000-8000-000000000004", is_active: true, sku: "D-1", barcode: null, name: "Producto D", unit: "kg", quantity_mode: "fractional", price_usd: "10.0000", available_quantity: "0.500" })}>Agregar producto D</button>
+      <button type="button" onClick={() => onSelect({
+        product_id: "00000000-0000-4000-8000-000000000005", is_active: true, sku: "ZERO-1",
+        barcode: null, name: "Producto sin precio", unit: "unidad", quantity_mode: "integer", price_usd: "0.0000", available_quantity: "2.000",
+      })}>Agregar producto sin precio</button>
     </div>
   ),
 }));
@@ -123,6 +127,15 @@ describe("SalesPanel", () => {
     expect(container.textContent).toContain("Producto A");
     expect(container.textContent).toContain("No puedes superar la existencia disponible de Producto A.");
     expect(container.querySelector<HTMLInputElement>('[aria-label="Cantidad de Producto A"]')?.value).toBe("2");
+  });
+
+  it("does not add a product with a zero sale price to the cart", async () => {
+    vi.mocked(apiRequest).mockResolvedValueOnce({ shift } as never).mockResolvedValueOnce({ warehouses } as never);
+    await render();
+    await act(async () => { click("Agregar producto sin precio"); });
+
+    expect(container.textContent).toContain("Tu carrito está vacío");
+    expect(container.textContent).toContain("no tiene un precio de venta válido (> 0) y no se agregó");
   });
 
   it("sums rounded VES per line with @micro-app/money arithmetic", async () => {

@@ -341,6 +341,10 @@ export default function SalesPanel({
   }
 
   function addProduct(product: QuickLookupProduct): boolean {
+    if (parseNumeric(product.price_usd, 14, 4) <= 0n) {
+      setNotice(product.name + " no tiene un precio de venta válido (> 0) y no se agregó.");
+      return false;
+    }
     const available = quantityUnits(product.available_quantity);
     const step = 1000n;
     if (available <= 0n) {

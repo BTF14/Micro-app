@@ -82,8 +82,12 @@ export default function ProductForm({ organizationId, product, onCancel, onSaved
       const minimumStock = minimumStockInput
         ? parseNumeric(minimumStockInput, 14, 3)
         : null;
-      if (cost < 0n || price < 0n || minimumStock !== null && minimumStock < 0n) {
-        setError("Los costos, precios y mínimos de inventario no pueden ser negativos.");
+      if (price <= 0n) {
+        setError("El precio de venta USD debe ser mayor que cero.");
+        return;
+      }
+      if (cost < 0n || minimumStock !== null && minimumStock < 0n) {
+        setError("Los costos y mínimos de inventario no pueden ser negativos.");
         return;
       }
       if (draft.quantity_mode === "integer" && minimumStock !== null && minimumStock % 1000n !== 0n) {

@@ -102,7 +102,7 @@ describe("InventoryCsvImportPanel", () => {
     await act(async () => {
       setValue(mode, "physical");
       setValue(reason, "Conteo físico mensual");
-      Object.defineProperty(fileInput, "files", { configurable: true, value: [new File(["sku,quantity\\nSKU-PHYSICAL,3"], "physical.csv", { type: "text/csv" })] });
+      Object.defineProperty(fileInput, "files", { configurable: true, value: [new File(["sku,quantity\nSKU-PHYSICAL,3"], "physical.csv", { type: "text/csv" })] });
       fileInput.dispatchEvent(new Event("change", { bubbles: true }));
     });
 

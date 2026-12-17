@@ -16,14 +16,17 @@ const MAX_JSON_BYTES = 2 * 1024 * 1024;
 type Mode = "receipt" | "physical";
 type Delimiter = "auto" | "," | ";";
 type ResolvedDelimiter = "," | ";";
-type ImportRow = { row: number; sku: string; quantity: string; unit_cost_usd: string | null; product_id?: string; quantity_mode?: "integer" | "fractional"; name?: string; current_quantity?: string; reserved_quantity?: string; delta?: string; estimated_quantity?: string };
+type ImportRow = { row: number; sku: string; quantity: string; unit_cost_usd: string | null; product_id?: string; quantity_mode?: "integer" | "fractional"; name?: string; current_quantity?: string; current_balance_version?: string; reserved_quantity?: string; delta?: string; estimated_quantity?: string };
 type RowError = { row: number; field: string; code: string; message: string };
 type ParsedCsv = { delimiter: ResolvedDelimiter; rows: ImportRow[]; errors: RowError[] };
 type ProductRow = { id: string; sku: string; name: string; quantity_mode: "integer" | "fractional"; is_active: boolean };
-type BalanceRow = { product_id: string; on_hand_quantity: string; reserved_quantity: string };
+type BalanceRow = { product_id: string; on_hand_quantity: string; reserved_quantity: string; balance_version: string };
 
 export class InventoryImportCsvError extends Error {
   constructor(readonly code: string, message: string) { super(message); this.name = "InventoryImportCsvError"; }
+}
+class CountStaleError extends Error {
+  constructor(readonly sku: string, readonly productId: string, readonly expectedOnHand: string, readonly currentOnHand: string, readonly expectedVersion: string, readonly currentVersion: string) { super("COUNT_STALE"); this.name = "CountStaleError"; }
 }
 class CountBelowReservedError extends Error {
   constructor(readonly sku: string, readonly reserved: string) { super("COUNT_BELOW_RESERVED_STOCK"); this.name = "CountBelowReservedError"; }
@@ -174,12 +177,41 @@ async function canonicalHash(input: { organizationId: string; branchId: string; 
   const canonical = {
     organizationId: input.organizationId.toLowerCase(), branchId: input.branchId.toLowerCase(),
     warehouseId: input.warehouseId.toLowerCase(), mode: input.mode, reason: input.reason,
-    rows: [...input.rows].sort((a, b) => (a.product_id ?? a.sku).localeCompare(b.product_id ?? b.sku)).map((row) => ({
-      sku: row.sku, product_id: row.product_id ?? null, quantity: row.quantity, unit_cost_usd: row.unit_cost_usd,
+    rows: [...input.rows].sort((a, b) => a.sku.toLocaleLowerCase("en-US").localeCompare(b.sku.toLocaleLowerCase("en-US"))).map((row) => ({
+      sku: row.sku, quantity: row.quantity, unit_cost_usd: row.unit_cost_usd,
     })),
   };
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(stableCanonical(canonical)));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function base64UrlEncode(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]!);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function base64UrlDecode(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
+  return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+}
+async function snapshotSigningKey(secret: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey("raw", new TextEncoder().encode("inventory-csv-snapshot-v1:" + secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+type SnapshotPayload = { v: 1; organization_id: string; branch_id: string; warehouse_id: string; request_hash: string; balances: Array<{ product_id: string; on_hand_quantity: string; balance_version: string }> };
+async function createSnapshotToken(secret: string, payload: SnapshotPayload): Promise<string> {
+  const encoded = base64UrlEncode(new TextEncoder().encode(stableCanonical(payload)));
+  const signature = await crypto.subtle.sign("HMAC", await snapshotSigningKey(secret), new TextEncoder().encode(encoded));
+  return encoded + "." + base64UrlEncode(new Uint8Array(signature));
+}
+async function verifySnapshotToken(secret: string, token: string, expected: { organizationId: string; branchId: string; warehouseId: string; requestHash: string }): Promise<SnapshotPayload | null> {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+    const valid = await crypto.subtle.verify("HMAC", await snapshotSigningKey(secret), base64UrlDecode(parts[1]!), new TextEncoder().encode(parts[0]!));
+    if (!valid) return null;
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0]!))) as SnapshotPayload;
+    if (payload.v !== 1 || payload.organization_id !== expected.organizationId || payload.branch_id !== expected.branchId || payload.warehouse_id !== expected.warehouseId || payload.request_hash !== expected.requestHash || !Array.isArray(payload.balances)) return null;
+    return payload;
+  } catch { return null; }
 }
 async function readBoundedBody(request: Request): Promise<string | null> {
   if (!request.body) return null;
@@ -202,18 +234,19 @@ async function readBoundedBody(request: Request): Promise<string | null> {
     return null;
   } finally { reader.releaseLock(); }
 }
-type Input = { mode: Mode; reason: string; csv: string; delimiter: Delimiter; expected_hash?: string };
+type Input = { mode: Mode; reason: string; csv: string; delimiter: Delimiter; expected_hash?: string; snapshot_token?: string };
 function parseInput(value: unknown, applying: boolean): Input | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
-  const allowed = applying ? ["mode", "reason", "csv", "delimiter", "expected_hash"] : ["mode", "reason", "csv", "delimiter"];
+  const allowed = applying ? ["mode", "reason", "csv", "delimiter", "expected_hash", "snapshot_token"] : ["mode", "reason", "csv", "delimiter"];
   if (Object.keys(body).some((key) => !allowed.includes(key))) return null;
   if (body.mode !== "receipt" && body.mode !== "physical") return null;
   if (typeof body.reason !== "string" || body.reason.trim().length < 1 || body.reason.trim().length > 500 || /[\u0000-\u001f\u007f]/.test(body.reason)) return null;
   if (typeof body.csv !== "string" || !isValidUnicode(body.csv) || new TextEncoder().encode(body.csv).byteLength > INVENTORY_IMPORT_MAX_CSV_BYTES) return null;
   if (body.delimiter !== undefined && body.delimiter !== "auto" && body.delimiter !== "," && body.delimiter !== ";") return null;
   if (applying && (typeof body.expected_hash !== "string" || !HASH_PATTERN.test(body.expected_hash))) return null;
-  return { mode: body.mode, reason: body.reason.trim(), csv: body.csv, delimiter: (body.delimiter ?? "auto") as Delimiter, ...(applying ? { expected_hash: body.expected_hash as string } : {}) };
+  if (applying && body.snapshot_token !== undefined && (typeof body.snapshot_token !== "string" || body.snapshot_token.length < 3 || body.snapshot_token.length > 16384 || !/^[A-Za-z0-9_.-]+$/.test(body.snapshot_token))) return null;
+  return { mode: body.mode, reason: body.reason.trim(), csv: body.csv, delimiter: (body.delimiter ?? "auto") as Delimiter, ...(applying ? { expected_hash: body.expected_hash as string, ...(typeof body.snapshot_token === "string" ? { snapshot_token: body.snapshot_token } : {}) } : {}) };
 }
 function addError(errors: RowError[], row: number, field: string, code: string, message: string): void {
   errors.push({ row, field, code, message });
@@ -252,7 +285,7 @@ async function resolveRows(tx: DatabaseClient, organizationId: string, branchId:
   });
   const ids = rows.map((row) => row.product_id).filter((id): id is string => Boolean(id));
   const balances = includeBalances && ids.length ? await tx.query<BalanceRow>(
-    "SELECT product_id,on_hand_quantity::text,reserved_quantity::text FROM public.inventory_balances WHERE organization_id=$1 AND branch_id=$2 AND warehouse_id=$3 AND product_id=ANY($4::uuid[])",
+    "SELECT product_id,on_hand_quantity::text,reserved_quantity::text,balance_version::text FROM public.inventory_balances WHERE organization_id=$1 AND branch_id=$2 AND warehouse_id=$3 AND product_id=ANY($4::uuid[])",
     [organizationId, branchId, warehouseId, ids],
   ) : { rows: [] as BalanceRow[] };
   const byProduct = new Map(balances.rows.map((balance) => [balance.product_id, balance]));
@@ -263,7 +296,7 @@ async function resolveRows(tx: DatabaseClient, organizationId: string, branchId:
     const entered = row.quantity ? decimalUnits(row.quantity, 3) : 0n;
     const currentUnits = decimalUnits(current, 3);
     const delta = mode === "physical" ? entered - currentUnits : entered;
-    row.current_quantity = current; row.reserved_quantity = reserved;
+    row.current_quantity = current; row.current_balance_version = balance?.balance_version ?? "0"; row.reserved_quantity = reserved;
     row.delta = formatMilli(delta); row.estimated_quantity = formatMilli(currentUnits + delta);
     if (mode === "physical" && row.product_id && row.quantity && entered < decimalUnits(reserved, 3)) {
       warnings.push({ row: row.row, field: "quantity", code: "COUNT_BELOW_RESERVED_STOCK", message: "La cantidad contada es inferior a las existencias reservadas; no se podrá aplicar." });

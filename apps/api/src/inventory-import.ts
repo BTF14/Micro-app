@@ -397,6 +397,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
           }
           if (resolved.errors.length) return { kind: "invalid_rows" as const, rows, errors: resolved.errors, warnings: resolved.warnings };
           const ordered = [...rows].sort((a, b) => a.product_id!.localeCompare(b.product_id!));
+          if (input.mode === "physical" && (!snapshot || ordered.some((row) => !snapshot!.balances.some((balance) => balance.product_id === row.product_id)))) return { kind: "hash_mismatch" as const };
           if (input.mode === "receipt") {
             const lines = ordered.map((row) => ({ product_id: row.product_id!, quantity: canonicalDecimal(row.quantity, 3), unit_cost_usd: canonicalDecimal(row.unit_cost_usd!, 4) }));
             const created = await tx.query<{ receipt_id: string; replayed: boolean }>(
@@ -432,7 +433,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
           const expectedBalances = new Map((snapshot?.balances ?? []).map((balance) => [balance.product_id, balance]));
           for (const row of ordered) {
             const expected = expectedBalances.get(row.product_id!);
-            if (!expected) return { kind: "hash_mismatch" as const };
+            if (!expected) throw new Error("INVENTORY_SNAPSHOT_PRODUCT_MISSING");
             const balance = balanceByProduct.get(row.product_id!);
             const currentOnHand = balance?.on_hand_quantity ?? "0.000";
             const currentVersion = balance?.balance_version ?? "0";

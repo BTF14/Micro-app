@@ -124,6 +124,9 @@ describe("ReportsPanel",()=>{
   expect(selector!.value).toBe(other.id);
   expect(vi.mocked(apiRequest).mock.calls.some(c=>String(c[0]).includes(other.id+"/closure-summary"))).toBe(true);
   expect(vi.mocked(apiRequest).mock.calls.filter(c=>String(c[0]).includes("/register-shifts?"))).toHaveLength(callsBefore);
+  await act(async()=>{selector!.value="";selector!.dispatchEvent(new Event("change",{bubbles:true}))});
+  expect(container.textContent).not.toContain("Caja 2 · Ana");
+  expect(container.querySelector(".reports-cards")).toBeNull();
  });
 
 });

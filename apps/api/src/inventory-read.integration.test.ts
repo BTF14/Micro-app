@@ -538,16 +538,15 @@ describe.skipIf(!databaseUrl)("inventory balance and ledger read APIs against Po
        VALUES
         ($1, $2, $3, 'Zulu exact barcode', 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-01T00:00:00Z'),
         ($1, $4, NULL, 'Zulu exact SKU', 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-01T00:00:00Z'),
-        ($1, $5, NULL, 'Partial older ' || $6, 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-02T00:00:00Z'),
-        ($1, $7, NULL, 'Partial newer ' || $6, 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-03T00:00:00Z')
+        ($1, $5, NULL, 'Partial tie A ' || $6, 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-03T00:00:00Z'),
+        ($1, $7, NULL, 'Partial tie B ' || $6, 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-03T00:00:00Z')
        RETURNING id`,
-      [organizationId, "SKU-" + term, term, term, "PART-OLD-" + term, term, "PART-NEW-" + term],
+      [organizationId, "SKU-" + term, term, term, "PART-A-" + term, term, "PART-B-" + term],
     );
     const expectedIds = [
       seeded.rows[0]!.id,
       seeded.rows[1]!.id,
-      seeded.rows[3]!.id,
-      seeded.rows[2]!.id,
+      ...[seeded.rows[2]!.id, seeded.rows[3]!.id].sort().reverse(),
     ];
     const actualIds: string[] = [];
     let cursor: string | null = null;

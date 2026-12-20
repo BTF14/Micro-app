@@ -30,6 +30,24 @@ if (isCi && !disposable) {
 const pgFactory: DatabaseClientFactory = (url) =>
   new Client({ connectionString: url }) as unknown as DatabaseClient;
 
+function addDays(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function isoWeekday(isoDate: string): number {
+  const weekday = new Date(`${isoDate}T00:00:00.000Z`).getUTCDay();
+  return weekday === 0 ? 7 : weekday;
+}
+
+function formatDateLabel(isoDate: string): string {
+  return new Intl.DateTimeFormat("es-VE", {
+    weekday: "long", day: "2-digit", month: "long", year: "numeric",
+    timeZone: "America/Caracas",
+  }).format(new Date(`${isoDate}T16:00:00.000Z`));
+}
+
 describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege preflight", () => {
   let admin: Client;
   const source = "BCV_OFFICIAL_HTML_V1";
@@ -164,10 +182,6 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     );
     const today = todayResult.rows[0]!.today;
     const yesterday = new Date(Date.parse(`${today}T00:00:00.000Z`) - 86_400_000).toISOString().slice(0, 10);
-    const dateLabel = new Intl.DateTimeFormat("es-VE", {
-      weekday: "long", day: "2-digit", month: "long", year: "numeric",
-      timeZone: "America/Caracas",
-    }).format(new Date(`${yesterday}T16:00:00.000Z`));
     await clearBcvFixtures();
     await admin.query(
       `UPDATE public.bcv_sync_state
@@ -240,8 +254,15 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
   });
 
   it("refreshes a prepublished next-business-day rate on the prior weekday and confirms current checkout", async () => {
-    const injectedNow = new Date("2026-12-09T22:23:00.000Z");
-    const effectiveDate = "2026-12-14";
+    const todayResult = await admin.query<{ today: string }>(
+      "SELECT (now() AT TIME ZONE 'America/Caracas')::date::text AS today",
+    );
+    const dbToday = todayResult.rows[0]!.today;
+    let opDate = addDays(dbToday, -1);
+    while (isoWeekday(opDate) !== 3) opDate = addDays(opDate, -1);
+    const effectiveDate = addDays(opDate, 5);
+    const dateLabel = formatDateLabel(effectiveDate);
+    const injectedNow = new Date(`${opDate}T22:23:00.000Z`);
     await clearBcvFixtures();
     await admin.query(
       `INSERT INTO public.exchange_rates
@@ -251,8 +272,8 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     );
     await admin.query(
       `UPDATE public.bcv_sync_state
-          SET attempt_id = gen_random_uuid(), last_attempt_at = '2026-12-09T22:00:00Z',
-              last_success_at = '2026-12-09T22:00:00Z', last_outcome = 'unchanged',
+          SET attempt_id = gen_random_uuid(), last_attempt_at = '${opDate}T22:00:00Z',
+              last_success_at = '${opDate}T22:00:00Z', last_outcome = 'unchanged',
               last_error_code = NULL, last_effective_date = $1::date, updated_at = now()
         WHERE singleton = true`,
       [effectiveDate],
@@ -264,7 +285,7 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     expect(before.rows).toHaveLength(0);
 
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
-      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,30000000</strong></div></div><p>Fecha Valor: lunes, 14 diciembre 2026</p></body></html>`,
+      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,30000000</strong></div></div><p>Fecha Valor: ${dateLabel}</p></body></html>`,
       { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
     )));
     let failPostconditionOnce = true;
@@ -288,13 +309,14 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
       expect(result).toMatchObject({
         status: "synced",
         outcome: "unchanged",
-        operationDate: "2026-12-09",
+        operationDate: opDate,
         effectiveDate,
         syncedEffectiveDate: effectiveDate,
         priority: "weekday_same_day_sync",
       });
       const checkout = await admin.query(
-        "SELECT * FROM public.select_bcv_rate_for_operation('2026-12-09'::date)",
+        "SELECT * FROM public.select_bcv_rate_for_operation($1::date)",
+        [opDate],
       );
       expect(checkout.rows).toHaveLength(1);
       expect(new Date(checkout.rows[0].effective_date).toISOString().slice(0, 10)).toBe(effectiveDate);
@@ -306,9 +328,13 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
   });
 
   it("rejects an older cached BCV page without regressing today's confirmed state", async () => {
-    const injectedNow = new Date("2026-12-14T22:23:00.000Z");
-    const today = "2026-12-14";
-    const yesterday = "2026-12-11";
+    const todayResult = await admin.query<{ today: string }>(
+      "SELECT (now() AT TIME ZONE 'America/Caracas')::date::text AS today",
+    );
+    const today = todayResult.rows[0]!.today;
+    const yesterday = addDays(today, -1);
+    const injectedNow = new Date(`${today}T22:23:00.000Z`);
+    const dateLabel = formatDateLabel(yesterday);
     await clearBcvFixtures();
     await admin.query(
       `INSERT INTO public.exchange_rates
@@ -329,7 +355,7 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
       "SELECT count(*)::text AS count FROM public.bcv_sync_success_observations",
     );
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
-      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,00000000</strong></div></div><p>Fecha Valor: viernes, 11 diciembre 2026</p></body></html>`,
+      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>895,00000000</strong></div></div><p>Fecha Valor: ${dateLabel}</p></body></html>`,
       { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
     )));
     try {
@@ -362,8 +388,12 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
   });
 
   it("reconciles a committed transaction after a lost COMMIT response without refetching BCV", async () => {
-    const injectedNow = new Date("2026-12-11T15:17:00.000Z");
-    const today = "2026-12-11";
+    const todayResult = await admin.query<{ today: string }>(
+      "SELECT (now() AT TIME ZONE 'America/Caracas')::date::text AS today",
+    );
+    const today = todayResult.rows[0]!.today;
+    const injectedNow = new Date(`${today}T15:17:00.000Z`);
+    const dateLabel = formatDateLabel(today);
     await clearBcvFixtures();
     let loseCommitResponse = true;
     const ambiguousCommitFactory: DatabaseClientFactory = (url) => {
@@ -382,7 +412,7 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
       };
     };
     const fetchMock = vi.fn().mockImplementation(() => new Response(
-      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>896,10000000</strong></div></div><p>Fecha Valor: viernes, 11 diciembre 2026</p></body></html>`,
+      `<html><body><div id="dolar"><div class="col-sm-6"><span>USD</span></div><div class="col-sm-6"><strong>896,10000000</strong></div></div><p>Fecha Valor: ${dateLabel}</p></body></html>`,
       { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
     ));
     vi.stubGlobal("fetch", fetchMock);

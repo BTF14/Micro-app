@@ -565,6 +565,7 @@ describe.skipIf(!databaseUrl)("inventory balance and ledger read APIs against Po
     expect(actualIds).toEqual(expectedIds);
     expect(new Set(actualIds).size).toBe(expectedIds.length);
     expect(cursor).toBeNull();
+    await admin.query("DELETE FROM products WHERE organization_id = $1 AND id = ANY($2::uuid[])", [organizationId, seeded.rows.map((row) => row.id)]);
   });
 
 });

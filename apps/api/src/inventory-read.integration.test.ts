@@ -529,4 +529,42 @@ describe.skipIf(!databaseUrl)("inventory balance and ledger read APIs against Po
       "SELECT p.id FROM public.products p WHERE p.organization_id=$1 AND p.barcode=$2 LIMIT 1",
       [organizationId, "INVENTORY-BARCODE-EXACT"], "products_organization_id_barcode_key");
   });
+
+  it("paginates recent inventory search by rank, created_at and id without gaps or duplicates", async () => {
+    const term = "RECENT-CURSOR-" + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+    const seeded = await admin.query<{ id: string }>(
+      `INSERT INTO products
+        (organization_id, sku, barcode, name, unit, cost_usd, price_usd, minimum_stock, is_active, created_at)
+       VALUES
+        ($1, $2, $3, 'Zulu exact barcode', 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-01T00:00:00Z'),
+        ($1, $4, NULL, 'Zulu exact SKU', 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-01T00:00:00Z'),
+        ($1, $5, NULL, 'Partial older ' || $6, 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-02T00:00:00Z'),
+        ($1, $7, NULL, 'Partial newer ' || $6, 'unidad', 1.0000, 2.0000, 0.000, true, '2026-01-03T00:00:00Z')
+       RETURNING id`,
+      [organizationId, "SKU-" + term, term, term, "PART-OLD-" + term, term, "PART-NEW-" + term],
+    );
+    const expectedIds = [
+      seeded.rows[0]!.id,
+      seeded.rows[1]!.id,
+      seeded.rows[3]!.id,
+      seeded.rows[2]!.id,
+    ];
+    const actualIds: string[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 8; page += 1) {
+      const query = "/inventory?limit=1&sort=recent&q=" + encodeURIComponent(term) +
+        (cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+      const response = await get(root() + query);
+      expect(response.status, await response.clone().text()).toBe(200);
+      const body = await response.json() as { items: Array<{ product_id: string }>; nextCursor: string | null };
+      expect(body.items).toHaveLength(1);
+      actualIds.push(body.items[0]!.product_id);
+      cursor = body.nextCursor;
+      if (cursor === null) break;
+    }
+    expect(actualIds).toEqual(expectedIds);
+    expect(new Set(actualIds).size).toBe(expectedIds.length);
+    expect(cursor).toBeNull();
+  });
+
 });

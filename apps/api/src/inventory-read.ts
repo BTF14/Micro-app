@@ -151,7 +151,7 @@ export function buildInventoryReadQuery(input: {
       }
     } else if(input.sort==="recent") {
       if(!input.cursorCreatedAt)throw new Error("A recent cursor requires its creation timestamp.");
-      if(input.search){if(input.cursorRank===undefined)throw new Error("A searched recent cursor requires its rank.");values.push(input.cursorRank);const rank=values.length;values.push(input.cursorCreatedAt);const created=values.length;values.push(input.cursor);filters.push(`((CASE WHEN p.barcode = ${exact} THEN 0 WHEN lower(p.sku) = lower(${exact}) THEN 1 ELSE 2 END) > ${rank} OR ((CASE WHEN p.barcode = ${exact} THEN 0 WHEN lower(p.sku) = lower(${exact}) THEN 1 ELSE 2 END) = ${rank} AND (p.created_at,p.id) < (${created},${values.length})))`);}
+      if(input.search){if(input.cursorRank===undefined)throw new Error("A searched recent cursor requires its rank.");values.push(input.cursorRank);const rank=values.length;values.push(input.cursorCreatedAt);const created=values.length;values.push(input.cursor);filters.push(`((CASE WHEN p.barcode = $${exact} THEN 0 WHEN lower(p.sku) = lower($${exact}) THEN 1 ELSE 2 END) > $${rank} OR ((CASE WHEN p.barcode = $${exact} THEN 0 WHEN lower(p.sku) = lower($${exact}) THEN 1 ELSE 2 END) = $${rank} AND (p.created_at,p.id) < ($${created},$${values.length})))`);}
       else{values.push(input.cursorCreatedAt);const created=values.length;values.push(input.cursor);filters.push(`(p.created_at,p.id) < ($${created},$${values.length})`);}
     } else { values.push(input.cursor); filters.push(`p.id > $${values.length}`); }
   }

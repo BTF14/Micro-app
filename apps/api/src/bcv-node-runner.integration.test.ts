@@ -182,6 +182,7 @@ describe.skipIf(!disposable)("BCV Node runner PostgreSQL 18 least-privilege pref
     );
     const today = todayResult.rows[0]!.today;
     const yesterday = new Date(Date.parse(`${today}T00:00:00.000Z`) - 86_400_000).toISOString().slice(0, 10);
+    const dateLabel = formatDateLabel(yesterday);
     await clearBcvFixtures();
     await admin.query(
       `UPDATE public.bcv_sync_state

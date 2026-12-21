@@ -1,33 +1,52 @@
-# Registro de recursos — estado vigente 2026-12-14
+# Registro de recursos — estado vigente 2026-12-21
 
-**Corte:** `main` = `667845a192b1f6485fde533624c77d9c5f3317bd`; PR #442–#448 integradas. Antes de esta PR documental había 0 PR abiertas. Presupuesto USD $0.
+**Corte:** `main` = `f31013899c46832e8784d76db5fc221f7e638bf5`; 15/15 check-runs completed/success y 9/9 workflow runs completed/success. PR #452–#457 integradas. Única PR abierta #450. Presupuesto USD $0.
 
 ## Controles vigentes
 - Producción READY solo para operación interna FISC-01; no factura SENIAT. SENIAT/terceros BLOCKED / NOT READY.
 - Issue #53 CLOSED (`completed`); AC-6 aprobado solo para FISC-01.
-- FX: `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`; secretos PIN confirmados activos por el propietario.
+- FX: se conserva `FX_CONTINGENCY_ENABLED="true"` según confirmación del propietario; secretos PIN confirmados activos. No releer ni modificar secretos.
 - BCV Worker: `BCV_SYNC_ENABLED="false"` en `micro-app-bcv-sync`; sync oficial por GitHub Actions.
-- Neon PostgreSQL 18 main: `0001–0036`, Run #25, 36 applied / 0 pending.
+- Neon PostgreSQL 18 main: `0001–0036`, Run #25, 36 applied / 0 pending; sin migraciones posteriores.
 
-## Workflows y evidencia
-| Recurso | Evidencia | Resultado |
+## Workflows y evidencia operativa
+| Recurso | Evidencia en vivo | Resultado |
 |---|---|---|
-| `neon-main-migrations.yml` | #24 verify (`49294642067`), #25 migrate (`49295692759`) sobre `667845a192b1f6485fde533624c77d9c5f3317bd` | SUCCESS; 0036 aplicada y assertions ejecutadas; 36/0 |
-| `bcv-sync.yml` | #66 schedule (`49198916931`), #67 manual (`49211807948`) | SUCCESS; #67 confirma tasa actual aplicable |
-| `backup.yml` | #59 schedule (`49172142849`) | SUCCESS; SHA-256 remoto verificado |
-| PR #442–#448 | HEADs finales y check-runs exactos | 17/17, 19/19, 16/16, 19/19, 16/16, 16/16 y 22/22 SUCCESS |
+| `bcv-sync.yml` | #96 schedule, 2026-12-20 16:11:01Z, SHA `1cb79f3d6847b72c55ccdb3f3bc7cd3ee06d4afb` | completed / success |
+| `backup.yml` | #67 schedule, 2026-12-20 12:56:33Z, SHA `1cb79f3d6847b72c55ccdb3f3bc7cd3ee06d4afb` | completed / success |
+| `backup-real-restore.yml` | #9 workflow_dispatch, 2026-12-14 16:30:06Z, SHA `1c4bcd5f68e1f83afe836e6afacddb3479f29137` | completed / success |
+| `neon-main-migrations.yml` | #25 workflow_dispatch, 2026-12-14 13:19:54Z, SHA `667845a192b1f6485fde533624c77d9c5f3317bd` | completed / success; 36 applied / 0 pending |
+| Main checks | `f31013899c46832e8784d76db5fc221f7e638bf5` | 15/15 completed / success |
+| Main workflow runs | `f31013899c46832e8784d76db5fc221f7e638bf5` | 9/9 completed / success |
 
-BCV y backup workflows no se editaron. El backup cifrado y su hash fueron verificados; no inferir RPO/RTO integral ni restore de desastre. El propietario confirmó FX flags/secretos; esta sesión no consultó valores ni hizo cambios Cloudflare.
+## Integraciones recientes
+| PR | HEAD final | Merge SHA | Checks HEAD |
+|---|---|---|---:|
+| #452 | `c97f6a31063b6da4c2ed3e94c3cde9e88b97410f` | `b646d0d5452de97dceb939b8ac37a0f7cd8707c1` | 15/15 |
+| #453 | `57163edbc55275286ab28ad61960dfcf6fa18943` | `a76d931697abc12954f60375b27763fc2f3e200d` | 17/17 |
+| #454 | `c8196aebc7e6a67d64be2c7a8398b4ca32f60994` | `1cb79f3d6847b72c55ccdb3f3bc7cd3ee06d4afb` | 17/17 |
+| #456 | `7556462df69507b6247a8483f4091e65f162a245` | `a55279b22af977612055ffde169124c3e482aa82` | 15/15 |
+| #455 | `c75f18542fa80758984606db725610363b9c6e33` | `89342d75b7849db5f25cfcdcc0c21ae51a49f72c` | 17/17 |
+| #457 | `7e79d9e5e8d6f941e9826f6613f4f61546e7bec7` | `f31013899c46832e8784d76db5fc221f7e638bf5` | 17/17 |
+
+## Única PR abierta
+- #450: Dependabot devDeps; HEAD `6f2160d3a129c6fba3bb84d1b7b8e0d6b32ac5ad`; base `1c4bcd5f68e1f83afe836e6afacddb3479f29137`. Revisar, actualizar y validar antes de integrar.
 
 ## Capacidades versionadas
 - API Hono / Workers, Pages Functions same-origin, PostgreSQL 18.
 - FX branch-scoped; inventario por sucursal/almacén e import CSV transaccional; reportes de inventario; export CSV keyset del catálogo.
+- Snapshot HMAC-SHA256 para conteos físicos CSV, token base64url canónico y rechazo de snapshots obsoletos.
+- Validaciones positivas de precio, checkout, inventario y FX; paginación keyset de búsqueda reciente corregida.
 - Índices 0036 en `public.products`: SKU normalizado, nombre normalizado + id, creación DESC + id DESC; elimina `products_org_name_lower_idx`.
 - Backups cifrados en repositorio privado con verificación SHA-256 remota.
 
 ## Siguientes controles
-Observación rutinaria BCV/backups y ACK de alertas; ensayo restore efímero para estimar RTO. RPO/RTO integrales no medidos. Backlog v1.2 en workstreams separados.
+1. Vigilar BCV/backups y ACK de alertas sobre main vigente.
+2. Ensayo restore efímero con smoke API/UI y RTO aproximado; no tocar Neon main.
+3. Revisar/actualizar #450.
+4. Priorizar backlog menor y backlog v1.2 en workstreams separados, presupuesto $0. RPO/RTO integrales siguen sin medir.
 
+---
 ---
 
 ## Snapshots históricos supersedidos

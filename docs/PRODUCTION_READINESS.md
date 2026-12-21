@@ -1,26 +1,31 @@
-# Readiness vigente — 2026-12-14 — alcance interno FISC-01
+# Readiness vigente — 2026-12-21 — alcance interno FISC-01
 
 ## Decisión y límites
 **Estado:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante `FISC-01`, presupuesto USD $0. FISC-01 **no** es factura fiscal SENIAT. Facturación SENIAT y uso comercial público/terceros: `BLOCKED / NOT READY`.
 
 - **Issue #53:** CLOSED (`completed`). **AC-6:** aprobado solo para el alcance interno FISC-01.
-- **FX:** propietario confirmó `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos. No se modificaron ni releyeron secretos.
-- **BCV:** `BCV_SYNC_ENABLED="false"` permanece en `micro-app-bcv-sync`; sincronización oficial por `.github/workflows/bcv-sync.yml`. Runs #66 schedule y #67 manual SUCCESS.
-- **Backups:** `backup.yml` #59 SUCCESS; el log valida SHA-256 de bytes cifrados remotos. No prueba recuperación total.
-- **Neon main:** PostgreSQL 18, migraciones `0001–0036`; #24 verify y #25 migrate SUCCESS, 36 applied / 0 pending; assertions 0036 completadas.
-- **PR #442–#448:** merged; checks de HEAD final SUCCESS: 17/17, 19/19, 16/16, 19/19, 16/16, 16/16 y 22/22.
+- **FX:** se conserva el estado del corte 2026-12-14: propietario confirmó `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos. No se modificaron ni releyeron secretos.
+- **BCV:** `BCV_SYNC_ENABLED="false"` permanece en `micro-app-bcv-sync`; sincronización oficial por `.github/workflows/bcv-sync.yml`. Run #96 schedule, 2026-12-20 16:11:01Z, SUCCESS sobre `1cb79f3d`.
+- **Backups:** `backup.yml` #67 schedule, 2026-12-20 12:56:33Z, SUCCESS sobre `1cb79f3d`; restore aislado #9 SUCCESS sobre `1c4bcd5f`, 2026-12-14 16:30:06Z. Ninguno equivale a simulacro de caída total ni mide RPO/RTO integral.
+- **Neon main:** PostgreSQL 18, migraciones `0001–0036`; #25 migrate SUCCESS sobre `667845a1`, 36 applied / 0 pending. No hubo migraciones posteriores.
+- **main:** `f31013899c46832e8784d76db5fc221f7e638bf5`; 15/15 check-runs completed/success y 9/9 workflow runs completed/success.
+- **PR #452–#457:** merged; checks sobre HEAD final SUCCESS: 15/15, 17/17, 17/17, 15/15, 17/17 y 17/17.
+
+## Capacidades integradas desde 2026-12-14
+- Invitaciones API y filtros persistentes de sucursal/turno en reportes (#452).
+- Conteos físicos CSV protegidos por snapshot HMAC-SHA256, base64url canónico y control de stock obsoleto (#453, #457).
+- Validaciones de precio positivo, checkout, inventario, FX y token bootstrap (#454).
+- Fechas dinámicas en pruebas de integración BCV (#456).
+- Predicado keyset de búsquedas recientes corregido (#455).
 
 ## Evidencia y limitaciones
-Los checks incluyen CI, PostgreSQL 18, seguridad y E2E según el alcance de cada PR; no son certificación fiscal ni sustituyen la observación de producción. Continuar verificando entrega/ACK de alertas. Restore aislado no es simulacro de caída total. **RPO real y RTO integral no están medidos**; próximo ensayo recomendado en destino efímero, sin tocar Neon main.
+Los checks incluyen CI, PostgreSQL 18, seguridad, Chromium/E2E, migration-runner y builds según el alcance de cada PR; no son certificación fiscal ni sustituyen observación de producción. Continuar verificando entrega/ACK de alertas. Restore aislado no es simulacro de caída total. **RPO real y RTO integral no están medidos**; próximo ensayo recomendado en destino efímero, sin tocar Neon main.
 
-## Capacidades integradas
-- Gestión cambiaria interna: resumen FX branch-scoped de solo lectura para inventory y fallback en Consultar precio; BCV current prioritario.
-- Inventario: importación CSV por almacén con preview/apply transaccional.
-- Catálogo: exportación CSV paginada por keyset; índices 0036 para SKU case-insensitive, nombre y orden reciente.
-- Operación: mejoras Fase A, recuperación diaria BCV y pulido UI/UX.
+La única PR abierta observada es #450 (Dependabot devDeps), HEAD `6f2160d3a129c6fba3bb84d1b7b8e0d6b32ac5ad`, base `1c4bcd5f68e1f83afe836e6afacddb3479f29137`; revisar/actualizar por separado.
 
 Este estado no autoriza terceros, SENIAT, cambios de secretos/configuración, Neon main ni servicios con coste.
 
+---
 ---
 
 ## Snapshots históricos supersedidos

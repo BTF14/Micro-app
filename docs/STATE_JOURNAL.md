@@ -1,15 +1,29 @@
-## Hito vigente — 2026-12-14 — PR #442–#448 integradas y esquema 0036 aplicado
+## Hito vigente — 2026-12-21 — PR #452–#457 integradas; main y operación reconciliados
 
-**Corte GitHub:** `main` = `667845a192b1f6485fde533624c77d9c5f3317bd`; PR #442–#448 merged. Sus HEADs finales, merge SHAs y checks exact-SHA SUCCESS están en [CURRENT_STATE.md](CURRENT_STATE.md): 17/17, 19/19, 16/16, 19/19, 16/16, 16/16 y 22/22. Antes de esta reconciliación había cero PR abiertas.
+**Corte GitHub:** `main` = `f31013899c46832e8784d76db5fc221f7e638bf5`; 15/15 check-runs completed/success y 9/9 workflow runs completed/success en el SHA exacto. Seis PRs integradas desde el corte 2026-12-14:
 
-- #442: lectura branch-scoped del resumen FX para inventory y fallback Consultar precio; BCV current prevalece.
-- #443: importación CSV masiva por almacén; #444: schedules de recuperación BCV a medianoche.
-- #445: mejoras Fase A; #446: export CSV keyset; #447: pulido UI/UX.
-- #448: migración 0036 con `products_org_lower_sku_idx`, `products_org_lower_name_id_idx`, `products_org_created_at_id_idx`; elimina `products_org_name_lower_idx`.
-- Neon PostgreSQL 18 main: #24 verify (`49294642067`) y #25 migrate (`49295692759`) SUCCESS sobre `667845a192b1f6485fde533624c77d9c5f3317bd`; ledger final 36 applied / 0 pending; assertions 0036 completadas.
-- BCV: `BCV_SYNC_ENABLED="false"` sigue en Worker Cloudflare; sync oficial por Actions. #66 schedule (`49198916931`) y #67 manual (`49211807948`) SUCCESS. Backup #59 (`49172142849`) SUCCESS; SHA-256 remoto verificado.
-- Estado comercial: READY solo para operación interna FISC-01; Issue #53 CLOSED; AC-6 aprobado solo FISC-01; `FX_CONTINGENCY_ENABLED="true"` y secretos PIN activos según confirmación del propietario. SENIAT/terceros BLOCKED / NOT READY; USD $0.
-- Próximos pasos: vigilar BCV/backups/ACK, ensayo restore API/UI efímero para estimar RTO y backlog v1.2 separado. RPO/RTO integrales no medidos. Esta reconciliación no muta Neon, Cloudflare, secretos, workflows ni aplicación.
+| PR | HEAD final | Merge SHA | Checks HEAD |
+|---|---|---|---:|
+| #452 | `c97f6a31063b6da4c2ed3e94c3cde9e88b97410f` | `b646d0d5452de97dceb939b8ac37a0f7cd8707c1` | 15/15 |
+| #453 | `57163edbc55275286ab28ad61960dfcf6fa18943` | `a76d931697abc12954f60375b27763fc2f3e200d` | 17/17 |
+| #454 | `c8196aebc7e6a67d64be2c7a8398b4ca32f60994` | `1cb79f3d6847b72c55ccdb3f3bc7cd3ee06d4afb` | 17/17 |
+| #456 | `7556462df69507b6247a8483f4091e65f162a245` | `a55279b22af977612055ffde169124c3e482aa82` | 15/15 |
+| #455 | `c75f18542fa80758984606db725610363b9c6e33` | `89342d75b7849db5f25cfcdcc0c21ae51a49f72c` | 17/17 |
+| #457 | `7e79d9e5e8d6f941e9826f6613f4f61546e7bec7` | `f31013899c46832e8784d76db5fc221f7e638bf5` | 17/17 |
+
+- #452 invitaciones API y filtros de reportes branch/shift.
+- #453 conteos físicos CSV con snapshot firmado y protección de stale/replay.
+- #454 validaciones de catálogo/POS/inventario/FX.
+- #456 fechas de integración BCV dinámicas.
+- #455 predicado SQL de keyset de búsquedas recientes corregido.
+- #457 base64url canónico en payload y firma de snapshot HMAC-SHA256.
+- Workflows: BCV #96 y backup #67 SUCCESS sobre `1cb79f3d`; restore #9 SUCCESS sobre `1c4bcd5f`; Neon migration #25 SUCCESS sobre `667845a1`, 36 applied / 0 pending. No hubo migraciones desde 0036.
+- Única PR abierta: #450 Dependabot devDeps, HEAD `6f2160d3a129c6fba3bb84d1b7b8e0d6b32ac5ad`, base `1c4bcd5f68e1f83afe836e6afacddb3479f29137`.
+- Gates conservados del corte anterior: READY solo interno FISC-01; Issue #53 CLOSED; AC-6 aprobado solo FISC-01; FX contingency true según confirmación propietaria; BCV sync false; SENIAT/terceros BLOCKED; USD $0.
+- Próximos pasos: revisar/actualizar #450; vigilar BCV/backups y ACK sobre main vigente; restore efímero con smoke API/UI y RTO aproximado; backlog menor y v1.2 en carril $0.
+
+---
+
 
 ---
 

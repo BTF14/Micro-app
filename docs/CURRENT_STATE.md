@@ -1,43 +1,54 @@
-# Estado operativo vigente — 2026-12-14 — continuidad, esquema y API reconciliados
+# Estado operativo vigente — 2026-12-21 — reconciliación de integraciones y operación
 
-**Corte:** `BTF14/Micro-app`, `main` = `667845a192b1f6485fde533624c77d9c5f3317bd` (merge de #448). Antes de abrir esta PR documental había **0 PR abiertas**; #442–#448 estaban integradas. Esta reconciliación permanece Draft.
+**Corte:** `BTF14/Micro-app`, `main` = `f31013899c46832e8784d76db5fc221f7e638bf5`. Verificación GitHub en vivo: **15/15 check-runs completed/success** y **9/9 workflow runs completed/success** sobre este SHA. La rama documental parte exactamente de este commit.
 
 - **Producción:** `PRODUCTION: READY` solo para operación comercial interna bajo comprobante `FISC-01`; no es factura fiscal SENIAT. SENIAT y uso público/terceros siguen `BLOCKED / NOT READY`.
 - **Issue #53:** CLOSED (`completed`). **AC-6:** aprobado únicamente para alcance interno FISC-01.
-- **FX:** propietario confirmó `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos. Confirmación del propietario; no se releen ni modifican secretos/Cloudflare.
-- **BCV:** `BCV_SYNC_ENABLED="false"` permanece en Worker `micro-app-bcv-sync`; sync oficial en `.github/workflows/bcv-sync.yml`. Run #66 schedule (`49198916931`) SUCCESS; #67 manual (`49211807948`) SUCCESS, log `sync_completed_and_current_rate_confirmed`.
-- **Backups:** `backup.yml` #59 (`49172142849`) SUCCESS; log confirma SHA-256 de bytes cifrados remotos. No equivale a restore total ni mide RPO/RTO.
-- **Neon PostgreSQL 18 main:** migraciones `0001–0036`, **36 applied / 0 pending**. `neon-main-migrations.yml` #24 verify (`49294642067`) y #25 migrate (`49295692759`) SUCCESS sobre este SHA; #25 aplica los tres índices 0036 y ejecuta sus assertions.
+- **FX:** se conserva sin cambios el estado documental del corte 2026-12-14: propietario confirmó `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos. No se releen ni modifican secretos/Cloudflare.
+- **BCV:** `BCV_SYNC_ENABLED="false"` permanece en Worker `micro-app-bcv-sync`; sync oficial en `.github/workflows/bcv-sync.yml`. Run #96 schedule, 2026-12-20 16:11:01Z, SUCCESS sobre `1cb79f3d`.
+- **Backups:** `backup.yml` #67 schedule, 2026-12-20 12:56:33Z, SUCCESS sobre `1cb79f3d`. El run confirma backup, no restore integral ni RPO/RTO.
+- **Restore:** `backup-real-restore.yml` #9 workflow_dispatch, 2026-12-14 16:30:06Z, SUCCESS sobre `1c4bcd5f`; no sustituye simulacro integral ni medición RTO.
+- **Neon PostgreSQL 18 main:** migraciones `0001–0036`, **36 applied / 0 pending**; `neon-main-migrations.yml` #25 migrate SUCCESS, 2026-12-14 13:19:54Z, sobre `667845a1`. No hubo migraciones desde 0036.
 - **Presupuesto:** USD $0.
 
-## Integraciones #442–#448
-Todas cerradas/merged. HEADs finales, merge SHAs y checks exact-SHA:
+## Integraciones #452–#457
 
-| PR | HEAD final | Merge SHA | Checks |
-|---|---|---|---|
-| #442 | `b3f31a24f18a7e6c1e247d27e37fb7843219e424` | `ff71bedb44a6467dd401172684e4dfcfd0a417d4` | 17/17 SUCCESS |
-| #443 | `8c3f74db273fc813d45493f7c1e58b3fc309ef0f` | `a93fa60e993c3dfb69a5e46da0efb3646378b811` | 19/19 SUCCESS |
-| #444 | `30bdb961d0455fc26c5ae9c29500c52615eb133b` | `598625d742e51a81ce10600b55ea6b22ca1d26c8` | 16/16 SUCCESS |
-| #445 | `619b10359d7dd61826d340a67b420e03b2c392be` | `637a662134441d54dd1ae6a0594fabe65f4dfabd` | 19/19 SUCCESS |
-| #446 | `449298eca49283a818b8f365e801b3cd524da5e5` | `fab94ec2efc8ff245ec862bdee958ecba058e67d` | 16/16 SUCCESS |
-| #447 | `162ec2e863083de61301d624a002e10012c60f89` | `fceba785d109ca9c7510a551ead35b96b0b57e91` | 16/16 SUCCESS |
-| #448 | `757d5488596dc01d6516abca452cbf26277c9fe2` | `667845a192b1f6485fde533624c77d9c5f3317bd` | 22/22 SUCCESS |
+Las seis PR están MERGED. HEADs finales, merge SHAs y check-runs verificados en vivo sobre el HEAD final de cada PR:
 
-- #442: resumen FX branch-scoped de solo lectura para inventory y fallback en Consultar precio; BCV current prevalece.
-- #443: importación CSV masiva de inventario por sucursal/almacén, preview/apply atómico.
-- #444: recuperación BCV diaria a medianoche Caracas.
-- #445: mejoras operativas de Fase A.
-- #446: exportación CSV de catálogo por keyset, sin truncamiento a 1.000 filas; límite cliente explícito.
-- #447: pulido UI/UX y corrección del autofocus táctil.
-- #448: migración 0036 con tres índices y retirada del índice redundante anterior.
+| PR | HEAD final | Merge SHA | Check-runs |
+|---|---|---|---:|
+| #452 | `c97f6a31063b6da4c2ed3e94c3cde9e88b97410f` | `b646d0d5452de97dceb939b8ac37a0f7cd8707c1` | 15/15 SUCCESS |
+| #453 | `57163edbc55275286ab28ad61960dfcf6fa18943` | `a76d931697abc12954f60375b27763fc2f3e200d` | 17/17 SUCCESS |
+| #454 | `c8196aebc7e6a67d64be2c7a8398b4ca32f60994` | `1cb79f3d6847b72c55ccdb3f3bc7cd3ee06d4afb` | 17/17 SUCCESS |
+| #456 | `7556462df69507b6247a8483f4091e65f162a245` | `a55279b22af977612055ffde169124c3e482aa82` | 15/15 SUCCESS |
+| #455 | `c75f18542fa80758984606db725610363b9c6e33` | `89342d75b7849db5f25cfcdcc0c21ae51a49f72c` | 17/17 SUCCESS |
+| #457 | `7e79d9e5e8d6f941e9826f6613f4f61546e7bec7` | `f31013899c46832e8784d76db5fc221f7e638bf5` | 17/17 SUCCESS |
 
-## Próximos pasos reales
-1. Vigilar BCV `current`, runs de sync, backups y recepción/ACK de alertas.
-2. Ejecutar ensayo API/UI contra restore efímero y estimar RTO; nunca restaurar sobre Neon main. RPO/RTO integrales siguen sin medirse.
-3. Priorizar backlog v1.2 en workstream separado (devoluciones/reversos, transferencias/proveedores, accesibilidad formal).
+- #452: invitaciones pasan por `apiRequest`; reportes conservan filtros de sucursal/turnos y estado de selección.
+- #453: conteos físicos CSV protegidos por snapshot firmado; replay/idempotencia se resuelve antes de catálogo/snapshot; conteos obsoletos se rechazan.
+- #454: endurecimiento de precios positivos en catálogo/CSV/POS, validación de inventario/FX y comparación en tiempo constante de tokens bootstrap.
+- #456: fechas de integración BCV dinámicas para evitar fixtures dependientes del calendario.
+- #455: corrección del predicado SQL de paginación keyset de búsquedas recientes, incluido desempate por id.
+- #457: decodificación base64url estricta y round-trip canónico de las firmas de snapshot.
 
-No quedan tareas de integración pendientes de #442–#448. Esta reconciliación no modifica aplicación, SQL, workflows, Neon, secretos, Cloudflare ni infraestructura.
+## Workflows operativos verificados
 
+| Workflow | Run | Evento / fecha UTC | SHA | Resultado |
+|---|---:|---|---|---|
+| `bcv-sync.yml` | #96 | schedule · 2026-12-20 16:11:01Z | `1cb79f3d6847b72c55ccdb3f3bc7cd3ee06d4afb` | SUCCESS |
+| `backup.yml` | #67 | schedule · 2026-12-20 12:56:33Z | `1cb79f3d6847b72c55ccdb3f3bc7cd3ee06d4afb` | SUCCESS |
+| `backup-real-restore.yml` | #9 | workflow_dispatch · 2026-12-14 16:30:06Z | `1c4bcd5f68e1f83afe836e6afacddb3479f29137` | SUCCESS |
+| `neon-main-migrations.yml` | #25 | workflow_dispatch · 2026-12-14 13:19:54Z | `667845a192b1f6485fde533624c77d9c5f3317bd` | SUCCESS · 36/0 |
+
+## PR abierta y próximos pasos
+
+- Única PR abierta: #450, Dependabot devDeps; HEAD `6f2160d3a129c6fba3bb84d1b7b8e0d6b32ac5ad`, base `1c4bcd5f68e1f83afe836e6afacddb3479f29137`. Revisar y actualizarla contra main vigente antes de decidir.
+1. Vigilar BCV y backups automáticos sobre el nuevo `main` `f31013899c46832e8784d76db5fc221f7e638bf5`, incluyendo ACK de alertas.
+2. Ejecutar simulacro de restore efímero con smoke API/UI y medir RTO aproximado; nunca restaurar sobre Neon main. RPO/RTO integrales siguen sin medirse.
+3. Revisar y actualizar #450; mantenerla separada y verificar sus dependencias/checks exactos.
+4. Priorizar backlog menor y backlog v1.2 en workstreams separados, dentro de USD $0.
+
+Esta reconciliación es documental. No modifica aplicación, SQL/migraciones, workflows, Neon, secretos, Cloudflare ni infraestructura.
 ---
 
 ## Snapshot histórico supersedido — corte 2026-12-01 — `main` `bcb562e6f1605ee280b5ce1fc6823cac82b2ddfb`

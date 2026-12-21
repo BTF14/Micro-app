@@ -1,35 +1,46 @@
-# Integración API — contrato vigente al 2026-12-14
+# Integración API — contrato vigente al 2026-12-21
 
-**Corte de código:** `main` = `667845a192b1f6485fde533624c77d9c5f3317bd`. Neon main PostgreSQL 18: `0001–0036`, Run #25 SUCCESS, 36 applied / 0 pending. PR #442–#448 integradas. Producción READY solo para operación interna FISC-01; no es factura fiscal SENIAT. SENIAT/terceros BLOCKED / NOT READY. Presupuesto USD $0.
-
-## FX / BCV
-- `GET /api/orgs/:organizationId/branches/:branchId/fx-contingency`: proyección mínima branch-scoped para roles autorizados, incluido `inventory` en sucursales asignadas; no concede escritura/delegación.
-- Contingencia interna habilitada por `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`; `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` confirmados activos por el propietario.
-- BCV `current` siempre prevalece; fallback manual solo si está habilitado comercialmente y no expirado.
-- `BCV_SYNC_ENABLED="false"` permanece en Worker `micro-app-bcv-sync`; sync oficial en `.github/workflows/bcv-sync.yml`.
+**Corte de código:** `main` = `f31013899c46832e8784d76db5fc221f7e638bf5`; 15/15 check-runs y 9/9 workflow runs completed/success sobre este SHA. Neon main PostgreSQL 18 permanece en migraciones `0001–0036`, 36 applied / 0 pending; no hubo migraciones desde 0036. PR #452–#457 integradas. Producción READY solo para operación interna FISC-01; no es factura fiscal SENIAT. SENIAT/terceros BLOCKED / NOT READY. Presupuesto USD $0.
 
 ## Inventario CSV por sucursal y almacén
-Rutas en `apps/api/src/inventory-import.ts`:
+
+Rutas implementadas en `apps/api/src/inventory-import.ts`:
 - `POST /api/orgs/:organizationId/branches/:branchId/warehouses/:warehouseId/inventory/imports/preview`
 - `POST /api/orgs/:organizationId/branches/:branchId/warehouses/:warehouseId/inventory/imports/apply`
 
-CSV UTF-8 hasta 500 filas; preview sin escritura y apply transaccional: recepción delegada a la función SQL existente o conteo físico confirmado con ledger/idempotencia. Scope organización/sucursal/almacén; permisos diferenciados `inventory.receive` / `inventory.adjust`.
+CSV UTF-8 de hasta 256 KiB y 500 filas. Preview no escribe; apply se ejecuta en transacción, con autorización server-side tenant/sucursal/almacén y permisos `inventory.receive` / `inventory.adjust`. Recepción delega a la función SQL existente; conteo físico registra conteo, líneas, movimientos de Kardex y auditoría.
 
-## Lectura y resumen de inventario
+### Contrato `snapshot_token` — conteo físico (PR #453 y #457)
+
+- Para un preview físico sin errores, la API devuelve `canonical_hash` y `snapshot_token`. El token tiene forma `<payload>.<signature>`: payload JSON canónico codificado en base64url; firma HMAC-SHA256 del payload codificado, también base64url. La clave HMAC se deriva mediante Web Crypto desde el secreto de runtime con el prefijo de dominio `inventory-csv-snapshot-v1:`; el secreto no forma parte del token ni de la respuesta.
+- El payload versión 1 vincula `organization_id`, `branch_id`, `warehouse_id`, `request_hash` y la lista de balances con `product_id`, `on_hand_quantity` y `balance_version`. La verificación comprueba firma y alcance/versión/hash esperados.
+- Base64url es canónico: solo `A-Z a-z 0-9 _ -`, sin padding `=`; el decoder vuelve a codificar los bytes y exige igualdad exacta con la entrada. Esto rechaza alfabetos inválidos y representaciones alternativas de bits de padding (PR #457).
+- Apply exige `expected_hash`; para `mode="physical"` también exige el token válido. Una firma inválida, token ausente o hash/alcance distinto devuelve **HTTP 409 `HASH_MISMATCH`**.
+- Antes de crear/aplicar el conteo, el flujo resuelve idempotencia y valida el snapshot. Después bloquea el almacén/balances y compara tanto `on_hand_quantity` como `balance_version` contra el snapshot. Si el stock cambió desde preview, devuelve **HTTP 409 `COUNT_STALE`** con SKU, cantidades y versiones esperadas/actuales; no confirma un conteo obsoleto.
+- El apply conserva control de stock reservado, idempotencia, aislamiento de sucursal y escritura transaccional de líneas/movimientos/auditoría.
+
+### Validaciones adicionales integradas
+
+- **PR #454:** precio de producto estrictamente positivo en catálogo, importación CSV y checkout; validaciones frontend de formulario/venta; endurecimiento de flujos de inventario y FX; comparación en tiempo constante de tokens bootstrap. Checkout de producto no disponible responde 409 `PRODUCT_NOT_AVAILABLE`.
+- **PR #455:** corrección del predicado SQL de paginación keyset de búsqueda reciente, con desempate por id y placeholders PostgreSQL correctos.
+- **PR #452:** invitaciones usan `apiRequest`; reportes conservan selección/filtros de sucursal y turnos.
+
+## FX / BCV
+- `GET /api/orgs/:organizationId/branches/:branchId/fx-contingency`: proyección mínima branch-scoped para roles autorizados, incluido `inventory` en sucursales asignadas; no concede escritura/delegación.
+- Se conserva el estado documentado al 2026-12-14: `FX_CONTINGENCY_ENABLED="true"` según confirmación del propietario, con secretos PIN confirmados activos. No se releen ni modifican secretos.
+- BCV `current` siempre prevalece; fallback manual solo si está habilitado comercialmente y no expirado.
+- `BCV_SYNC_ENABLED="false"` permanece en Worker `micro-app-bcv-sync`; sync oficial en `.github/workflows/bcv-sync.yml`.
+
+## Lectura, catálogo y exportación CSV
 - `GET /api/orgs/:organizationId/reports/inventory` permite resumen al rol `inventory`, filtrado por membresía activa de sucursal; sin valoración de costo cuando el rol no tiene permiso.
-- Lecturas de saldo y movimientos siguen branch/warehouse-scoped.
-
-## Catálogo y exportación CSV
-- `GET /api/orgs/:organizationId/catalog`: búsqueda y orden por id, nombre o reciente, paginación keyset.
-- `GET /api/orgs/:organizationId/catalog/export`: exportación CSV por cursor keyset `(sku,id)`, páginas de hasta 1.000 filas, encabezado solo primera página y headers de continuación expuestos por CORS. Cliente concatena hasta 50 páginas / 50.000 filas por descarga y permite tandas; no trunca silenciosamente.
+- `GET /api/orgs/:organizationId/catalog`: búsqueda/orden por id, nombre o reciente y paginación keyset.
+- `GET /api/orgs/:organizationId/catalog/export`: CSV por cursor keyset `(sku,id)`, páginas de hasta 1.000 filas; cliente concatena hasta 50 páginas / 50.000 filas por descarga y permite tandas.
 - Índices 0036 respaldan SKU normalizado y orden de nombre/reciente.
 
-## Superficie relacionada
-API Hono en Cloudflare Workers y same-origin mediante Pages Functions. Módulos montados: auth/sesiones, branches, catálogo/escritura/importación/exportación, inventario/lecturas/conteos/recepciones/importación, checkout/ventas, caja/turnos/cierres, reportes, organización, FX/BCV, plataforma y health. Autorización tenant/sucursal/rol en servidor.
-
 ## Evidencia y límites
-PR #442–#448 merged; checks de HEAD final SUCCESS (17/17, 19/19, 16/16, 19/19, 16/16, 16/16, 22/22). Neon #24/#25 verify/applied 0036. BCV #66/#67 y backup #59 SUCCESS. No certifica SENIAT ni sustituye observación continua, ACK de alertas o restore integral.
+HEADs finales y checks exactos de #452–#457: 15/15, 17/17, 17/17, 15/15, 17/17 y 17/17 SUCCESS, respectivamente. Workflows operativos: BCV #96 y backup #67 SUCCESS (SHA `1cb79f3d`); restore #9 SUCCESS (SHA `1c4bcd5f`); Neon migrations #25 SUCCESS (SHA `667845a1`, 36 applied / 0 pending). Estos datos no certifican SENIAT ni sustituyen observación continua, ACK de alertas o restore integral.
 
+---
 ---
 
 ## Snapshots históricos supersedidos

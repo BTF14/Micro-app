@@ -396,6 +396,52 @@ describe("inventory panel", () => {
     expect(key(10)).not.toBe(firstKey);
   });
 
+  it("rotates the physical-count idempotency key after a stale-count conflict", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ branches: [{ id: BRANCH_A, name: "Central", slug: "central" }] }))
+      .mockResolvedValueOnce(jsonResponse({ warehouses: [{ id: WAREHOUSE, code: "main", name: "Principal", is_active: true }] }))
+      .mockResolvedValueOnce(jsonResponse({ items: [balance()], nextCursor: null, limit: 25 }))
+      .mockResolvedValueOnce(jsonResponse({ receipts: [] }))
+      .mockResolvedValueOnce(jsonResponse({ id: "count-stale" }))
+      .mockResolvedValueOnce(jsonResponse({
+        error: "COUNT_STALE",
+        message: "El inventario cambió desde que se creó este conteo.",
+      }, 409))
+      .mockResolvedValueOnce(jsonResponse({ id: "count-fresh" }))
+      .mockResolvedValueOnce(jsonResponse({ confirmed: true }))
+      .mockResolvedValueOnce(jsonResponse({ items: [balance()], nextCursor: null, limit: 25 }))
+      .mockResolvedValueOnce(jsonResponse({ receipts: [] }));
+    await renderPanel(true);
+    const form = container.querySelectorAll<HTMLFormElement>(".inventory-operation-form")[1]!;
+    const inputs = form.querySelectorAll<HTMLInputElement>("input");
+    const setValue = (input: HTMLInputElement, value: string) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+
+    await act(async () => {
+      setValue(inputs[0]!, "17");
+      setValue(inputs[1]!, "Conteo de verificación");
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    await flush();
+
+    const physicalPost = (index: number) => String(vi.mocked(fetch).mock.calls[index]?.[0]);
+    const key = (index: number) => new Headers(vi.mocked(fetch).mock.calls[index]?.[1]?.headers).get("Idempotency-Key");
+    expect(physicalPost(4)).toContain("/counts/physical");
+    expect(String(vi.mocked(fetch).mock.calls[5]?.[0])).toContain("/counts/count-stale/confirm");
+    const firstKey = key(4);
+    expect(firstKey).toBeTruthy();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("El inventario cambió desde que se creó este conteo.");
+
+    await act(async () => { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    await flush();
+
+    expect(physicalPost(6)).toContain("/counts/physical");
+    expect(key(6)).toBeTruthy();
+    expect(key(6)).not.toBe(firstKey);
+  });
+
  it("offers alphabetical and recent ordering for inventory",async()=>{
   await renderPanel(false);
   const select=container.querySelector<HTMLSelectElement>("#inventory-sort-order");

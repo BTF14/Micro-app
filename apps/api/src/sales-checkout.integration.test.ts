@@ -2025,5 +2025,46 @@ describe.skipIf(!isDisposableCheckoutDatabase || !isDisposableBcvProducerDatabas
   });
 
 
+  it("rejects a mixed checkout containing an active zero-price product without creating a sale", async () => {
+    await seedBalance("2.000");
+    const zeroPriceSku = "ZERO-PRICE-" + crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+    const zeroPrice = await client.query<{ id: string }>(
+      `INSERT INTO public.products(organization_id,sku,name,price_usd,quantity_mode,is_active)
+       VALUES($1,$2,'Temporary zero-price product',0.0000,'integer',true) RETURNING id`,
+      [organizationId, zeroPriceSku],
+    );
+    const zeroPriceId = zeroPrice.rows[0]!.id;
+    const productPrice = await client.query<{ price_usd: string }>(
+      "SELECT price_usd::text AS price_usd FROM public.products WHERE organization_id=$1 AND id=$2",
+      [organizationId, productId],
+    );
+    const productIdPrice = productPrice.rows[0]!.price_usd;
+    const idempotencyKey = "zero-price-mixed-" + crypto.randomUUID();
+
+    try {
+      const response = await request({
+        warehouse_id: warehouseId,
+        lines: [
+          { product_id: productId, quantity: "1.000" },
+          { product_id: zeroPriceId, quantity: "1.000" },
+        ],
+        payments: [{ method: "cash", currency: "USD", amount: productIdPrice }],
+      }, idempotencyKey);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ error: "PRODUCT_NOT_AVAILABLE" });
+      const sales = await client.query(
+        "SELECT count(*)::int AS count FROM public.sales WHERE organization_id=$1 AND idempotency_key=$2",
+        [organizationId, idempotencyKey],
+      );
+      expect(sales.rows[0]?.count).toBe(0);
+    } finally {
+      await client.query(
+        "DELETE FROM public.products WHERE organization_id=$1 AND id=$2",
+        [organizationId, zeroPriceId],
+      );
+    }
+  });
+
+
 
 });

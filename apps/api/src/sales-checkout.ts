@@ -617,6 +617,9 @@ export function registerSalesCheckoutRoutes(app: Hono<{ Bindings: Bindings }>): 
             [branch.organizationId, productIds],
           );
           if (productsResult.rows.length !== input.lines.length) return { kind: "invalid_products" };
+          if (productsResult.rows.some((product) => parseNumeric(product.price_usd, 14, 4) <= 0n)) {
+            return { kind: "invalid_products" };
+          }
           const productById = new Map(productsResult.rows.map((product) => [product.id, product]));
           try {
             if (input.lines.some((line) => productById.get(line.productId)?.quantity_mode === "integer" &&

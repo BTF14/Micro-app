@@ -234,6 +234,10 @@ function decimalValue(
   }
   try {
     const parsed = parseNumeric(canonical, precision, scale);
+    if (field === "price_usd" && parsed <= 0n) {
+      addError(errors, row, field, "INVALID_DECIMAL", "price_usd debe ser mayor que cero.");
+      return undefined;
+    }
     if (parsed < 0n) {
       addError(errors, row, field, "NEGATIVE_DECIMAL", `${field} no puede ser negativo.`);
       return undefined;

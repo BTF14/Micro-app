@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { parseNumeric } from "@micro-app/money";
-import { apiRequest } from "./auth";
+import { ApiError, apiRequest } from "./auth";
 import { formatLocalizedDecimal, normalizeDecimalInput } from "./decimal";
 import "./catalog.css";
 import BarcodeScanner from "./BarcodeScanner";
@@ -252,6 +252,9 @@ export default function InventoryPanel({ organizationId, canManageInventory }: {
       setCountReason("");
       await Promise.all([fetchBalances(undefined, activeSearchRef.current), fetchReceipts()]);
     } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 409) {
+        countIdempotencyKey.current = crypto.randomUUID();
+      }
       fail(reason, "No se pudo confirmar el conteo físico.");
     } finally { setCountBusy(false); }
   }

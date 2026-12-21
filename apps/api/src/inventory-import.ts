@@ -16,14 +16,17 @@ const MAX_JSON_BYTES = 2 * 1024 * 1024;
 type Mode = "receipt" | "physical";
 type Delimiter = "auto" | "," | ";";
 type ResolvedDelimiter = "," | ";";
-type ImportRow = { row: number; sku: string; quantity: string; unit_cost_usd: string | null; product_id?: string; quantity_mode?: "integer" | "fractional"; name?: string; current_quantity?: string; reserved_quantity?: string; delta?: string; estimated_quantity?: string };
+type ImportRow = { row: number; sku: string; quantity: string; unit_cost_usd: string | null; product_id?: string; quantity_mode?: "integer" | "fractional"; name?: string; current_quantity?: string; current_balance_version?: string; reserved_quantity?: string; delta?: string; estimated_quantity?: string };
 type RowError = { row: number; field: string; code: string; message: string };
 type ParsedCsv = { delimiter: ResolvedDelimiter; rows: ImportRow[]; errors: RowError[] };
 type ProductRow = { id: string; sku: string; name: string; quantity_mode: "integer" | "fractional"; is_active: boolean };
-type BalanceRow = { product_id: string; on_hand_quantity: string; reserved_quantity: string };
+type BalanceRow = { product_id: string; on_hand_quantity: string; reserved_quantity: string; balance_version: string };
 
 export class InventoryImportCsvError extends Error {
   constructor(readonly code: string, message: string) { super(message); this.name = "InventoryImportCsvError"; }
+}
+class CountStaleError extends Error {
+  constructor(readonly sku: string, readonly productId: string, readonly expectedOnHand: string, readonly currentOnHand: string, readonly expectedVersion: string, readonly currentVersion: string) { super("COUNT_STALE"); this.name = "CountStaleError"; }
 }
 class CountBelowReservedError extends Error {
   constructor(readonly sku: string, readonly reserved: string) { super("COUNT_BELOW_RESERVED_STOCK"); this.name = "CountBelowReservedError"; }
@@ -174,12 +177,44 @@ async function canonicalHash(input: { organizationId: string; branchId: string; 
   const canonical = {
     organizationId: input.organizationId.toLowerCase(), branchId: input.branchId.toLowerCase(),
     warehouseId: input.warehouseId.toLowerCase(), mode: input.mode, reason: input.reason,
-    rows: [...input.rows].sort((a, b) => (a.product_id ?? a.sku).localeCompare(b.product_id ?? b.sku)).map((row) => ({
-      sku: row.sku, product_id: row.product_id ?? null, quantity: row.quantity, unit_cost_usd: row.unit_cost_usd,
+    rows: [...input.rows].sort((a, b) => a.sku.toLocaleLowerCase("en-US").localeCompare(b.sku.toLocaleLowerCase("en-US"))).map((row) => ({
+      sku: row.sku, quantity: row.quantity, unit_cost_usd: row.unit_cost_usd,
     })),
   };
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(stableCanonical(canonical)));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function base64UrlEncode(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]!);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function base64UrlDecode(value: string): Uint8Array {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("INVALID_BASE64URL");
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  if (base64UrlEncode(bytes) !== value) throw new Error("NON_CANONICAL_BASE64URL");
+  return bytes;
+}
+async function snapshotSigningKey(secret: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey("raw", new TextEncoder().encode("inventory-csv-snapshot-v1:" + secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+type SnapshotPayload = { v: 1; organization_id: string; branch_id: string; warehouse_id: string; request_hash: string; balances: Array<{ product_id: string; on_hand_quantity: string; balance_version: string }> };
+async function createSnapshotToken(secret: string, payload: SnapshotPayload): Promise<string> {
+  const encoded = base64UrlEncode(new TextEncoder().encode(stableCanonical(payload)));
+  const signature = await crypto.subtle.sign("HMAC", await snapshotSigningKey(secret), new TextEncoder().encode(encoded));
+  return encoded + "." + base64UrlEncode(new Uint8Array(signature));
+}
+async function verifySnapshotToken(secret: string, token: string, expected: { organizationId: string; branchId: string; warehouseId: string; requestHash: string }): Promise<SnapshotPayload | null> {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+    const valid = await crypto.subtle.verify("HMAC", await snapshotSigningKey(secret), base64UrlDecode(parts[1]!), new TextEncoder().encode(parts[0]!));
+    if (!valid) return null;
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0]!))) as SnapshotPayload;
+    if (payload.v !== 1 || payload.organization_id !== expected.organizationId || payload.branch_id !== expected.branchId || payload.warehouse_id !== expected.warehouseId || payload.request_hash !== expected.requestHash || !Array.isArray(payload.balances)) return null;
+    return payload;
+  } catch { return null; }
 }
 async function readBoundedBody(request: Request): Promise<string | null> {
   if (!request.body) return null;
@@ -202,18 +237,19 @@ async function readBoundedBody(request: Request): Promise<string | null> {
     return null;
   } finally { reader.releaseLock(); }
 }
-type Input = { mode: Mode; reason: string; csv: string; delimiter: Delimiter; expected_hash?: string };
+type Input = { mode: Mode; reason: string; csv: string; delimiter: Delimiter; expected_hash?: string; snapshot_token?: string };
 function parseInput(value: unknown, applying: boolean): Input | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
-  const allowed = applying ? ["mode", "reason", "csv", "delimiter", "expected_hash"] : ["mode", "reason", "csv", "delimiter"];
+  const allowed = applying ? ["mode", "reason", "csv", "delimiter", "expected_hash", "snapshot_token"] : ["mode", "reason", "csv", "delimiter"];
   if (Object.keys(body).some((key) => !allowed.includes(key))) return null;
   if (body.mode !== "receipt" && body.mode !== "physical") return null;
   if (typeof body.reason !== "string" || body.reason.trim().length < 1 || body.reason.trim().length > 500 || /[\u0000-\u001f\u007f]/.test(body.reason)) return null;
   if (typeof body.csv !== "string" || !isValidUnicode(body.csv) || new TextEncoder().encode(body.csv).byteLength > INVENTORY_IMPORT_MAX_CSV_BYTES) return null;
   if (body.delimiter !== undefined && body.delimiter !== "auto" && body.delimiter !== "," && body.delimiter !== ";") return null;
   if (applying && (typeof body.expected_hash !== "string" || !HASH_PATTERN.test(body.expected_hash))) return null;
-  return { mode: body.mode, reason: body.reason.trim(), csv: body.csv, delimiter: (body.delimiter ?? "auto") as Delimiter, ...(applying ? { expected_hash: body.expected_hash as string } : {}) };
+  if (applying && body.snapshot_token !== undefined && (typeof body.snapshot_token !== "string" || body.snapshot_token.length < 3 || body.snapshot_token.length > 262144 || !/^[A-Za-z0-9_.-]+$/.test(body.snapshot_token))) return null;
+  return { mode: body.mode, reason: body.reason.trim(), csv: body.csv, delimiter: (body.delimiter ?? "auto") as Delimiter, ...(applying ? { expected_hash: body.expected_hash as string, ...(typeof body.snapshot_token === "string" ? { snapshot_token: body.snapshot_token } : {}) } : {}) };
 }
 function addError(errors: RowError[], row: number, field: string, code: string, message: string): void {
   errors.push({ row, field, code, message });
@@ -252,7 +288,7 @@ async function resolveRows(tx: DatabaseClient, organizationId: string, branchId:
   });
   const ids = rows.map((row) => row.product_id).filter((id): id is string => Boolean(id));
   const balances = includeBalances && ids.length ? await tx.query<BalanceRow>(
-    "SELECT product_id,on_hand_quantity::text,reserved_quantity::text FROM public.inventory_balances WHERE organization_id=$1 AND branch_id=$2 AND warehouse_id=$3 AND product_id=ANY($4::uuid[])",
+    "SELECT product_id,on_hand_quantity::text,reserved_quantity::text,balance_version::text FROM public.inventory_balances WHERE organization_id=$1 AND branch_id=$2 AND warehouse_id=$3 AND product_id=ANY($4::uuid[])",
     [organizationId, branchId, warehouseId, ids],
   ) : { rows: [] as BalanceRow[] };
   const byProduct = new Map(balances.rows.map((balance) => [balance.product_id, balance]));
@@ -263,7 +299,7 @@ async function resolveRows(tx: DatabaseClient, organizationId: string, branchId:
     const entered = row.quantity ? decimalUnits(row.quantity, 3) : 0n;
     const currentUnits = decimalUnits(current, 3);
     const delta = mode === "physical" ? entered - currentUnits : entered;
-    row.current_quantity = current; row.reserved_quantity = reserved;
+    row.current_quantity = current; row.current_balance_version = balance?.balance_version ?? "0"; row.reserved_quantity = reserved;
     row.delta = formatMilli(delta); row.estimated_quantity = formatMilli(currentUnits + delta);
     if (mode === "physical" && row.product_id && row.quantity && entered < decimalUnits(reserved, 3)) {
       warnings.push({ row: row.row, field: "quantity", code: "COUNT_BELOW_RESERVED_STOCK", message: "La cantidad contada es inferior a las existencias reservadas; no se podrá aplicar." });
@@ -313,6 +349,37 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
             return { kind: "forbidden" as const };
           }
           const branch = auth.context as { organizationId: string; branchId: string; userId: string };
+          const reqHash = await canonicalHash({ organizationId: branch.organizationId, branchId: branch.branchId, warehouseId, mode: input.mode, reason: input.reason, rows: parsed.rows });
+          if (action === "apply" && input.mode === "receipt") {
+            const existing = await tx.query<{ id: string; request_hash: string; branch_id: string; warehouse_id: string; reason: string }>(
+              "SELECT id,request_hash,branch_id,warehouse_id,reason FROM public.inventory_receipts WHERE organization_id=$1 AND created_by=$2 AND idempotency_key=$3",
+              [branch.organizationId, branch.userId, idempotencyKey],
+            );
+            const replay = existing.rows[0];
+            if (replay) {
+              if (replay.request_hash !== reqHash || replay.branch_id !== branch.branchId || replay.warehouse_id !== warehouseId || replay.reason !== input.reason || input.expected_hash !== reqHash) return { kind: "idempotency_conflict" as const };
+              return { kind: "applied" as const, id: replay.id, replayed: true, mode: input.mode };
+            }
+          }
+          let snapshot: SnapshotPayload | null = null;
+          if (action === "apply" && input.mode === "physical") {
+            const existing = await tx.query<{ id: string; status: string; request_hash: string; count_type: string; branch_id: string; warehouse_id: string; reason: string }>(
+              "SELECT id,status,request_hash,count_type,branch_id,warehouse_id,reason FROM public.inventory_counts WHERE organization_id=$1 AND created_by=$2 AND idempotency_key=$3 FOR UPDATE",
+              [branch.organizationId, branch.userId, idempotencyKey],
+            );
+            const replay = existing.rows[0];
+            if (replay) {
+              if (replay.request_hash !== reqHash || replay.count_type !== "physical" || replay.branch_id !== branch.branchId || replay.warehouse_id !== warehouseId || replay.reason !== input.reason || input.expected_hash !== reqHash || replay.status !== "confirmed") return { kind: "idempotency_conflict" as const };
+              return { kind: "replayed" as const, id: replay.id, mode: input.mode };
+            }
+          }
+          if (action === "apply" && input.expected_hash !== reqHash) return { kind: "hash_mismatch" as const };
+          if (action === "apply" && input.mode === "physical") {
+            const secret = c.env.GOOGLE_CLIENT_SECRET?.trim() || c.env.DATABASE_URL;
+            if (!secret || !input.snapshot_token) return { kind: "hash_mismatch" as const };
+            snapshot = await verifySnapshotToken(secret, input.snapshot_token, { organizationId: branch.organizationId, branchId: branch.branchId, warehouseId, requestHash: reqHash });
+            if (!snapshot) return { kind: "hash_mismatch" as const };
+          }
           if (action === "apply" && input.mode === "physical") {
             const warehouseLocks = await lockInventoryWarehouses(tx, branch.organizationId, [{ warehouseId, branchId: branch.branchId }]);
             if (!warehouseLocks) return { kind: "warehouse_not_found" as const, errors: [] as RowError[] };
@@ -320,11 +387,20 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
           const resolved = await resolveRows(tx, branch.organizationId, branch.branchId, warehouseId, input.mode, parsed, action === "apply" && input.mode === "physical", action === "preview");
           if (!resolved.warehouseExists) return { kind: "warehouse_not_found" as const, errors: resolved.errors };
           const rows = resolved.rows;
-          const hash = await canonicalHash({ organizationId: branch.organizationId, branchId: branch.branchId, warehouseId, mode: input.mode, reason: input.reason, rows });
-          if (action === "preview") return { kind: "preview" as const, rows, errors: resolved.errors, warnings: resolved.warnings, hash, delimiter: parsed.delimiter };
-          if (input.expected_hash !== hash) return { kind: "hash_mismatch" as const };
+          const hash = reqHash;
+          if (action === "preview") {
+            let snapshotToken: string | null = null;
+            if (input.mode === "physical" && resolved.errors.length === 0) {
+              const secret = c.env.GOOGLE_CLIENT_SECRET?.trim() || c.env.DATABASE_URL;
+              if (!secret) throw new Error("INVENTORY_SNAPSHOT_SECRET_MISSING");
+              const balances = rows.map((row) => ({ product_id: row.product_id!, on_hand_quantity: row.current_quantity ?? "0.000", balance_version: row.current_balance_version ?? "0" })).sort((a, b) => a.product_id.localeCompare(b.product_id));
+              snapshotToken = await createSnapshotToken(secret, { v: 1, organization_id: branch.organizationId, branch_id: branch.branchId, warehouse_id: warehouseId, request_hash: hash, balances });
+            }
+            return { kind: "preview" as const, rows, errors: resolved.errors, warnings: resolved.warnings, hash, delimiter: parsed.delimiter, snapshotToken };
+          }
           if (resolved.errors.length) return { kind: "invalid_rows" as const, rows, errors: resolved.errors, warnings: resolved.warnings };
           const ordered = [...rows].sort((a, b) => a.product_id!.localeCompare(b.product_id!));
+          if (input.mode === "physical" && (!snapshot || ordered.some((row) => !snapshot!.balances.some((balance) => balance.product_id === row.product_id)))) return { kind: "hash_mismatch" as const };
           if (input.mode === "receipt") {
             const lines = ordered.map((row) => ({ product_id: row.product_id!, quantity: canonicalDecimal(row.quantity, 3), unit_cost_usd: canonicalDecimal(row.unit_cost_usd!, 4) }));
             const created = await tx.query<{ receipt_id: string; replayed: boolean }>(
@@ -343,13 +419,13 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
             [branch.organizationId, branch.branchId, warehouseId, input.reason, branch.userId, idempotencyKey, hash],
           );
           if (!inserted.rows[0]) {
-            const existing = await tx.query<{ id: string; status: string; request_hash: string; count_type: string }>(
-              "SELECT id,status,request_hash,count_type FROM public.inventory_counts WHERE organization_id=$1 AND created_by=$2 AND idempotency_key=$3 FOR UPDATE",
+            const existing = await tx.query<{ id: string; status: string; request_hash: string; count_type: string; branch_id: string; warehouse_id: string; reason: string }>(
+              "SELECT id,status,request_hash,count_type,branch_id,warehouse_id,reason FROM public.inventory_counts WHERE organization_id=$1 AND created_by=$2 AND idempotency_key=$3 FOR UPDATE",
               [branch.organizationId, branch.userId, idempotencyKey],
             );
             const replay = existing.rows[0];
             if (!replay) throw new Error("INVENTORY_COUNT_IDEMPOTENCY_RECORD_MISSING");
-            if (replay.request_hash !== hash || replay.count_type !== "physical") return { kind: "idempotency_conflict" as const };
+            if (replay.request_hash !== hash || replay.count_type !== "physical" || replay.branch_id !== branch.branchId || replay.warehouse_id !== warehouseId || replay.reason !== input.reason) return { kind: "idempotency_conflict" as const };
             if (replay.status !== "confirmed") return { kind: "idempotency_incomplete" as const };
             return { kind: "replayed" as const, id: replay.id, mode: input.mode };
           }
@@ -357,8 +433,16 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
           const lockedBalances = await lockInventoryBalances(tx, branch.organizationId, [{ warehouseId, branchId: branch.branchId }], productIds);
           if (lockedBalances === null) throw new Error("INVENTORY_LOCK_INVALID_SCOPE");
           const balanceByProduct = new Map(lockedBalances.map((balance) => [balance.product_id, balance]));
+          const expectedBalances = new Map((snapshot?.balances ?? []).map((balance) => [balance.product_id, balance]));
           for (const row of ordered) {
+            const expected = expectedBalances.get(row.product_id!);
+            if (!expected) throw new Error("INVENTORY_SNAPSHOT_PRODUCT_MISSING");
             const balance = balanceByProduct.get(row.product_id!);
+            const currentOnHand = balance?.on_hand_quantity ?? "0.000";
+            const currentVersion = balance?.balance_version ?? "0";
+            if (BigInt(expected.balance_version) !== BigInt(currentVersion) || decimalUnits(expected.on_hand_quantity, 3) !== decimalUnits(currentOnHand, 3)) {
+              throw new CountStaleError(row.sku, row.product_id!, expected.on_hand_quantity, currentOnHand, expected.balance_version, currentVersion);
+            }
             const reserved = balance?.reserved_quantity ?? "0.000";
             if (decimalUnits(row.quantity, 3) < decimalUnits(reserved, 3)) throw new CountBelowReservedError(row.sku, reserved);
           }
@@ -413,11 +497,12 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
             delimiter: result.delimiter, canonical_hash: result.hash, can_apply: result.errors.length === 0 && result.warnings.length === 0,
             summary: { total_rows: result.rows.length, errors: result.errors.length, warnings: result.warnings.length },
             items: result.rows.map((row) => ({ row: row.row, sku: row.sku, name: row.name ?? null, current_quantity: row.current_quantity ?? "0.000", reserved_quantity: row.reserved_quantity ?? "0.000", entered_quantity: row.quantity, delta: row.delta ?? "0.000", estimated_quantity: row.estimated_quantity ?? "0.000", action: result.errors.some((error) => error.row === row.row) ? "invalid" : "ready", errors: result.errors.filter((error) => error.row === row.row) })),
-            errors: result.errors, warnings: result.warnings,
+            errors: result.errors, warnings: result.warnings, snapshot_token: result.snapshotToken,
           }, 200);
         }
         throw new Error("INVENTORY_IMPORT_UNEXPECTED_RESULT");
       } catch (error) {
+        if (error instanceof CountStaleError) return c.json({ error: "COUNT_STALE", message: "El inventario cambió desde la previsualización. Vuelve a previsualizar antes de confirmar.", sku: error.sku, product_id: error.productId, expected_on_hand_quantity: error.expectedOnHand, current_on_hand_quantity: error.currentOnHand, expected_balance_version: error.expectedVersion, current_balance_version: error.currentVersion }, 409);
         if (error instanceof CountBelowReservedError) return c.json({ error: "COUNT_BELOW_RESERVED_STOCK", message: "La cantidad contada es inferior a las existencias reservadas.", sku: error.sku, reserved_quantity: error.reserved }, 409);
         const code = postgresCode(error);
         if (code === "55P03") return c.json({ error: "INVENTORY_LOCK_TIMEOUT", message: "El inventario está siendo actualizado por otra operación. Inténtalo de nuevo." }, 409);

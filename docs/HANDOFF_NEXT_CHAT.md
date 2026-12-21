@@ -1,34 +1,38 @@
-# Handoff vigente — 2026-12-14 — main integrado hasta 0036
+# Handoff vigente — 2026-12-21 — main integrado hasta snapshot canónico y seis PRs reconciliadas
 
 ## Punto de partida verificado
-- `BTF14/Micro-app`; `main` = `667845a192b1f6485fde533624c77d9c5f3317bd`, merge de PR #448.
-- Antes de esta PR documental: 0 PR abiertas; #442–#448 integradas. Esta PR es documental y Draft.
-- Issue #53 CLOSED (`completed`); AC-6 aprobado solo para operación interna FISC-01.
-- `PRODUCTION: READY` exclusivamente para operación comercial interna FISC-01. No es factura SENIAT; SENIAT y uso público/terceros siguen BLOCKED / NOT READY.
-- Propietario confirmó `FX_CONTINGENCY_ENABLED="true"` y secretos PIN activos en `micro-app-api`; no se releyeron ni modificaron.
-- `BCV_SYNC_ENABLED="false"` en Worker `micro-app-bcv-sync`; sync oficial GitHub Actions. Runs #66 schedule y #67 manual SUCCESS.
-- `backup.yml` #59 SUCCESS; SHA-256 remoto verificado. No equivale a restore integral.
-- Neon main PostgreSQL 18: `0001–0036`, 36 applied / 0 pending; #24 verify y #25 migrate SUCCESS sobre el SHA exacto.
+- Repositorio `BTF14/Micro-app`; `main` = `f31013899c46832e8784d76db5fc221f7e638bf5`.
+- Check-runs exact-SHA: **15/15 completed/success**. Workflow runs sobre este SHA: **9/9 completed/success**.
+- Se integraron #452, #453, #454, #456, #455 y #457. HEADs, merge SHAs y check-runs exactos constan en [CURRENT_STATE.md](CURRENT_STATE.md).
+- Única PR abierta: #450 Dependabot devDeps; HEAD `6f2160d3a129c6fba3bb84d1b7b8e0d6b32ac5ad`, base `1c4bcd5f68e1f83afe836e6afacddb3479f29137`.
 
-## Integración confirmada
-PR #442–#448 merged. Check-runs de HEAD final SUCCESS: #442 17/17, #443 19/19, #444 16/16, #445 19/19, #446 16/16, #447 16/16, #448 22/22. Ver SHAs en [CURRENT_STATE.md](CURRENT_STATE.md).
+## Estado comercial y límites invariables
+- `PRODUCTION: READY` exclusivamente para operación comercial interna FISC-01. FISC-01 es comprobante de control interno, no factura fiscal SENIAT; SENIAT/terceros permanecen BLOCKED / NOT READY.
+- Issue #53 CLOSED (`completed`); AC-6 aprobado solo para alcance interno FISC-01.
+- Se conservan exactamente los valores documentados al 2026-12-14: `FX_CONTINGENCY_ENABLED="true"` según confirmación propietaria; `BCV_SYNC_ENABLED="false"` en Worker `micro-app-bcv-sync`.
+- Presupuesto USD $0. No cambiar secretos, Cloudflare, Neon main, billing ni despliegues manuales sin autorización específica.
 
-- #442 FX contingency read summary for inventory + Consultar precio fallback.
-- #443 inventory CSV bulk import by branch/warehouse.
-- #444 daily BCV midnight recovery schedules.
-- #445 Phase A operational improvements.
-- #446 catalog CSV keyset export.
-- #447 UI/UX polish.
-- #448 migration 0036: three catalog indexes; redundant legacy name index removed.
+## Integraciones desde el corte 2026-12-14
+- #452: invitaciones API y selección de sucursal/turno en reportes.
+- #453 y #457: token de snapshot firmado HMAC-SHA256 en base64url canónico para preview/apply de conteos físicos CSV; errores 409 `HASH_MISMATCH` y `COUNT_STALE`.
+- #454: validaciones de precios positivos, checkout, inventario y FX; comparación constante de token bootstrap.
+- #456: fechas dinámicas en pruebas de integración BCV.
+- #455: cierre del predicado SQL keyset para búsqueda reciente.
+- Neon permanece en 0036: 36 applied / 0 pending; no hubo migraciones posteriores.
 
-## Próximas acciones
-1. Observación rutinaria de BCV, backups y ACK de alertas.
-2. Restore efímero con smoke API/UI y medición aproximada de RTO; nunca sobre Neon main.
-3. Backlog v1.2 en rama/PR independiente, presupuesto $0.
+## Workflows observados
+- BCV #96 schedule y backup #67 schedule: SUCCESS sobre `1cb79f3d`, 2026-12-20.
+- Restore efímero #9: SUCCESS sobre `1c4bcd5f`, 2026-12-14. No confundir con simulacro total ni RTO medido.
+- Neon migrations #25: SUCCESS sobre `667845a1`, 36 applied / 0 pending.
 
-## Límites
-No modificar Neon main, secretos, Cloudflare, billing ni despliegues manuales sin autorización específica. FISC-01 es control interno, no factura SENIAT. No quedan tareas pendientes de PR #442–#448.
+## Próximas acciones en orden
+1. Revisar #450, actualizar su base si corresponde mediante PR segura y volver a validar dependencias/checks; no auto-merge.
+2. Vigilar BCV, backups y ACK de alertas en main `f31013899c46832e8784d76db5fc221f7e638bf5`.
+3. Ejecutar un restore efímero y smoke API/UI; medir y documentar RTO aproximado sin tocar Neon main.
+4. Clasificar backlog menor y preparar backlog v1.2 en ramas/PR separadas, manteniendo presupuesto $0.
 
+## Restricciones operativas
+No tocar Neon main, Cloudflare manual, secretos, billing ni workflows sin autorización. No ampliar FISC-01, no habilitar SENIAT/terceros ni alterar flags/gates. No declarar RPO/RTO integralmente medidos. Esta reconciliación solo modifica documentación.
 ---
 
 ## Snapshot histórico supersedido — handoff 2026-12-01 — producción interna FISC-01

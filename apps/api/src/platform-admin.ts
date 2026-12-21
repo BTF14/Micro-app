@@ -4,6 +4,7 @@ import type { Bindings } from "./bindings";
 import { withDatabaseClient, withDatabaseTransaction } from "./database";
 import { clearSessionCookie, isTrustedOrigin } from "./auth";
 import { enforceRuntimeWriteRateLimit } from "./runtime-write-rate-limit";
+import { readBodyWithinLimit } from "./bounded-body";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_BODY = 4096;
@@ -21,10 +22,10 @@ function inputText(value: unknown, max: number): string | null {
 async function readBody(c: Ctx): Promise<Record<string, unknown> | null> {
   const length = c.req.header("Content-Length");
   if (length && (!/^\d+$/.test(length) || Number(length) > MAX_BODY)) return null;
-  const raw = await c.req.text();
-  if (raw.length > MAX_BODY) return null;
+  const raw = await readBodyWithinLimit(c.req.raw.body, MAX_BODY);
+  if (raw.kind !== "ok") return null;
   try {
-    const value: unknown = JSON.parse(raw);
+    const value: unknown = JSON.parse(raw.text);
     return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
   } catch { return null; }
 }

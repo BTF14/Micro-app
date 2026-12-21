@@ -283,10 +283,20 @@ describe.skipIf(!databaseUrl || !databaseUrlAdmin || !runtimeUrl)("inventory CSV
     expect(missing.status).toBe(409);
     await expect(missing.json()).resolves.toMatchObject({ error: "HASH_MISMATCH" });
     const token = plan.snapshot_token!;
-    const altered = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
-    const tampered = await request(owner, "apply", "physical", csv, { key: "snapshot-altered-" + crypto.randomUUID(), hash: plan.canonical_hash, snapshotToken: altered });
+    const [encodedPayload, signature] = token.split(".");
+    expect(encodedPayload).toBeTruthy();
+    expect(signature).toBeTruthy();
+    const alteredSignature = (signature![0] === "A" ? "B" : "A") + signature!.slice(1);
+    const tampered = await request(owner, "apply", "physical", csv, { key: "snapshot-altered-" + crypto.randomUUID(), hash: plan.canonical_hash, snapshotToken: encodedPayload + "." + alteredSignature });
     expect(tampered.status).toBe(409);
     await expect(tampered.json()).resolves.toMatchObject({ error: "HASH_MISMATCH" });
+    const b64u = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const lastIndex = b64u.indexOf(signature!.at(-1)!);
+    expect(lastIndex).toBeGreaterThanOrEqual(0);
+    const nonCanonicalSignature = signature!.slice(0, -1) + b64u[lastIndex ^ 1]!;
+    const nonCanonical = await request(owner, "apply", "physical", csv, { key: "snapshot-noncanonical-" + crypto.randomUUID(), hash: plan.canonical_hash, snapshotToken: encodedPayload + "." + nonCanonicalSignature });
+    expect(nonCanonical.status).toBe(409);
+    await expect(nonCanonical.json()).resolves.toMatchObject({ error: "HASH_MISMATCH" });
     const after = await admin.query<{ counts: string; lines: string; movements: string }>(
       "SELECT (SELECT count(*)::text FROM public.inventory_counts WHERE organization_id=$1) counts,(SELECT count(*)::text FROM public.inventory_count_lines WHERE organization_id=$1) lines,(SELECT count(*)::text FROM public.warehouse_inventory_movements WHERE organization_id=$1) movements",
       [organizationId],

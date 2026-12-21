@@ -86,6 +86,11 @@ describe.skipIf(!adminUrl||!runtimeUrl)("platform administration API",()=>{
   const enabledAllowlist=await admin.query<{is_active:boolean}>("SELECT is_active FROM public.auth_allowlist WHERE lower(email)=lower($1)",[targetEmail]);
   expect(enabledAllowlist.rows[0]?.is_active).toBe(true);
  });
+ it("rejects an oversized JSON body without Content-Length",async()=>{
+  const response=await request(actorToken,"POST","/api/platform/admins",{email:targetEmail,is_active:true,note:"x".repeat(5000)});
+  expect(response.status).toBe(400);
+  await expect(response.json()).resolves.toMatchObject({error:"INVALID_PLATFORM_INPUT"});
+ });
  it("returns the specific self-revocation denial message",async()=>{
   const response=await request(actorToken,"POST","/api/platform/admins",{email:actorEmail,is_active:false,note:"self revoke"});
   expect(response.status).toBe(403);

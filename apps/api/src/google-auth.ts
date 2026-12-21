@@ -341,7 +341,7 @@ export function registerGoogleAuthRoutes(app: Hono<{ Bindings: Bindings }>): voi
     const code = c.req.query("code");
     const oauthError = c.req.query("error");
 
-    if (oauthError || !code || !storedState || !queryState || storedState !== queryState || !codeVerifier) {
+    if (oauthError || !code || !storedState || !queryState || !(await constantTimeStringEqual(storedState, queryState)) || !codeVerifier) {
       return redirectToFrontend(c, "/?auth_error=oauth_failed");
     }
 

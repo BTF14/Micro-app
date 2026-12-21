@@ -13,6 +13,12 @@ describe("Google OAuth constant-time string comparison", () => {
   ])("returns false for unequal strings (%j, %j)", async (left, right) => {
     await expect(constantTimeStringEqual(left, right)).resolves.toBe(false);
   });
+
+  it("rejects an invalid or mismatched stored OAuth state", async () => {
+    const storedState = "state-from-cookie";
+    await expect(constantTimeStringEqual(storedState, "")).resolves.toBe(false);
+    await expect(constantTimeStringEqual(storedState, "state-from-query")).resolves.toBe(false);
+  });
 });
 
 describe("Google OAuth frontend origin configuration", () => {

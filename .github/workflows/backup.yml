@@ -51,7 +51,7 @@ jobs:
       RETENTION_DAYS: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Probar helper de reintentos APT sin red
         run: bash .github/scripts/test-apt-retry.sh

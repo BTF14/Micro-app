@@ -1,0 +1,23 @@
+name = "micro-app-bcv-dispatch"
+main = "src/bcv-dispatch.ts"
+compatibility_date = "2026-10-17"
+workers_dev = false
+
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+head_sampling_rate = 1
+
+[vars]
+APP_ENV = "production"
+
+[triggers]
+crons = ["5,25 4 * * *"]
+
+# Cron-only dispatcher: NO DATABASE_URL and NO DATABASE_URL_BCV_SYNC.
+# It uses only the encrypted GITHUB_BCV_DISPATCH_TOKEN secret, a fine-grained
+# PAT limited to Actions: Read and write in BTF14/Micro-app.

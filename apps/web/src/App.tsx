@@ -710,7 +710,7 @@ export default function App() {
               <p className="eyebrow">TIPO DE CAMBIO OFICIAL</p>
               <h2>{bcvRate ? <>1 USD <span>=</span> Bs. {formatBcvRate(bcvRate.rate)}</> : "Tasa BCV no disponible"}</h2>
               <p className="exchange-rate-meta">
-                {bcvRate ? `Fecha de operación: ${formatBcvEffectiveDate(bcvRate.operationDate ?? caracasCalendarDate())} · Fecha valor BCV: ${formatBcvEffectiveDate(bcvRate.effectiveDate)} · Capturada: ${formatBcvFetchedAt(bcvRate.fetchedAt)}` : "La equivalencia en bolívares aparecerá cuando exista una tasa oficial validada."}
+                {bcvRate ? `Fecha de operación: ${formatBcvEffectiveDate(bcvRate.operationDate ?? caracasCalendarDate())} · Fecha valor BCV: ${formatBcvEffectiveDate(bcvRate.effectiveDate)} · Capturada: ${formatBcvFetchedAt(bcvRate.fetchedAt)}` : "La equivalencia en bolívares aparecerá cuando exista una tasa oficial validada y confirmada para la fecha operativa de hoy (America/Caracas)."}
               </p>
               {bcvError && <p className="exchange-rate-error" role="status">{bcvError}</p>}
             </div>

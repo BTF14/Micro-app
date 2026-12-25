@@ -23,6 +23,7 @@
 Los checks y escaneos de CI aportan evidencia automatizada, no certificación fiscal ni sustituyen observación operativa. La recuperación aislada no es un simulacro de caída total; **RPO real y RTO integral no están medidos**. Verificar el siguiente backup programado (#74) tras la rotación. Mantener el alcance interno FISC-01 y el presupuesto USD $0.
 
 Este estado no autoriza cambios en secretos, configuración, Neon `main`, uso por terceros, facturación SENIAT ni servicios pagos. No leer ni modificar secretos, no activar facturación y no interpretar `FISC-01` como factura fiscal.
+
 ---
 ---
 

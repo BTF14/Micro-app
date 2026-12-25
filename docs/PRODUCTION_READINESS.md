@@ -1,36 +1,35 @@
-# Readiness vigente — 2026-12-21 — alcance interno FISC-01
+# Readiness vigente — 2026-12-25 — alcance interno FISC-01
 
 ## Decisión y límites
-**Estado:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante `FISC-01`, presupuesto USD $0. FISC-01 **no** es factura fiscal SENIAT. Facturación SENIAT y uso comercial público/terceros: `BLOCKED / NOT READY`.
+**Estado:** `PRODUCTION: READY` exclusivamente para operación comercial interna bajo comprobante `FISC-01`, presupuesto USD `$0`. `FISC-01` **no** es factura fiscal SENIAT. Facturación SENIAT y uso comercial público/terceros: `BLOCKED / NOT READY`.
 
-- **Issue #53:** CLOSED (`completed`). **AC-6:** aprobado solo para el alcance interno FISC-01.
-- **FX:** se conserva el estado del corte 2026-12-14: propietario confirmó `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`, con `FX_PIN_PEPPER` y `FX_PIN_RATE_LIMIT_PEPPER` activos. No se modificaron ni releyeron secretos.
-- **BCV:** `BCV_SYNC_ENABLED="false"` permanece en `micro-app-bcv-sync`; sincronización oficial por `.github/workflows/bcv-sync.yml`. Run #96 schedule, 2026-12-20 16:11:01Z, SUCCESS sobre `1cb79f3d`.
-- **Backups:** `backup.yml` #67 schedule, 2026-12-20 12:56:33Z, SUCCESS sobre `1cb79f3d`; restore aislado #9 SUCCESS sobre `1c4bcd5f`, 2026-12-14 16:30:06Z. Ninguno equivale a simulacro de caída total ni mide RPO/RTO integral.
-- **Neon main:** PostgreSQL 18, migraciones `0001–0036`; #25 migrate SUCCESS sobre `667845a1`, 36 applied / 0 pending. No hubo migraciones posteriores.
-- **main:** `f31013899c46832e8784d76db5fc221f7e638bf5`; 15/15 check-runs completed/success y 9/9 workflow runs completed/success.
-- **PR #452–#457:** merged; checks sobre HEAD final SUCCESS: 15/15, 17/17, 17/17, 15/15, 17/17 y 17/17.
+- **Issue #53:** `CLOSED (completed)`. **AC-6:** aprobado solo para el alcance interno `FISC-01`.
+- **FX:** se conserva sin relectura el estado confirmado del corte 2026-12-14: `FX_CONTINGENCY_ENABLED="true"` en `micro-app-api`. No se releen ni modifican secretos.
+- **BCV:** `BCV_SYNC_ENABLED="false"` permanece en `micro-app-bcv-sync`. La sincronización oficial sigue en `.github/workflows/bcv-sync.yml`, disparada a medianoche VET por el Worker cron aislado `micro-app-bcv-dispatch` (`apps/api/wrangler.bcv-dispatch.toml`, `crons = ["5,25 4 * * *"]`). El dispatcher no tiene bindings de BD; usa el secreto cifrado `GITHUB_BCV_DISPATCH_TOKEN` sin leer su valor. Evidencia: `bcv-sync.yml #118` (`workflow_dispatch`, 2026-12-25T04:05:51Z, `success`, `2d4f40ae`) y `#119` (`workflow_dispatch`, 2026-12-25T04:25:50Z, `success`, `2d4f40ae`).
+- **Backups y restore:** Issue #466 (`CLOSED / completed`, 2026-12-25T01:27:12Z) registró el incidente de clonación, resuelto tras rotar `BACKUP_REPO_TOKEN`; no se incluyen valores ni detalles sensibles. `backup.yml #73` (`workflow_dispatch`, 2026-12-25T01:22:16Z, `success`, `2d4f40ae`). El siguiente backup programado `#74` queda **pendiente de verificación** después de la rotación. Restore aislado `backup-real-restore.yml #10` (`workflow_dispatch`, 2026-12-21T21:37:02Z, `success`, `481b1037`). Ninguno equivale a simulacro de caída total ni mide RPO/RTO integral.
+- **Neon main:** PostgreSQL 18, migraciones `0001–0036`; `#25` migrate `SUCCESS` sobre `667845a1`, 36 applied / 0 pending. Sin migraciones posteriores.
+- **main:** `d8899252c33756414d47ba781775d0ac8a505bfc` (PR #469). CI: 14/14 check-runs `success`. El check manual `Run AI Scan` falló por falta de créditos pagos de GitHub Advanced Security, no por código ni CI; no activar facturación.
+- **PRs integradas desde `f3101389` hasta `d8899252`:** #458 `c3559cf00658ab5469be5efa47a5ae0ce60878f6` (reconciliación operativa); #450 `481b1037a4fcb6faddd4a845d62abff78a51a643` (actualización agrupada de dependencias dev); #460 `f30cef81a07ceb6246b78511fdb5f3df2fd67ca3` (endurecimiento de OAuth state y límites de body de platform-admin); #461 `bbeb6a1e4e2b685e8b95830a0144802bf9850521` (actions/checkout v4→v7); #465 `b6c718988cea21a2bd2f51f7e4b35e181638ab52` (Worker aislado dispatcher BCV); #462 `e8985d28b5b4cb599b844f9c2469b113a2533dbd` (actualizaciones agrupadas de dependencias); #467 `2d4f40aecbb18281e9223674aa9fc6f46d484ad0` (pulido UI de invitaciones y guía BCV); #468 `4d62ee28ebc82d5661d857546b6c3ffe04b4ca26` (política mensual Dependabot); #469 `d8899252c33756414d47ba781775d0ac8a505bfc` (actualizaciones de hono, wrangler y vite). **0 PRs abiertas** al corte.
+- **Dependabot:** política mensual en `.github/dependabot.yml` (#468), `open-pull-requests-limit: 5`; `npm` ignora actualizaciones rutinarias `semver-major` (las actualizaciones de seguridad por CVE siguen pasando); `github-actions` se actualiza mensualmente permitiendo majors.
+- **Seguridad:** el propietario reportó el 2026-12-25 `0` alertas abiertas de Dependabot (vulnerabilidades/malware) y `0` en Secret scanning. En `main`, los escaneos gratuitos `semgrep.yml`, `security-scan.yml` y `secret-history-scan.yml` terminaron en `success`.
 
-## Capacidades integradas desde 2026-12-14
-- Invitaciones API y filtros persistentes de sucursal/turno en reportes (#452).
-- Conteos físicos CSV protegidos por snapshot HMAC-SHA256, base64url canónico y control de stock obsoleto (#453, #457).
-- Validaciones de precio positivo, checkout, inventario, FX y token bootstrap (#454).
-- Fechas dinámicas en pruebas de integración BCV (#456).
-- Predicado keyset de búsquedas recientes corregido (#455).
+## Capacidades integradas desde 2026-12-21
+- Endurecimiento de OAuth state y límites de tamaño de request para platform-admin (#460).
+- Actualizaciones de GitHub Actions y dependencias agrupadas (#450, #461, #462, #469); política mensual Dependabot con límites y excepciones de seguridad (#468).
+- Dispatcher cron aislado para activar la sincronización BCV oficial sin bindings de base de datos (#465); mejoras de interfaz y guía BCV (#467).
+- Reconciliación de continuidad operativa, backup/restore, seguridad y estado vigente (#458).
 
 ## Evidencia y limitaciones
-Los checks incluyen CI, PostgreSQL 18, seguridad, Chromium/E2E, migration-runner y builds según el alcance de cada PR; no son certificación fiscal ni sustituyen observación de producción. Continuar verificando entrega/ACK de alertas. Restore aislado no es simulacro de caída total. **RPO real y RTO integral no están medidos**; próximo ensayo recomendado en destino efímero, sin tocar Neon main.
+Los checks y escaneos de CI aportan evidencia automatizada, no certificación fiscal ni sustituyen observación operativa. La recuperación aislada no es un simulacro de caída total; **RPO real y RTO integral no están medidos**. Verificar el siguiente backup programado (#74) tras la rotación. Mantener el alcance interno FISC-01 y el presupuesto USD $0.
 
-La única PR abierta observada es #450 (Dependabot devDeps), HEAD `6f2160d3a129c6fba3bb84d1b7b8e0d6b32ac5ad`, base `1c4bcd5f68e1f83afe836e6afacddb3479f29137`; revisar/actualizar por separado.
-
-Este estado no autoriza terceros, SENIAT, cambios de secretos/configuración, Neon main ni servicios con coste.
+Este estado no autoriza cambios en secretos, configuración, Neon `main`, uso por terceros, facturación SENIAT ni servicios pagos. No leer ni modificar secretos, no activar facturación y no interpretar `FISC-01` como factura fiscal.
 
 ---
 ---
 
 ## Snapshots históricos supersedidos
 
-Los cortes, decisiones y checklists inferiores se conservan exclusivamente para trazabilidad histórica. Ninguna declaración inferior de `PRODUCTION: NOT READY`, Issue #53 OPEN, freeze comercial, pendientes BCV o estado de migraciones reemplaza el corte vigente de 2026-12-12.
+Los cortes, decisiones y checklists inferiores se conservan exclusivamente para trazabilidad histórica. Ninguna declaración inferior de `PRODUCTION: NOT READY`, Issue #53 OPEN, freeze comercial, pendientes BCV o estado de migraciones reemplaza el corte vigente de 2026-12-25.
 
 ---
 

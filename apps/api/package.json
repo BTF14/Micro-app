@@ -13,12 +13,12 @@
   "dependencies": {
     "@micro-app/money": "workspace:*",
     "@neondatabase/serverless": "^1.2.2",
-    "hono": "^4.13.23"
+    "hono": "^4.13.27"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.176.2"
   }
 }

@@ -87,7 +87,7 @@ describe("QuickProductLookup",()=>{
  });
 
  it("skips branch, warehouse and contingency fetches with locked scope and a null FX override while search and scan remain enabled",async()=>{
-  vi.mocked(fetch).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
+  vi.mocked(fetch).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30})).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
   await render("unavailable",null,{lockedBranchId:BRANCH,lockedWarehouseId:WAREHOUSE,fxStateOverride:null});
   expect(container.querySelector<HTMLInputElement>("#quick-product-search")?.disabled).toBe(false);
   expect(container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")?.disabled).toBe(false);
@@ -95,6 +95,11 @@ describe("QuickProductLookup",()=>{
   expect(container.textContent).toContain("Café molido");
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain("/inventory?");
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  await settle();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain("/inventory?");
  });
  it("uses a supplied active contingency rate without fetching FX when the BCV rate is unavailable",async()=>{
   const expiresAt=new Date(Date.now()+60*60*1000).toISOString();
@@ -117,6 +122,12 @@ describe("QuickProductLookup",()=>{
   expect(container.textContent).toContain("tasa manual de contingencia (no oficial BCV)");
   expect(container.querySelector(".quick-lookup-fx-warning")).not.toBeNull();
   expect(container.textContent).toContain("Válida hasta");
+  expect(fetch).toHaveBeenCalledTimes(4);
+  expect(vi.mocked(fetch).mock.calls.slice(0,3).map(call=>String(call[0]))).toEqual([
+   expect.stringContaining("/branches"),
+   expect.stringContaining("/warehouses"),
+   expect.stringContaining("/fx-contingency"),
+  ]);
  });
  it("ignores an expired branch contingency authorization",async()=>{
   vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))

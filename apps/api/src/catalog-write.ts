@@ -262,7 +262,7 @@ export function registerCatalogWriteRoutes(app: Hono<{ Bindings: Bindings }>): v
               snapshot: {
                 sku: product.sku, barcode: product.barcode, name: product.name,
                 description: product.description, unit: product.unit, cost_usd: product.cost_usd,
-                price_usd: product.price_usd, minimum_stock: product.minimum_stock, is_active: product.is_active,
+                price_usd: product.price_usd, minimum_stock: product.minimum_stock, quantity_mode: product.quantity_mode, is_active: product.is_active,
               },
             })],
           );

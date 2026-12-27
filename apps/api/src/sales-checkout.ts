@@ -355,7 +355,8 @@ async function loadSaleResponse(
   const header = await tx.query<SaleHeader>(
     `SELECT id, sale_number::text, status, settlement_currency,
             subtotal_usd::text, total_usd::text, total_ves_snapshot::text,
-            exchange_rate_snapshot::text, fx_source, fx_authorization_id,\n            operation_date::text, exchange_rate_effective_date::text,
+            exchange_rate_snapshot::text, fx_source, fx_authorization_id,
+            operation_date::text, exchange_rate_effective_date::text,
             manual_fx_acknowledged_at::text, created_at::text, completed_at::text
        FROM public.sales
       WHERE organization_id = $1 AND id = $2`,

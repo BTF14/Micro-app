@@ -73,14 +73,17 @@ BEGIN
     RAISE EXCEPTION 'SALES_0037_ORG_BRANCH_COMPLETED_AT_INDEX_DEFINITION_INVALID';
   END IF;
 
-  -- The migration must not broaden database/schema/runtime privileges.
+  -- Preserve the existing 0015 sales checkout runtime grant contract.
   IF pg_catalog.has_database_privilege('microapp_migrator', pg_catalog.current_database(), 'CREATE')
      OR pg_catalog.has_database_privilege('microapp_runtime', pg_catalog.current_database(), 'CREATE')
      OR NOT pg_catalog.has_schema_privilege('microapp_migrator', 'public', 'CREATE')
      OR pg_catalog.has_schema_privilege('microapp_runtime', 'public', 'CREATE')
      OR NOT pg_catalog.has_table_privilege('microapp_runtime', 'public.sales', 'SELECT')
-     OR pg_catalog.has_table_privilege('microapp_runtime', 'public.sales', 'INSERT')
+     OR NOT pg_catalog.has_table_privilege('microapp_runtime', 'public.sales', 'INSERT')
+     OR NOT pg_catalog.has_column_privilege('microapp_runtime', 'public.sales', 'status', 'UPDATE')
+     OR NOT pg_catalog.has_column_privilege('microapp_runtime', 'public.sales', 'completed_at', 'UPDATE')
      OR pg_catalog.has_table_privilege('microapp_runtime', 'public.sales', 'UPDATE')
+     OR pg_catalog.has_column_privilege('microapp_runtime', 'public.sales', 'subtotal_usd', 'UPDATE')
      OR pg_catalog.has_table_privilege('microapp_runtime', 'public.sales', 'DELETE') THEN
     RAISE EXCEPTION 'SALES_0037_PRIVILEGE_BOUNDARY_CHANGED';
   END IF;

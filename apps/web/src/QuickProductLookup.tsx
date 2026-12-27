@@ -242,7 +242,7 @@ export default function QuickProductLookup({
       active = false;
       requestSequence.current += 1;
     };
-  }, [base, branchId, lockedWarehouseId, organizationId]);
+  }, [base, branchId, lockedBranchId, lockedWarehouseId, organizationId]);
 
   useEffect(() => {
     if (fxStateOverride !== undefined) {
@@ -536,7 +536,7 @@ export default function QuickProductLookup({
       {branchId && !warehousesLoaded && (
         <p className="quick-lookup-status" role="status">Cargando almacenes activos…</p>
       )}
-      {branchId && warehousesLoaded && warehouses.length === 0 && !error && (
+      {!lockedWarehouseId && branchId && warehousesLoaded && warehouses.length === 0 && !error && (
         <div className="catalog-empty">
           <strong>Esta sucursal no tiene almacenes activos.</strong>
           <span>Solicita que habiliten un almacén.</span>

@@ -156,6 +156,8 @@ describe("SalesPanel", () => {
       ],
       payments: [{ method: "cash", currency: "USD", amount: "0.0006", reference: null }],
     };
+    window.localStorage.setItem("micro-app:sales:print-format:" + ORG, "invalid-format");
+    const printSpy = vi.fn(); Object.defineProperty(window, "print", { configurable: true, value: printSpy });
     vi.mocked(apiRequest)
       .mockResolvedValueOnce({ shift } as never)
       .mockResolvedValueOnce({ warehouses } as never)
@@ -185,14 +187,25 @@ describe("SalesPanel", () => {
     expect(container.textContent).toContain("Comprobante de venta");
     expect(container.textContent).toContain("2 × US$ 0,0002");
     expect(container.textContent).not.toContain("2.000 ×");
+    expect(container.querySelector(".sales-receipt")?.getAttribute("data-print-format")).toBe("standard");
+    const formatSelect = container.querySelector<HTMLSelectElement>("select[aria-label=\"Formato de impresión\"]")!;
+    expect(formatSelect.value).toBe("standard");
+    expect(window.localStorage.getItem("micro-app:sales:print-format:" + ORG)).toBe("standard");
     expect(container.querySelector(".sales-receipt-disclaimer")?.textContent).toBe("COMPROBANTE DE CONTROL INTERNO — NO ES FACTURA FISCAL");
+    expect(container.querySelector(".sales-receipt")?.textContent).not.toMatch(/SENIAT|MH|IVA/);
     expect(container.querySelector(".sales-receipt-actions")?.textContent).toContain("Imprimir comprobante");
     expect(container.querySelector(".sales-receipt-actions")?.textContent).toContain("Nueva venta");
     expect(container.textContent).not.toContain("cost_usd");
     expect(container.textContent).not.toContain("unit_cost");
     expect(container.querySelector(".sales-workspace")).toBeNull();
     expect(container.querySelector(".sales-mobile-summary")).toBeNull();
-    const printSpy = vi.fn(); Object.defineProperty(window, "print", { configurable: true, value: printSpy });
+    expect(printSpy).not.toHaveBeenCalled();
+    await act(async () => { setSelectValue(formatSelect, "58mm"); });
+    expect(container.querySelector(".sales-receipt")?.getAttribute("data-print-format")).toBe("58mm");
+    expect(window.localStorage.getItem("micro-app:sales:print-format:" + ORG)).toBe("58mm");
+    await act(async () => { setSelectValue(formatSelect, "80mm"); });
+    expect(container.querySelector(".sales-receipt")?.getAttribute("data-print-format")).toBe("80mm");
+    expect(window.localStorage.getItem("micro-app:sales:print-format:" + ORG)).toBe("80mm");
     await act(async () => { click("Imprimir comprobante"); }); expect(printSpy).toHaveBeenCalledTimes(1);
     await act(async () => { click("Nueva venta"); });
     expect(container.querySelector(".sales-receipt")).toBeNull();

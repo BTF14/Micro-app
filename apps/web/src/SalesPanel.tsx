@@ -12,6 +12,7 @@ import { formatLocalizedDecimal, normalizeDecimalInput } from "./decimal";
 import QuickProductLookup, { type QuickLookupProduct } from "./QuickProductLookup";
 import "./sales-panel.css";
 
+type ReceiptPrintFormat = "standard" | "80mm" | "58mm";
 type Currency = "USD" | "VES";
 type PaymentMethod = "cash" | "card" | "transfer" | "mobile_payment" | "other";
 type ExchangeRateStatus = "current" | "scheduled" | "stale" | "unavailable";
@@ -72,6 +73,13 @@ function paymentScale(currency: Currency): { precision: number; scale: number } 
   return currency === "USD" ? { precision: 14, scale: 4 } : { precision: 14, scale: 2 };
 }
 function newIdempotencyKey(): string { return crypto.randomUUID(); }
+const RECEIPT_PRINT_FORMAT_PREFIX = "micro-app:sales:print-format:";
+function readReceiptPrintFormat(organizationId: string): ReceiptPrintFormat {
+  try {
+    const saved = window.localStorage.getItem(RECEIPT_PRINT_FORMAT_PREFIX + organizationId);
+    return saved === "80mm" || saved === "58mm" || saved === "standard" ? saved : "standard";
+  } catch { return "standard"; }
+}
 const SALES_DRAFT_PREFIX = "micro-app:sales:draft:";
 type SalesDraft = { cart: CartLine[]; currency: Currency; payments: PaymentLine[] };
 function salesDraftKey(org: string, shift: string | null, warehouse: string): string | null { return shift && warehouse ? SALES_DRAFT_PREFIX + org + ":" + shift + ":" + warehouse : null; }
@@ -116,6 +124,7 @@ export default function SalesPanel({
   const [notice, setNotice] = useState("");
   const [autoAddOnScan, setAutoAddOnScan] = useState(() => { try { return window.localStorage.getItem("micro-app:sales:auto-add-on-scan:" + organizationId) !== "false"; } catch { return true; } });
   const [continuousScan, setContinuousScan] = useState(() => { try { return window.localStorage.getItem("micro-app:sales:continuous-scan:" + organizationId) === "true"; } catch { return false; } });
+  const [printFormat, setPrintFormat] = useState<ReceiptPrintFormat>(() => readReceiptPrintFormat(organizationId));
   const [receipt, setReceipt] = useState<SaleReceipt | null>(null);
   const [fxState, setFxState] = useState<FxPanelState | null>(null);
   const [fxRefreshVersion, setFxRefreshVersion] = useState(0);
@@ -135,6 +144,7 @@ export default function SalesPanel({
   const shiftId = shift?.id ?? shift?.shift_id ?? shift?.branch_id ?? null;
   useEffect(() => { try { window.localStorage.setItem("micro-app:sales:auto-add-on-scan:" + organizationId, String(autoAddOnScan)); } catch { /* Storage may be unavailable. */ } }, [autoAddOnScan, organizationId]);
   useEffect(() => { try { window.localStorage.setItem("micro-app:sales:continuous-scan:" + organizationId, String(continuousScan)); } catch { /* Storage may be unavailable. */ } }, [continuousScan, organizationId]);
+  useEffect(() => { try { window.localStorage.setItem(RECEIPT_PRINT_FORMAT_PREFIX + organizationId, printFormat); } catch { /* Storage may be unavailable. */ } }, [printFormat, organizationId]);
 
   const draftKey = salesDraftKey(organizationId, shiftId, warehouseId);
   const bcvAvailable = exchangeRateStatus === "current" && exchangeRate !== null;
@@ -650,7 +660,7 @@ export default function SalesPanel({
         </>
       )}
 
-      {receipt && <section className="sales-receipt" aria-labelledby="sales-receipt-title">
+      {receipt && <section className="sales-receipt" data-print-format={printFormat} aria-labelledby="sales-receipt-title">
         <div className="sales-receipt-head"><div><p className="eyebrow">OPERACIÓN CONFIRMADA</p><h2 id="sales-receipt-title">Comprobante de venta</h2></div><span className="sales-state success">Completada</span></div>
         <div className="sales-receipt-number"><span>Número de venta</span><strong>{receipt.sale_number}</strong></div>
         <p className="sales-receipt-disclaimer">COMPROBANTE DE CONTROL INTERNO — NO ES FACTURA FISCAL</p>
@@ -662,7 +672,7 @@ export default function SalesPanel({
         <div className="sales-receipt-lines">{receipt.lines.map((line, index) => <div key={`${line.sku_snapshot}-${index}`}><div><strong>{line.product_name_snapshot}</strong><small>{line.sku_snapshot} · {line.unit_snapshot} · {formatLocalizedDecimal(line.quantity, 14, 3, 0)} × {usd(line.unit_price_usd)}</small></div><span>{usd(line.line_total_usd)}<small>{ves(line.line_total_ves)}</small></span></div>)}</div>
         <div className="sales-receipt-payments"><h3>Pagos recibidos</h3>{receipt.payments.map((payment, index) => <div key={index}><span>{PAYMENT_METHODS.find((method) => method.value === payment.method)?.label ?? payment.method}{payment.reference ? ` · Ref. ${payment.reference}` : ""}</span><strong>{payment.currency === "USD" ? usd(payment.amount) : ves(payment.amount)}</strong></div>)}</div>
         <div className="sales-receipt-totals"><div><span>Total USD</span><strong>{usd(receipt.total_usd)}</strong></div><div><span>Total VES</span><strong>{ves(receipt.total_ves)}</strong></div></div>
-        <div className="sales-receipt-actions"><button type="button" className="sales-secondary-button" onClick={() => window.print()}>Imprimir comprobante</button><button type="button" className="sales-primary-button" onClick={newSale}>Nueva venta</button></div>
+        <div className="sales-receipt-actions"><label>Formato de impresión<select aria-label="Formato de impresión" value={printFormat} onChange={(event) => setPrintFormat(event.target.value as ReceiptPrintFormat)}><option value="standard">Estándar (Carta/A4)</option><option value="80mm">Térmico 80 mm</option><option value="58mm">Térmico 58 mm</option></select></label><button type="button" className="sales-secondary-button" onClick={() => window.print()}>Imprimir comprobante</button><button type="button" className="sales-primary-button" onClick={newSale}>Nueva venta</button></div>
       </section>}
     </section>
   );

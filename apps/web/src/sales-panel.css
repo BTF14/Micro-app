@@ -195,8 +195,22 @@
   body:has(.sales-receipt[data-print-format="58mm"]) .sales-receipt-actions,
   body:has(.sales-receipt[data-print-format="58mm"]) .sales-mobile-summary{display:none!important}
 
+  body:has(.sales-receipt[data-print-format="80mm"]) .app-shell,
+  body:has(.sales-receipt[data-print-format="80mm"]) .main-panel,
+  body:has(.sales-receipt[data-print-format="80mm"]) .page-content,
   body:has(.sales-receipt[data-print-format="80mm"]) .sales-panel,
-  body:has(.sales-receipt[data-print-format="58mm"]) .sales-panel{display:block!important}
+  body:has(.sales-receipt[data-print-format="58mm"]) .app-shell,
+  body:has(.sales-receipt[data-print-format="58mm"]) .main-panel,
+  body:has(.sales-receipt[data-print-format="58mm"]) .page-content,
+  body:has(.sales-receipt[data-print-format="58mm"]) .sales-panel {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body:has(.sales-receipt[data-print-format="80mm"]) .main-footer,
+  body:has(.sales-receipt[data-print-format="58mm"]) .main-footer{display:none!important}
   body:has(.sales-receipt[data-print-format="80mm"]) .sales-panel>:not(.sales-receipt),
   body:has(.sales-receipt[data-print-format="58mm"]) .sales-panel>:not(.sales-receipt){display:none!important}
   body:has(.sales-receipt[data-print-format="80mm"]) .sales-receipt,

@@ -3,6 +3,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 helper="$repo_root/scripts/bcv_sync_failure_alert.sh"
+test -x "$helper"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin"
@@ -63,7 +64,7 @@ grep -q '987654321' "$GH_MOCK_BODY"
 
 # Invalid repository context is rejected before any gh call.
 : >"$GH_MOCK_LOG"
-export GITHUB_REPOSITORY="../invalid"
+export GITHUB_REPOSITORY="BTF14/Micro-app/extra"
 if BCV_SYNC_JOB_STATUS=failure bash "$helper" >/dev/null 2>&1; then
   echo "Expected invalid GitHub context to be rejected." >&2
   exit 1

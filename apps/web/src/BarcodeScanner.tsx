@@ -8,7 +8,7 @@ import {
 type Props = { onDetected: (code: string) => void; onClose: () => void; continuous?: boolean; statusMessage?: string; scanCount?: number };
 
 export default function BarcodeScanner({ onDetected, onClose, continuous = false, statusMessage, scanCount = 0 }: Props) {
-  const titleId=useId(), videoRef=useRef<HTMLVideoElement>(null);
+  const titleId=useId(), videoRef=useRef<HTMLVideoElement>(null), dialogRef=useRef<HTMLElement>(null);
   const cleanupRef=useRef<()=>void>(()=>undefined);
   const restoreFocusRef=useRef<()=>void>(()=>undefined);
   const detectedRef=useRef(onDetected), closeRef=useRef(onClose);
@@ -23,7 +23,7 @@ export default function BarcodeScanner({ onDetected, onClose, continuous = false
   useEffect(()=>{
     let disposed=false, stream:MediaStream|null=null, frameId:number|null=null, detecting=false;
     const previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
-    const dialog=document.querySelector<HTMLElement>('[role="dialog"]');
+    const dialog=dialogRef.current;
     const focusable=()=>Array.from(dialog?.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')??[]).filter(element=>element.tabIndex>=0);
     focusable()[0]?.focus();
     const restoreFocus=()=>{if(previousFocus?.isConnected)previousFocus.focus();};
@@ -133,7 +133,7 @@ export default function BarcodeScanner({ onDetected, onClose, continuous = false
 
   const close=()=>{cleanupRef.current();restoreFocusRef.current();closeRef.current();};
   return <div className="barcode-scanner-backdrop" role="presentation">
-    <section className="barcode-scanner-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <section ref={dialogRef} className="barcode-scanner-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <header className="barcode-scanner-heading">
         <h2 id={titleId}>Escanear código de barras</h2>
         <button type="button" className="barcode-scanner-close" onClick={close}>Cerrar</button>

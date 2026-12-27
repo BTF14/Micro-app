@@ -10,7 +10,7 @@ mkdir -p "$tmp/bin"
 cat >"$tmp/bin/gh" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "$*" >>"$GH_MOCK_LOG"
+printf '%s\n' "$*" >>"$GH_MOCK_LOG"
 case "$1 $2" in
   "label create") exit 0 ;;
   "issue list") printf '%s' "${GH_MOCK_EXISTING_ISSUE:-}" ;;

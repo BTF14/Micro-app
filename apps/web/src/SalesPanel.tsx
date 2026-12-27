@@ -125,6 +125,7 @@ export default function SalesPanel({
   const [autoAddOnScan, setAutoAddOnScan] = useState(() => { try { return window.localStorage.getItem("micro-app:sales:auto-add-on-scan:" + organizationId) !== "false"; } catch { return true; } });
   const [continuousScan, setContinuousScan] = useState(() => { try { return window.localStorage.getItem("micro-app:sales:continuous-scan:" + organizationId) === "true"; } catch { return false; } });
   const [printFormat, setPrintFormat] = useState<ReceiptPrintFormat>(() => readReceiptPrintFormat(organizationId));
+  const printFormatOrganizationRef = useRef(organizationId);
   const [receipt, setReceipt] = useState<SaleReceipt | null>(null);
   const [fxState, setFxState] = useState<FxPanelState | null>(null);
   const [fxRefreshVersion, setFxRefreshVersion] = useState(0);
@@ -144,7 +145,14 @@ export default function SalesPanel({
   const shiftId = shift?.id ?? shift?.shift_id ?? shift?.branch_id ?? null;
   useEffect(() => { try { window.localStorage.setItem("micro-app:sales:auto-add-on-scan:" + organizationId, String(autoAddOnScan)); } catch { /* Storage may be unavailable. */ } }, [autoAddOnScan, organizationId]);
   useEffect(() => { try { window.localStorage.setItem("micro-app:sales:continuous-scan:" + organizationId, String(continuousScan)); } catch { /* Storage may be unavailable. */ } }, [continuousScan, organizationId]);
-  useEffect(() => { try { window.localStorage.setItem(RECEIPT_PRINT_FORMAT_PREFIX + organizationId, printFormat); } catch { /* Storage may be unavailable. */ } }, [printFormat, organizationId]);
+  useEffect(() => {
+    if (printFormatOrganizationRef.current !== organizationId) {
+      printFormatOrganizationRef.current = organizationId;
+      setPrintFormat(readReceiptPrintFormat(organizationId));
+      return;
+    }
+    try { window.localStorage.setItem(RECEIPT_PRINT_FORMAT_PREFIX + organizationId, printFormat); } catch { /* Storage may be unavailable. */ }
+  }, [printFormat, organizationId]);
 
   const draftKey = salesDraftKey(organizationId, shiftId, warehouseId);
   const bcvAvailable = exchangeRateStatus === "current" && exchangeRate !== null;

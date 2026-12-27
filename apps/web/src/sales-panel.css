@@ -195,8 +195,12 @@
   body:has(.sales-receipt[data-print-format="58mm"]) .sales-receipt-actions,
   body:has(.sales-receipt[data-print-format="58mm"]) .sales-mobile-summary{display:none!important}
 
+  body:has(.sales-receipt[data-print-format="80mm"]) .sales-panel,
+  body:has(.sales-receipt[data-print-format="58mm"]) .sales-panel{display:block!important}
+  body:has(.sales-receipt[data-print-format="80mm"]) .sales-panel>:not(.sales-receipt),
+  body:has(.sales-receipt[data-print-format="58mm"]) .sales-panel>:not(.sales-receipt){display:none!important}
   body:has(.sales-receipt[data-print-format="80mm"]) .sales-receipt,
-  body:has(.sales-receipt[data-print-format="58mm"]) .sales-receipt{position:absolute!important;inset:0 auto auto 0!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#000!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;break-inside:auto!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body:has(.sales-receipt[data-print-format="58mm"]) .sales-receipt{position:static!important;inset:auto!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#000!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;break-inside:auto!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body:has(.sales-receipt[data-print-format="80mm"]) .sales-receipt{width:76mm!important;padding:0!important;gap:2mm!important;font-size:8.5pt!important;line-height:1.25!important;font-variant-numeric:tabular-nums}
   body:has(.sales-receipt[data-print-format="58mm"]) .sales-receipt{width:54mm!important;padding:0!important;gap:1.5mm!important;font-size:7.5pt!important;line-height:1.2!important;font-variant-numeric:tabular-nums}
 

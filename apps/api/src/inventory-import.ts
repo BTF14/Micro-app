@@ -375,7 +375,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
           }
           if (action === "apply" && input.expected_hash !== reqHash) return { kind: "hash_mismatch" as const };
           if (action === "apply" && input.mode === "physical") {
-            const secret = c.env.GOOGLE_CLIENT_SECRET?.trim() || c.env.DATABASE_URL;
+            const secret = c.env.GOOGLE_CLIENT_SECRET?.trim();
             if (!secret || !input.snapshot_token) return { kind: "hash_mismatch" as const };
             snapshot = await verifySnapshotToken(secret, input.snapshot_token, { organizationId: branch.organizationId, branchId: branch.branchId, warehouseId, requestHash: reqHash });
             if (!snapshot) return { kind: "hash_mismatch" as const };
@@ -391,7 +391,7 @@ export function registerInventoryImportRoutes(app: Hono<{ Bindings: Bindings }>)
           if (action === "preview") {
             let snapshotToken: string | null = null;
             if (input.mode === "physical" && resolved.errors.length === 0) {
-              const secret = c.env.GOOGLE_CLIENT_SECRET?.trim() || c.env.DATABASE_URL;
+              const secret = c.env.GOOGLE_CLIENT_SECRET?.trim();
               if (!secret) throw new Error("INVENTORY_SNAPSHOT_SECRET_MISSING");
               const balances = rows.map((row) => ({ product_id: row.product_id!, on_hand_quantity: row.current_quantity ?? "0.000", balance_version: row.current_balance_version ?? "0" })).sort((a, b) => a.product_id.localeCompare(b.product_id));
               snapshotToken = await createSnapshotToken(secret, { v: 1, organization_id: branch.organizationId, branch_id: branch.branchId, warehouse_id: warehouseId, request_hash: hash, balances });

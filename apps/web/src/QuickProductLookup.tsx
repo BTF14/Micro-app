@@ -38,6 +38,7 @@ type QuickProductLookupProps = {
   onSelect?: (product: QuickLookupProduct) => void;
   lockedBranchId?: string;
   lockedWarehouseId?: string;
+  fxStateOverride?: FxLookupState | null | undefined;
   selectLabel?: string;
   resetSignal?: number;
   autoAddOnScan?: boolean;
@@ -93,6 +94,7 @@ export default function QuickProductLookup({
   onSelect,
   lockedBranchId,
   lockedWarehouseId,
+  fxStateOverride,
   selectLabel = "Seleccionar",
   resetSignal = 0,
   autoAddOnScan = false,
@@ -156,6 +158,13 @@ export default function QuickProductLookup({
       return;
     }
 
+    if (lockedBranchId) {
+      setBranches([]);
+      setBranchId(lockedBranchId);
+      setBranchesLoaded(true);
+      return;
+    }
+
     apiRequest<{ branches: Branch[] }>(`${base}/branches`)
       .then((result) => {
         if (!active) return;
@@ -189,6 +198,13 @@ export default function QuickProductLookup({
     setQuery("");
 
     if (!branchId) return;
+
+    if (lockedBranchId && lockedWarehouseId) {
+      setWarehouses([]);
+      setWarehouseId(lockedWarehouseId);
+      setWarehousesLoaded(true);
+      return;
+    }
 
     apiRequest<{ warehouses: Warehouse[] }>(
       `${base}/branches/${encodeURIComponent(branchId)}/warehouses`,
@@ -229,6 +245,10 @@ export default function QuickProductLookup({
   }, [base, branchId, lockedWarehouseId, organizationId]);
 
   useEffect(() => {
+    if (fxStateOverride !== undefined) {
+      setFxState(branchId && fxStateOverride ? { branchId, data: fxStateOverride } : null);
+      return;
+    }
     if (!branchId || exchangeRateStatus === "current") {
       setFxState(null);
       return;
@@ -243,7 +263,7 @@ export default function QuickProductLookup({
       if (active) setFxState(null);
     });
     return () => { active = false; };
-  }, [base, branchId, exchangeRateStatus]);
+  }, [base, branchId, exchangeRateStatus, fxStateOverride]);
 
   useEffect(() => {
     const expiry = fxState?.data.authorization?.expires_at;

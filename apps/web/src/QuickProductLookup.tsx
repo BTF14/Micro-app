@@ -178,6 +178,7 @@ export default function QuickProductLookup({
 
   useEffect(() => {
     let active = true;
+    resetContinuousSession();
     setScannerOpen(false);
     setWarehouses([]);
     setWarehouseId("");

@@ -12,6 +12,8 @@ export default function BarcodeScanner({ onDetected, onClose, continuous = false
   const cleanupRef=useRef<()=>void>(()=>undefined);
   const detectedRef=useRef(onDetected), closeRef=useRef(onClose);
   const lastAccepted=useRef<{code:string;at:number}|null>(null);
+  const continuousRef=useRef(continuous);
+  continuousRef.current=continuous;
   const [message,setMessage]=useState("Preparando la cámara…");
   const [manualOnly,setManualOnly]=useState(false);
   detectedRef.current=onDetected; closeRef.current=onClose;
@@ -69,7 +71,7 @@ export default function BarcodeScanner({ onDetected, onClose, continuous = false
               const now=Date.now(),previous=lastAccepted.current;
               if(!shouldAcceptDetectedBarcode({candidate:code,lastAcceptedCode:previous?.code??null,lastAcceptedAtMs:previous?.at??null,nowMs:now}))continue;
               lastAccepted.current={code,at:now};
-              if(continuous){
+              if(continuousRef.current){
                 try{
                   const AudioContextConstructor=window.AudioContext;
                   if(AudioContextConstructor){

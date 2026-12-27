@@ -35,6 +35,15 @@ describe("PWA shell security",()=>{
   expect(m).toContain('window.addEventListener("load"');
   expect(m).toContain('navigator.serviceWorker.register("/sw.js").catch');
  });
+ it("uses cache-first for hashed assets and stale-while-revalidate for shell icons",()=>{
+  const w=read("../public/sw.js");
+  expect(w).toContain('const hashedAsset=url.pathname.startsWith("/assets/")');
+  expect(w).toContain("if(hit)return hit;");
+  expect(w).toContain("if(hashedAsset){");
+  expect(w).toContain("const refresh=update();");
+  expect(w).toContain('url.pathname==="/manifest.webmanifest"');
+  expect(w).toContain('url.pathname==="/favicon.svg"');
+ });
  it("excludes private and external requests from service worker interception",()=>{
   const w=read("../public/sw.js");
   expect(w).toContain('request.method!=="GET"');

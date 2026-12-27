@@ -91,6 +91,7 @@ describe("QuickProductLookup",()=>{
   await render("unavailable",null,{lockedBranchId:BRANCH,lockedWarehouseId:WAREHOUSE,fxStateOverride:null});
   expect(container.querySelector<HTMLInputElement>("#quick-product-search")?.disabled).toBe(false);
   expect(container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")?.disabled).toBe(false);
+  expect(container.textContent).not.toContain("Esta sucursal no tiene almacenes activos.");
   await search();
   expect(container.textContent).toContain("Café molido");
   expect(fetch).toHaveBeenCalledTimes(1);

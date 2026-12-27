@@ -21,9 +21,15 @@ export default function BarcodeScanner({ onDetected, onClose, continuous = false
 
   useEffect(()=>{
     let disposed=false, stream:MediaStream|null=null, frameId:number|null=null, detecting=false;
+    const previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    const dialog=document.querySelector<HTMLElement>('[role="dialog"]');
+    const focusable=()=>Array.from(dialog?.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')??[]).filter(element=>element.tabIndex>=0);
+    focusable()[0]?.focus();
+    const restoreFocus=()=>{if(previousFocus?.isConnected)previousFocus.focus();};
     const cleanup=()=>{
       if(disposed)return;
       disposed=true;
+      restoreFocus();
       if(frameId!==null){window.cancelAnimationFrame(frameId);frameId=null;}
       if(stream){for(const track of stream.getTracks())track.stop();stream=null;}
       if(videoRef.current)videoRef.current.srcObject=null;
@@ -33,7 +39,15 @@ export default function BarcodeScanner({ onDetected, onClose, continuous = false
     };
     cleanupRef.current=cleanup;
     const close=()=>{cleanup();closeRef.current();};
-    const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();close();}};
+    const onKeyDown=(event:KeyboardEvent)=>{
+      if(event.key==="Escape"){event.preventDefault();close();return;}
+      if(event.key!=="Tab")return;
+      const elements=focusable();
+      if(elements.length===0){event.preventDefault();return;}
+      const first=elements[0],last=elements[elements.length-1],active=document.activeElement;
+      if(event.shiftKey&&(active===first||!dialog?.contains(active))){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&(active===last||!dialog?.contains(active))){event.preventDefault();first.focus();}
+    };
     const onVisibility=()=>{if(document.visibilityState==="hidden")close();};
     document.addEventListener("keydown",onKeyDown);
     document.addEventListener("visibilitychange",onVisibility);

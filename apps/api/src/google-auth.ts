@@ -356,6 +356,7 @@ export function registerGoogleAuthRoutes(app: Hono<{ Bindings: Bindings }>): voi
     try {
       const tokenResponse = await fetch(GOOGLE_TOKEN_ENDPOINT, {
         method: "POST",
+        signal: AbortSignal.timeout(10_000),
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
           grant_type: "authorization_code",
@@ -375,6 +376,7 @@ export function registerGoogleAuthRoutes(app: Hono<{ Bindings: Bindings }>): voi
       // and validated itself, which gives us server-verified identity data
       // over TLS without implementing JWT signature verification ourselves.
       const userInfoResponse = await fetch(GOOGLE_USERINFO_ENDPOINT, {
+        signal: AbortSignal.timeout(10_000),
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!userInfoResponse.ok) return redirectToFrontend(c, "/?auth_error=oauth_failed");

@@ -149,3 +149,17 @@
 .sales-auto-add-toggle{display:flex;align-items:center;gap:.55rem;margin:0 0 .8rem;padding:.65rem .8rem;border:1px solid var(--border-color, #d8dee8);border-radius:.65rem;font-size:.9rem;font-weight:600;color:var(--text-color, #243247)}.sales-auto-add-toggle input{width:1.05rem;height:1.05rem;accent-color:var(--accent, #2457a6)}
 
 .barcode-scanner-continuous-status{display:grid;gap:.2rem;padding:.55rem .7rem;border-radius:.6rem;background:#f3f7f3;color:var(--petrol-dark);font-size:.72rem}.barcode-scanner-continuous-status span{color:var(--muted);font-size:.68rem}
+
+
+/* Compact fixed checkout summary for narrow sales layouts. */
+.sales-mobile-summary{display:none}
+@media(max-width:899px){
+  .sales-panel{padding-bottom:calc(6.5rem + env(safe-area-inset-bottom, 0px))}
+  .sales-mobile-summary{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem 1rem calc(.7rem + env(safe-area-inset-bottom, 0px));border-top:1px solid var(--line, #d8e0dc);background:#fff;box-shadow:0 -4px 18px rgb(20 40 32 / 12%)}
+  .sales-mobile-summary>div{display:grid;grid-template-columns:1fr 1fr;gap:.18rem .8rem;min-width:0;font-size:.7rem;line-height:1.35}
+  .sales-mobile-summary>div>span{grid-column:1/-1;color:var(--muted, #64736b)}
+  .sales-mobile-summary strong,.sales-mobile-summary span{font-variant-numeric:tabular-nums}
+  .sales-mobile-summary button{flex:0 0 auto;min-width:7rem;min-height:44px;padding:.55rem .9rem;border:0;border-radius:.65rem;background:var(--petrol-dark, #164b43);color:#fff;font:inherit;font-size:.78rem;font-weight:750;cursor:pointer}
+}
+@media(min-width:900px){.sales-mobile-summary{display:none}}
+@media print{.sales-mobile-summary{display:none!important}}

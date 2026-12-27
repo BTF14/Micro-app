@@ -583,7 +583,7 @@ describe("SalesPanel", () => {
     expect(toggles[0]?.checked).toBe(true);
     expect(toggles[1]?.checked).toBe(false);
     await act(async () => { click("Agregar producto A"); });
-    expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("1 unidades · 1 líneas");
+    expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("1 unidad · 1 línea");
     expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("Subtotal US$");
     expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("Total Bs.");
     expect(container.querySelector("#sales-checkout-panel")).not.toBeNull();

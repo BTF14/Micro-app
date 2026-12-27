@@ -12,6 +12,7 @@ export default function BarcodeScanner({ onDetected, onClose, continuous = false
   const cleanupRef=useRef<()=>void>(()=>undefined);
   const detectedRef=useRef(onDetected), closeRef=useRef(onClose);
   const lastAccepted=useRef<{code:string;at:number}|null>(null);
+  const audioContextRef=useRef<AudioContext|null>(null);
   const continuousRef=useRef(continuous);
   continuousRef.current=continuous;
   const [message,setMessage]=useState("Preparando la cámara…");
@@ -26,6 +27,9 @@ export default function BarcodeScanner({ onDetected, onClose, continuous = false
       if(frameId!==null){window.cancelAnimationFrame(frameId);frameId=null;}
       if(stream){for(const track of stream.getTracks())track.stop();stream=null;}
       if(videoRef.current)videoRef.current.srcObject=null;
+      const audioContext=audioContextRef.current;
+      audioContextRef.current=null;
+      if(audioContext){try{void audioContext.close().catch(()=>undefined);}catch{/* Optional audio cleanup. */}}
     };
     cleanupRef.current=cleanup;
     const close=()=>{cleanup();closeRef.current();};
@@ -75,15 +79,14 @@ export default function BarcodeScanner({ onDetected, onClose, continuous = false
                 try{
                   const AudioContextConstructor=window.AudioContext;
                   if(AudioContextConstructor){
-                    const audio=new AudioContextConstructor();
+                    const audio=audioContextRef.current??(audioContextRef.current=new AudioContextConstructor());
                     void audio.resume().then(()=>{
                       const oscillator=audio.createOscillator(),gain=audio.createGain();
                       oscillator.frequency.value=880;gain.gain.setValueAtTime(0.08,audio.currentTime);
                       gain.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+0.08);
                       oscillator.connect(gain);gain.connect(audio.destination);
                       oscillator.start();oscillator.stop(audio.currentTime+0.08);
-                      oscillator.onended=()=>{void audio.close().catch(()=>undefined);};
-                    }).catch(()=>{void audio.close().catch(()=>undefined);});
+                    }).catch(()=>{/* Audio is best-effort; retain the context for cleanup. */});
                   }
                 }catch{/* Optional audio feedback. */}
                 try{navigator.vibrate?.(40);}catch{/* Optional haptic feedback. */}

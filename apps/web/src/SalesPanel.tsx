@@ -635,7 +635,7 @@ export default function SalesPanel({
               </aside>
             </div>
             {cart.length > 0 && !receipt && <div className="sales-mobile-summary">
-              <div><span>{formatQuantityInput(cart.reduce((sum, line) => sum + quantityUnits(line.quantity), 0n))} unidades · {cart.length} líneas</span><strong>Subtotal {usd(computed.subtotalUsd)}</strong><strong>Total {computed.totalVes === null ? "No disponible" : ves(computed.totalVes)}</strong></div>
+              <div><span>{formatQuantityInput(cart.reduce((sum, line) => sum + quantityUnits(line.quantity), 0n))} {cart.reduce((sum, line) => sum + quantityUnits(line.quantity), 0n) === 1000n ? "unidad" : "unidades"} · {cart.length} {cart.length === 1 ? "línea" : "líneas"}</span><strong>Subtotal {usd(computed.subtotalUsd)}</strong><strong>Total {computed.totalVes === null ? "No disponible" : ves(computed.totalVes)}</strong></div>
               <button type="button" onClick={() => {
                 const target = document.getElementById("sales-checkout-panel");
                 if (!target) return;

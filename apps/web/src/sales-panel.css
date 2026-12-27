@@ -150,6 +150,7 @@
   body:has(.sales-receipt) .sales-panel{display:block!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important}
   body:has(.sales-receipt) .main-footer,
   body:has(.sales-receipt) .sales-mobile-summary{display:none!important}
+  body:has(.sales-receipt) .sales-panel>:not(.sales-receipt){display:none!important}
   body:has(.sales-receipt) .sales-receipt-lines>div,
   body:has(.sales-receipt) .sales-receipt-payments>div,
   body:has(.sales-receipt) .sales-receipt-totals>div{break-inside:avoid;page-break-inside:avoid}

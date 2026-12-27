@@ -286,6 +286,15 @@ La página `https://micro-app-63i.pages.dev/` muestra un enlace “Continuar con
 - Decisión: **no reemplaza Vitest, PostgreSQL integration ni Playwright**. Considerar piloto aislado y opcional después de tener una suite determinista estable; no hacerlo requisito de CI hasta verificar el proveedor/modelo, coste real $0, telemetría desactivada, estabilidad, replay y valor añadido.
 - Estado: inspección documental; no instalado, no configurado y no ejecutado.
 
+### Credenciales operativas y rotación de PATs (metadata sin valores)
+
+| Secreto | Ubicación | Identidad / alcance | Última rotación | Expiración | Revisión |
+|---|---|---|---|---|---|
+| `BACKUP_REPO_TOKEN` | GitHub secret en `BTF14/Micro-app` | PAT fino `micro-app-backups-repo` (escritura al repo privado de backups) | `2026-12-25` (#466/#73; verificado en #74 y #75) | `PENDIENTE DE COMPLETAR POR PROPIETARIO` | 30 días antes de vencer |
+| `GITHUB_BCV_DISPATCH_TOKEN` | Cloudflare secret en `micro-app-bcv-dispatch` | PAT fino `micro-app-bcv-dispatch` (`Actions: Read and write` en `BTF14/Micro-app`) | `PENDIENTE` | `PENDIENTE DE COMPLETAR POR PROPIETARIO` | 30 días antes de vencer |
+
+**Prohibido registrar valores de tokens, contraseñas, claves privadas o DSNs en este archivo.**
+
 ### Criterio general
 
 Ninguna herramienta externa se considera instalada por estar documentada. Fijar versión/release antes de cualquier piloto; inspeccionar licencia, scripts, permisos, datos enviados, telemetría, coste y rollback. No habilitar servicios, MCP, hooks, plugins ni cuentas facturables sin evaluación explícita.

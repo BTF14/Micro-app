@@ -7,8 +7,8 @@ import { apiRequest } from "./auth";
 
 vi.mock("./auth", () => ({ apiRequest: vi.fn() }));
 vi.mock("./QuickProductLookup", () => ({
-  default: ({ onSelect }: { onSelect: (product: unknown) => void }) => (
-    <div>
+  default: ({ onSelect, lockedBranchId, lockedWarehouseId, fxStateOverride }: { onSelect: (product: unknown) => void; lockedBranchId?: string; lockedWarehouseId?: string; fxStateOverride?: unknown }) => (
+    <div data-locked-branch={lockedBranchId} data-locked-warehouse={lockedWarehouseId} data-fx-override={fxStateOverride === null ? "null" : "provided"}>
       <button type="button" onClick={() => onSelect({
         product_id: "00000000-0000-4000-8000-000000000001", is_active: true, sku: "A-1",
         barcode: null, name: "Producto A", unit: "unidad", quantity_mode: "integer", price_usd: "0.0002", available_quantity: "2.000",
@@ -71,6 +71,22 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 describe("SalesPanel", () => {
+  it("does not duplicate branch, warehouse or contingency requests from the POS product lookup", async () => {
+    vi.mocked(apiRequest)
+      .mockResolvedValueOnce({ shift } as never)
+      .mockResolvedValueOnce({ warehouses } as never)
+      .mockResolvedValueOnce({ commercial_enabled: false, authorization: null } as never);
+    await render("stale", null);
+    const urls = vi.mocked(apiRequest).mock.calls.map(([url]) => String(url));
+    expect(urls.filter(url => url.endsWith("/branches"))).toHaveLength(0);
+    expect(urls.filter(url => url.endsWith(`/branches/${BRANCH}/warehouses`))).toHaveLength(1);
+    expect(urls.filter(url => url.endsWith(`/branches/${BRANCH}/fx-contingency`))).toHaveLength(1);
+    const lookup = container.querySelector("[data-locked-branch]");
+    expect(lookup?.getAttribute("data-locked-branch")).toBe(BRANCH);
+    expect(lookup?.getAttribute("data-locked-warehouse")).toBe(WAREHOUSE);
+    expect(lookup?.getAttribute("data-fx-override")).toBe("provided");
+  });
+
   it("keeps the recovered draft notice and selected warehouse when the BCV rate arrives", async () => {
     const draftKey = `micro-app:sales:draft:${ORG}:shift-1:${WAREHOUSE}`;
     window.sessionStorage.setItem(draftKey, JSON.stringify({

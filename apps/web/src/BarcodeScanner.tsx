@@ -5,9 +5,9 @@ import {
   type BarcodeDetectorConstructorLike, type BarcodeDetectorLike, type BarcodeScannerNavigatorLike,
 } from "./barcode-scanner";
 
-type Props = { onDetected: (code: string) => void; onClose: () => void };
+type Props = { onDetected: (code: string) => void; onClose: () => void; continuous?: boolean; statusMessage?: string; scanCount?: number };
 
-export default function BarcodeScanner({ onDetected, onClose }: Props) {
+export default function BarcodeScanner({ onDetected, onClose, continuous = false, statusMessage, scanCount = 0 }: Props) {
   const titleId=useId(), videoRef=useRef<HTMLVideoElement>(null);
   const cleanupRef=useRef<()=>void>(()=>undefined);
   const detectedRef=useRef(onDetected), closeRef=useRef(onClose);
@@ -69,6 +69,24 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
               const now=Date.now(),previous=lastAccepted.current;
               if(!shouldAcceptDetectedBarcode({candidate:code,lastAcceptedCode:previous?.code??null,lastAcceptedAtMs:previous?.at??null,nowMs:now}))continue;
               lastAccepted.current={code,at:now};
+              if(continuous){
+                try{
+                  const AudioContextConstructor=window.AudioContext;
+                  if(AudioContextConstructor){
+                    const audio=new AudioContextConstructor();
+                    void audio.resume().then(()=>{
+                      const oscillator=audio.createOscillator(),gain=audio.createGain();
+                      oscillator.frequency.value=880;gain.gain.setValueAtTime(0.08,audio.currentTime);
+                      gain.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+0.08);
+                      oscillator.connect(gain);gain.connect(audio.destination);
+                      oscillator.start();oscillator.stop(audio.currentTime+0.08);
+                      oscillator.onended=()=>{void audio.close().catch(()=>undefined);};
+                    }).catch(()=>{void audio.close().catch(()=>undefined);});
+                  }
+                }catch{/* Optional audio feedback. */}
+                try{navigator.vibrate?.(40);}catch{/* Optional haptic feedback. */}
+                detectedRef.current(code);continue;
+              }
               cleanup();detectedRef.current(code);return;
             }
           }).catch((reason:unknown)=>{
@@ -107,7 +125,10 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
           <span className="barcode-scanner-guide" aria-hidden="true"/>
         </div>
         <p className="barcode-scanner-message" role="status">{message}</p>
-        <button type="button" className="barcode-scanner-manual" onClick={close}>Cerrar</button>
+        {continuous && <div className="barcode-scanner-continuous-status" aria-live="polite">
+          <strong>Agregados: {scanCount}</strong>{statusMessage && <span>{statusMessage}</span>}
+        </div>}
+        <button type="button" className="barcode-scanner-manual" onClick={close}>{continuous ? "Listo" : "Cerrar"}</button>
       </>}
     </section>
   </div>;

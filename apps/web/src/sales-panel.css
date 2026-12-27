@@ -147,3 +147,5 @@
 }
 
 .sales-auto-add-toggle{display:flex;align-items:center;gap:.55rem;margin:0 0 .8rem;padding:.65rem .8rem;border:1px solid var(--border-color, #d8dee8);border-radius:.65rem;font-size:.9rem;font-weight:600;color:var(--text-color, #243247)}.sales-auto-add-toggle input{width:1.05rem;height:1.05rem;accent-color:var(--accent, #2457a6)}
+
+.barcode-scanner-continuous-status{display:grid;gap:.2rem;padding:.55rem .7rem;border-radius:.6rem;background:#f3f7f3;color:var(--petrol-dark);font-size:.72rem}.barcode-scanner-continuous-status span{color:var(--muted);font-size:.68rem}

@@ -115,6 +115,7 @@ export default function SalesPanel({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [autoAddOnScan, setAutoAddOnScan] = useState(() => { try { return window.localStorage.getItem("micro-app:sales:auto-add-on-scan:" + organizationId) !== "false"; } catch { return true; } });
+  const [continuousScan, setContinuousScan] = useState(() => { try { return window.localStorage.getItem("micro-app:sales:continuous-scan:" + organizationId) === "true"; } catch { return false; } });
   const [receipt, setReceipt] = useState<SaleReceipt | null>(null);
   const [fxState, setFxState] = useState<FxPanelState | null>(null);
   const [fxRefreshVersion, setFxRefreshVersion] = useState(0);
@@ -133,6 +134,7 @@ export default function SalesPanel({
   const base = `/api/orgs/${encodeURIComponent(organizationId)}`;
   const shiftId = shift?.id ?? shift?.shift_id ?? shift?.branch_id ?? null;
   useEffect(() => { try { window.localStorage.setItem("micro-app:sales:auto-add-on-scan:" + organizationId, String(autoAddOnScan)); } catch { /* Storage may be unavailable. */ } }, [autoAddOnScan, organizationId]);
+  useEffect(() => { try { window.localStorage.setItem("micro-app:sales:continuous-scan:" + organizationId, String(continuousScan)); } catch { /* Storage may be unavailable. */ } }, [continuousScan, organizationId]);
 
   const draftKey = salesDraftKey(organizationId, shiftId, warehouseId);
   const bcvAvailable = exchangeRateStatus === "current" && exchangeRate !== null;
@@ -580,6 +582,7 @@ export default function SalesPanel({
             <div className="sales-workspace">
               <div className="sales-products">
               <label className="sales-auto-add-toggle"><input type="checkbox" checked={autoAddOnScan} onChange={(event) => setAutoAddOnScan(event.target.checked)} /> Agregar automático al escanear</label>
+              {autoAddOnScan && <label className="sales-auto-add-toggle"><input type="checkbox" checked={continuousScan} onChange={(event) => setContinuousScan(event.target.checked)} /> Mantener cámara abierta (escaneo continuo)</label>}
               <QuickProductLookup
                 organizationId={organizationId}
                 exchangeRate={exchangeRate}
@@ -590,11 +593,12 @@ export default function SalesPanel({
                 resetSignal={lookupReset}
                 selectLabel="+ Agregar"
                 autoAddOnScan={autoAddOnScan}
+                continuousScan={autoAddOnScan && continuousScan}
                 onScanAdd={addProduct}
                 onSelect={addProduct}
               /></div>
 
-              <aside className="sales-checkout">
+              <aside className="sales-checkout" id="sales-checkout-panel" tabIndex={-1}>
                 <div className="sales-cart-heading"><div><p className="eyebrow">RESUMEN DE VENTA</p><h2>Carrito</h2></div><span>{cart.length} {cart.length === 1 ? "producto" : "productos"}</span></div>
                 {cart.length === 0 ? <div className="sales-cart-empty"><strong>Tu carrito está vacío</strong><span>Busca un producto y pulsa “+ Agregar”.</span></div> : (
                   <div className="sales-cart-lines">
@@ -629,6 +633,16 @@ export default function SalesPanel({
                 {canConvert && cart.length > 0 && !paymentMatches && <small className="sales-disabled-reason">Completa los pagos hasta cubrir exactamente el total en una sola moneda.</small>}
               </aside>
             </div>
+            {cart.length > 0 && !receipt && <div className="sales-mobile-summary">
+              <div><span>{cart.reduce((sum, line) => sum + quantityUnits(line.quantity), 0n) / 1000n} unidades · {cart.length} líneas</span><strong>Subtotal {usd(computed.subtotalUsd)}</strong><strong>Total {computed.totalVes === null ? "No disponible" : ves(computed.totalVes)}</strong></div>
+              <button type="button" onClick={() => {
+                const target = document.getElementById("sales-checkout-panel");
+                if (!target) return;
+                const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+                target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+                target.focus({ preventScroll: true });
+              }}>Ir a cobrar</button>
+            </div>}
           )}
         </>
       )}

@@ -3,8 +3,9 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import QuickProductLookup from "./QuickProductLookup";
-vi.mock("./BarcodeScanner",()=>({default:({onDetected,onClose}:{onDetected:(code:string)=>void;onClose:()=>void})=>
+vi.mock("./BarcodeScanner",()=>({default:({onDetected,onClose,scanCount,statusMessage}:{onDetected:(code:string)=>void;onClose:()=>void;scanCount?:number;statusMessage?:string})=>
  createElement("div",{role:"dialog","aria-modal":"true"},
+  createElement("p",{"aria-live":"polite"},`Agregados: ${scanCount ?? 0} ${statusMessage ?? ""}`),
   createElement("button",{type:"button",onClick:()=>onDetected("750123")},"Simular lectura"),
   createElement("button",{type:"button",onClick:onClose},"Cerrar"))}));
 let container:HTMLDivElement,root:Root;
@@ -12,7 +13,7 @@ const ORG="11111111-2222-4333-8444-555555555555",BRANCH="22222222-3333-4444-8555
 const product={product_id:"00000000-0000-4000-8000-000000000001",is_active:true,sku:"SKU-1",barcode:"750123",name:"Café molido",unit:"bolsa",quantity_mode:"fractional",price_usd:"4.2500",available_quantity:"0.000",cost_usd:"0.7500"};
 const json=(body:unknown)=>new Response(JSON.stringify(body),{status:200,headers:{"Content-Type":"application/json"}});
 const settle=()=>act(async()=>{await new Promise(r=>setTimeout(r,0));});
-async function render(status:"current"|"stale"|"unavailable",rate:string|null,options:{autoAddOnScan?:boolean;onScanAdd?:(value:unknown)=>void}={}){await act(async()=>{root.render(<QuickProductLookup organizationId={ORG} exchangeRate={rate} exchangeRateStatus={status} {...options}/>);});await settle();await settle();}
+async function render(status:"current"|"stale"|"unavailable",rate:string|null,options:{autoAddOnScan?:boolean;continuousScan?:boolean;onScanAdd?:(value:unknown)=>boolean|void}={}){await act(async()=>{root.render(<QuickProductLookup organizationId={ORG} exchangeRate={rate} exchangeRateStatus={status} {...options}/>);});await settle();await settle();}
 async function search(){const input=container.querySelector<HTMLInputElement>("#quick-product-search");if(!input)throw Error("lookup input missing");const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")?.set;await act(async()=>{setter?.call(input,"750123");input.dispatchEvent(new Event("input",{bubbles:true}));});await act(async()=>{await new Promise(r=>setTimeout(r,220));});await settle();}
 beforeEach(()=>{container=document.createElement("div");document.body.appendChild(container);root=createRoot(container);window.localStorage.clear();vi.stubGlobal("fetch",vi.fn());});
 afterEach(async()=>{vi.useRealTimers();await act(async()=>root.unmount());container.remove();vi.unstubAllGlobals();window.localStorage.clear();});
@@ -213,6 +214,28 @@ describe("QuickProductLookup",()=>{
   expect(onScanAdd).toHaveBeenCalledTimes(1);
   expect(container.querySelector<HTMLInputElement>("#quick-product-search")!.value).toBe("750123");
   expect(container.textContent).toContain("no se agregó");
+ });
+
+ it("processes continuous scans FIFO despite a slow first response and counts only successful additions",async()=>{
+  const onScanAdd=vi.fn();
+  let resolveFirst:((response:Response)=>void)|undefined,resolveSecond:((response:Response)=>void)|undefined;
+  vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
+   .mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]}))
+   .mockImplementationOnce(()=>new Promise<Response>(resolve=>{resolveFirst=resolve;}))
+   .mockImplementationOnce(()=>new Promise<Response>(resolve=>{resolveSecond=resolve;}));
+  await render("current","36.50000000",{autoAddOnScan:true,continuousScan:true,onScanAdd});
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  const scan=container.querySelector<HTMLButtonElement>('[role="dialog"] button')!;
+  await act(async()=>{scan.click();scan.click();});
+  expect(fetch).toHaveBeenCalledTimes(3);
+  await act(async()=>{resolveFirst?.(json({items:[{...product,available_quantity:"2.000"}],nextCursor:null,limit:30}));});
+  await settle();
+  expect(fetch).toHaveBeenCalledTimes(4);
+  await act(async()=>{resolveSecond?.(json({items:[{...product,price_usd:"0.0000",available_quantity:"2.000"}],nextCursor:null,limit:30}));});
+  await settle();
+  expect(onScanAdd).toHaveBeenCalledTimes(1);
+  expect(container.textContent).toContain("Agregados: 1");
+  expect(container.textContent).toContain("no tiene un precio válido (> 0)");
  });
 
 });

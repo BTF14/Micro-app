@@ -24,13 +24,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10.34.9
       - name: Install locked workspace dependencies
@@ -57,7 +57,7 @@ jobs:
           apps/web/e2e/visual-tour.spec.ts
       - name: Upload visual tour screenshots
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-tour-screenshots-${{ github.run_id }}
           path: apps/web/test-results/visual-tour/
@@ -65,7 +65,7 @@ jobs:
           retention-days: 7
       - name: Upload Playwright report and traces on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-e2e-failure-${{ github.run_id }}
           path: |
@@ -105,20 +105,20 @@ jobs:
       E2E_RATE_LIMIT_PEPPER: disposable-fullstack-e2e-rate-limit-pepper
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10.34.9
       - name: Install locked workspace dependencies
         run: pnpm install --frozen-lockfile
       - name: Install ephemeral PostgreSQL test driver
         run: |
-          npm install --prefix /tmp/micro-app-test-deps --no-save --no-package-lock pg @types/pg
+          npm install --prefix /tmp/micro-app-test-deps --no-save --no-package-lock pg@8.23.1 @types/pg@8.23.1
           mkdir -p node_modules/@types
           ln -s /tmp/micro-app-test-deps/node_modules/pg node_modules/pg
           ln -s /tmp/micro-app-test-deps/node_modules/@types/pg node_modules/@types/pg
@@ -228,7 +228,7 @@ jobs:
             apps/web/e2e/real-fullstack-commerce.spec.ts
       - name: Upload full-stack Playwright report and API harness log on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: real-fullstack-commerce-e2e-failure-${{ github.run_id }}
           path: |

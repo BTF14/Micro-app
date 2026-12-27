@@ -37,7 +37,7 @@ jobs:
       RUNTIME_DATABASE_URL: postgres://microapp_runtime:runtime-test-only@localhost:5432/microapp_test
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test bounded apt retry helper
         run: bash .github/scripts/test-apt-retry.sh
       - name: Install PostgreSQL client
@@ -294,7 +294,7 @@ jobs:
       MIGRATION_DATABASE_URL: postgres://microapp_migrator:migrator-test-only@localhost:5432/microapp_role_membership_test
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install PostgreSQL client
         run: |
           bash scripts/ci/apt-retry.sh update

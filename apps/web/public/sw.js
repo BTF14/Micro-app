@@ -5,11 +5,21 @@ self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
  if(request.method!=="GET"||url.origin!==self.location.origin||url.searchParams.has("auth_error")||/^\/(?:api|auth)(?:\/|$)/.test(url.pathname))return;
  if(request.mode==="navigate"){event.respondWith((async()=>{try{return await fetch(request);}catch{const cached=await caches.match("/index.html",{cacheName:CACHE_NAME});return cached||Response.error();}})());return;}
- const shell=url.pathname.startsWith("/assets/")||url.pathname==="/manifest.webmanifest"||url.pathname==="/favicon.svg"||/^\/icon-[^/]+\.png$/.test(url.pathname)||url.pathname==="/apple-touch-icon.png";
- if(!shell)return;
+ const hashedAsset=url.pathname.startsWith("/assets/");
+ const staleWhileRevalidate=url.pathname==="/manifest.webmanifest"||url.pathname==="/favicon.svg"||/^\/icon-[^/]+\.png$/.test(url.pathname)||url.pathname==="/apple-touch-icon.png";
+ if(!hashedAsset&&!staleWhileRevalidate)return;
  const cachePromise=caches.open(CACHE_NAME);
- const update=fetch(request).then(async response=>{if(response.ok&&response.type==="basic")await(await cachePromise).put(request,response.clone());return response;});
+ const update=()=>fetch(request).then(async response=>{if(response.ok&&response.type==="basic")await(await cachePromise).put(request,response.clone());return response;});
+ if(hashedAsset){
+  event.respondWith(cachePromise.then(async cache=>{
+   const hit=await cache.match(request);
+   if(hit)return hit;
+   return update();
+  }).catch(()=>Response.error()));
+  return;
+ }
+ const refresh=update();
  const cached=cachePromise.then(cache=>cache.match(request));
- event.waitUntil(update.then(()=>undefined).catch(()=>undefined));
- event.respondWith(cached.then(hit=>hit||update).catch(()=>Response.error()));
+ event.waitUntil(refresh.then(()=>undefined).catch(()=>undefined));
+ event.respondWith(cached.then(hit=>hit||refresh).catch(()=>Response.error()));
 });

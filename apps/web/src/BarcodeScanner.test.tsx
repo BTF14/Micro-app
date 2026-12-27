@@ -34,6 +34,21 @@ afterEach(async()=>{
  vi.restoreAllMocks();vi.unstubAllGlobals();Reflect.deleteProperty(window,"BarcodeDetector");
 });
 describe("BarcodeScanner",()=>{
+ it("traps Tab navigation inside the dialog and restores focus to the opener on close",async()=>{
+  const opener=document.createElement("button");
+  opener.type="button";opener.textContent="Abrir escáner";document.body.appendChild(opener);opener.focus();
+  await mount();
+  const buttons=container.querySelectorAll<HTMLButtonElement>('[role="dialog"] button');
+  expect(document.activeElement).toBe(buttons[0]);
+  await act(async()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"Tab",shiftKey:true,bubbles:true,cancelable:true})));
+  expect(document.activeElement).toBe(buttons[buttons.length-1]);
+  await act(async()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"Tab",bubbles:true,cancelable:true})));
+  expect(document.activeElement).toBe(buttons[0]);
+  await act(async()=>buttons[0]!.click());
+  expect(closed).toHaveBeenCalledTimes(1);
+  expect(document.activeElement).toBe(opener);
+  opener.remove();
+ });
  it("falls back without camera when secure context is missing",async()=>{
   Object.defineProperty(window,"isSecureContext",{configurable:true,value:false});await mount();
   expect(container.textContent).toContain("conexión segura");expect(getUserMedia).not.toHaveBeenCalled();

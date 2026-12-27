@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseInventoryImportCsv } from "./inventory-import";
 
@@ -82,4 +83,11 @@ describe("inventory import CSV parser", () => {
     expect(parsed.errors.some((error) => error.code === "DUPLICATE_SKU")).toBe(true);
   });
 
+});
+describe("inventory import snapshot token secret", () => {
+  it("uses only GOOGLE_CLIENT_SECRET and never falls back to DATABASE_URL", () => {
+    const source = readFileSync(new URL("./inventory-import.ts", import.meta.url), "utf8");
+    expect(source.match(/const secret = c\\.env\\.GOOGLE_CLIENT_SECRET\\?\\.trim\\(\\);/g)).toHaveLength(2);
+    expect(source).not.toContain("GOOGLE_CLIENT_SECRET?.trim() || c.env.DATABASE_URL");
+  });
 });

@@ -162,6 +162,8 @@ export default function SalesPanel({
   const manualFxAcknowledged = activeManualFx !== null && usingManualFx && manualFxAcknowledgedRate === activeManualFx.rate;
   const effectiveRate = bcvAvailable ? exchangeRate : activeManualFx !== null && usingManualFx ? activeManualFx.rate : null;
   const canConvert = effectiveRate !== null;
+  // SalesPanel loads this state for the active shift branch and clears it on branch changes.
+  const branchFx = shift?.branch_id ? fxState : null;
 
   const computed = useMemo(() => {
     if (cart.length === 0) {
@@ -610,6 +612,7 @@ export default function SalesPanel({
                 exchangeRateEffectiveDate={exchangeRateEffectiveDate}
                 lockedBranchId={shift.branch_id}
                 lockedWarehouseId={warehouseId}
+                fxStateOverride={branchFx}
                 resetSignal={lookupReset}
                 selectLabel="+ Agregar"
                 autoAddOnScan={autoAddOnScan}

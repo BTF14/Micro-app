@@ -13,7 +13,7 @@ const ORG="11111111-2222-4333-8444-555555555555",BRANCH="22222222-3333-4444-8555
 const product={product_id:"00000000-0000-4000-8000-000000000001",is_active:true,sku:"SKU-1",barcode:"750123",name:"Café molido",unit:"bolsa",quantity_mode:"fractional",price_usd:"4.2500",available_quantity:"0.000",cost_usd:"0.7500"};
 const json=(body:unknown)=>new Response(JSON.stringify(body),{status:200,headers:{"Content-Type":"application/json"}});
 const settle=()=>act(async()=>{await new Promise(r=>setTimeout(r,0));});
-async function render(status:"current"|"stale"|"unavailable",rate:string|null,options:{autoAddOnScan?:boolean;continuousScan?:boolean;onScanAdd?:(value:unknown)=>boolean|void}={}){await act(async()=>{root.render(<QuickProductLookup organizationId={ORG} exchangeRate={rate} exchangeRateStatus={status} {...options}/>);});await settle();await settle();}
+async function render(status:"current"|"stale"|"unavailable",rate:string|null,options:{autoAddOnScan?:boolean;continuousScan?:boolean;onScanAdd?:(value:unknown)=>boolean|void;lockedBranchId?:string;lockedWarehouseId?:string;fxStateOverride?:{commercial_enabled:boolean;authorization:{id:string;rate:string;expires_at:string}|null}|null}={}){await act(async()=>{root.render(<QuickProductLookup organizationId={ORG} exchangeRate={rate} exchangeRateStatus={status} {...options}/>);});await settle();await settle();}
 async function search(){const input=container.querySelector<HTMLInputElement>("#quick-product-search");if(!input)throw Error("lookup input missing");const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")?.set;await act(async()=>{setter?.call(input,"750123");input.dispatchEvent(new Event("input",{bubbles:true}));});await act(async()=>{await new Promise(r=>setTimeout(r,220));});await settle();}
 beforeEach(()=>{container=document.createElement("div");document.body.appendChild(container);root=createRoot(container);window.localStorage.clear();vi.stubGlobal("fetch",vi.fn());});
 afterEach(async()=>{vi.useRealTimers();await act(async()=>root.unmount());container.remove();vi.unstubAllGlobals();window.localStorage.clear();});
@@ -35,6 +35,8 @@ describe("QuickProductLookup",()=>{
   vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]})).mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]})).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
   await render("current","36.50000000");expect(document.activeElement).toBe(container.querySelector("#quick-product-search"));await search();expect(container.textContent).toContain("Café molido");expect(container.textContent).toContain("US$ 4,25");expect(container.textContent).toContain("Bs. 155,13");expect(container.textContent).toContain("Agotado");expect(container.textContent).not.toContain("0,75");expect(container.textContent).not.toContain("cost_usd");
   const url=String(vi.mocked(fetch).mock.calls[2]?.[0]);expect(url).toContain("limit=30");expect(url).toContain("active_only=true");expect(url).toContain("sort=relevance");
+  expect(fetch).toHaveBeenCalledTimes(3);
+  expect(vi.mocked(fetch).mock.calls.slice(0,2).map(call=>String(call[0]))).toEqual([expect.stringContaining("/branches"),expect.stringContaining("/warehouses")]);
  });
  it.each(["stale","unavailable"] as const)("does not convert with %s BCV status",async status=>{
   vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]})).mockResolvedValueOnce(json({warehouses:[{id:WAREHOUSE,code:"main",name:"Principal",is_active:true}]})).mockResolvedValueOnce(json({commercial_enabled:false,authorization:null})).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
@@ -84,6 +86,32 @@ describe("QuickProductLookup",()=>{
   await render("unavailable",null);expect(container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")?.disabled).toBe(true);
  });
 
+ it("skips branch, warehouse and contingency fetches with locked scope and a null FX override while search and scan remain enabled",async()=>{
+  vi.mocked(fetch).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30})).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
+  await render("unavailable",null,{lockedBranchId:BRANCH,lockedWarehouseId:WAREHOUSE,fxStateOverride:null});
+  expect(container.querySelector<HTMLInputElement>("#quick-product-search")?.disabled).toBe(false);
+  expect(container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")?.disabled).toBe(false);
+  expect(container.textContent).not.toContain("Esta sucursal no tiene almacenes activos.");
+  await search();
+  expect(container.textContent).toContain("Café molido");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain("/inventory?");
+  await act(async()=>container.querySelector<HTMLButtonElement>(".quick-lookup-scan-button")!.click());
+  await act(async()=>container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click());
+  await settle();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain("/inventory?");
+ });
+ it("uses a supplied active contingency rate without fetching FX when the BCV rate is unavailable",async()=>{
+  const expiresAt=new Date(Date.now()+60*60*1000).toISOString();
+  vi.mocked(fetch).mockResolvedValueOnce(json({items:[product],nextCursor:null,limit:30}));
+  await render("unavailable",null,{lockedBranchId:BRANCH,lockedWarehouseId:WAREHOUSE,fxStateOverride:{commercial_enabled:true,authorization:{id:"fx-override",rate:"50.00000000",expires_at:expiresAt}}});
+  await search();
+  expect(container.textContent).toContain("Bs. 212,50");
+  expect(container.textContent).toContain("tasa manual de contingencia (no oficial BCV)");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain("/inventory?");
+ });
  it("uses an active branch contingency rate when the BCV rate is unavailable",async()=>{
   const expiresAt=new Date(Date.now()+60*60*1000).toISOString();
   vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))
@@ -95,6 +123,12 @@ describe("QuickProductLookup",()=>{
   expect(container.textContent).toContain("tasa manual de contingencia (no oficial BCV)");
   expect(container.querySelector(".quick-lookup-fx-warning")).not.toBeNull();
   expect(container.textContent).toContain("Válida hasta");
+  expect(fetch).toHaveBeenCalledTimes(4);
+  expect(vi.mocked(fetch).mock.calls.slice(0,3).map(call=>String(call[0]))).toEqual([
+   expect.stringContaining("/branches"),
+   expect.stringContaining("/warehouses"),
+   expect.stringContaining("/fx-contingency"),
+  ]);
  });
  it("ignores an expired branch contingency authorization",async()=>{
   vi.mocked(fetch).mockResolvedValueOnce(json({branches:[{id:BRANCH,name:"Central",slug:"central"}]}))

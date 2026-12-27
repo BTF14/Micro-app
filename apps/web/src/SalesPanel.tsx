@@ -610,6 +610,7 @@ export default function SalesPanel({
                 exchangeRateEffectiveDate={exchangeRateEffectiveDate}
                 lockedBranchId={shift.branch_id}
                 lockedWarehouseId={warehouseId}
+                fxStateOverride={fxState?.branchId === shift.branch_id ? fxState.data : null}
                 resetSignal={lookupReset}
                 selectLabel="+ Agregar"
                 autoAddOnScan={autoAddOnScan}

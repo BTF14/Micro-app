@@ -73,7 +73,7 @@ jobs:
           --health-retries 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test remote encrypted backup readback checksum and tamper rejection
         shell: bash
         run: bash scripts/tests/test_backup_git_remote.sh
@@ -123,7 +123,7 @@ jobs:
           --health-retries 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test bounded apt retry helper
         run: bash .github/scripts/test-apt-retry.sh
       - name: Install age and PostgreSQL 18 client wrappers
@@ -138,7 +138,7 @@ jobs:
         run: bash scripts/dr_drill_simulation.sh
       - name: Upload synthetic DR drill report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: synthetic-dr-drill-report
           path: dr-drill-report/
@@ -169,7 +169,7 @@ jobs:
           --health-retries 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test bounded apt retry helper
         run: bash .github/scripts/test-apt-retry.sh
       - name: Install age and PostgreSQL 18 client wrappers

@@ -36,7 +36,7 @@ jobs:
       EXPECTED_PROJECT_ID: restless-fire-99110035
     steps:
       - name: Checkout trusted runner from main
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: true

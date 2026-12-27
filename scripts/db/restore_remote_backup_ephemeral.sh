@@ -241,7 +241,7 @@ else
   if [[ "$ledger_profile" == "bcv-0035" || "$ledger_profile" == "bcv-0036" || "$ledger_profile" == "bcv-0037" ]]; then
     psql "$RESTORE_ADMIN_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0035_bcv_sync_applicability_preflight.assertions.sql"
   fi
-  if [[ "$ledger_profile" == "bcv-0036" ]]; then
+  if [[ "$ledger_profile" == "bcv-0036" || "$ledger_profile" == "bcv-0037" ]]; then
     psql "$RESTORE_ADMIN_URL" -X -v ON_ERROR_STOP=1 -f "$source_migrations_dir/0036_catalog_search_and_sort_indexes.assertions.sql"
   fi
   if [[ "$ledger_profile" == "bcv-0037" ]]; then

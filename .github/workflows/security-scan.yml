@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Initial baseline is non-blocking while findings and lockfile coverage
       # are reviewed. Includes secret detection. Do not scan container images:
       # this app targets Workers.
       - name: Scan repository with Trivy

@@ -61,32 +61,6 @@ beforeEach(() => {
   vi.mocked(apiRequest).mockReset();
   vi.stubGlobal("crypto", { ...crypto, randomUUID: vi.fn(() => "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee") });
 
-  it("shows the mobile cart summary only while a sale has cart lines and persists continuous scanning disabled by default", async () => {
-    vi.mocked(apiRequest).mockResolvedValueOnce({ shift } as never).mockResolvedValueOnce({ warehouses } as never);
-    await render();
-    expect(container.querySelector(".sales-mobile-summary")).toBeNull();
-    const toggles = container.querySelectorAll<HTMLInputElement>(".sales-auto-add-toggle input");
-    expect(toggles[0]?.checked).toBe(true);
-    expect(toggles[1]?.checked).toBe(false);
-    await act(async () => { click("Agregar producto A"); });
-    expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("1 unidades · 1 líneas");
-    expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("Subtotal US$");
-    expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("Total Bs.");
-    expect(container.querySelector("#sales-checkout-panel")).not.toBeNull();
-  });
-
-  it("persists the continuous scan toggle per organization and hides it when automatic add is disabled", async () => {
-    vi.mocked(apiRequest).mockResolvedValueOnce({ shift } as never).mockResolvedValueOnce({ warehouses } as never);
-    await render();
-    const toggles = container.querySelectorAll<HTMLInputElement>(".sales-auto-add-toggle input");
-    expect(toggles[1]?.checked).toBe(false);
-    await act(async () => { toggles[1]!.click(); });
-    await settle();
-    expect(window.localStorage.getItem("micro-app:sales:continuous-scan:" + ORG)).toBe("true");
-    await act(async () => { toggles[0]!.click(); });
-    expect(container.querySelectorAll(".sales-auto-add-toggle input")).toHaveLength(1);
-  });
-
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -599,6 +573,32 @@ describe("SalesPanel", () => {
     await settle();
     expect(toggle!.checked).toBe(false);
     expect(window.localStorage.getItem("micro-app:sales:auto-add-on-scan:" + ORG)).toBe("false");
+  });
+
+  it("shows the mobile cart summary only while a sale has cart lines and persists continuous scanning disabled by default", async () => {
+    vi.mocked(apiRequest).mockResolvedValueOnce({ shift } as never).mockResolvedValueOnce({ warehouses } as never);
+    await render();
+    expect(container.querySelector(".sales-mobile-summary")).toBeNull();
+    const toggles = container.querySelectorAll<HTMLInputElement>(".sales-auto-add-toggle input");
+    expect(toggles[0]?.checked).toBe(true);
+    expect(toggles[1]?.checked).toBe(false);
+    await act(async () => { click("Agregar producto A"); });
+    expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("1 unidades · 1 líneas");
+    expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("Subtotal US$");
+    expect(container.querySelector(".sales-mobile-summary")?.textContent).toContain("Total Bs.");
+    expect(container.querySelector("#sales-checkout-panel")).not.toBeNull();
+  });
+
+  it("persists the continuous scan toggle per organization and hides it when automatic add is disabled", async () => {
+    vi.mocked(apiRequest).mockResolvedValueOnce({ shift } as never).mockResolvedValueOnce({ warehouses } as never);
+    await render();
+    const toggles = container.querySelectorAll<HTMLInputElement>(".sales-auto-add-toggle input");
+    expect(toggles[1]?.checked).toBe(false);
+    await act(async () => { toggles[1]!.click(); });
+    await settle();
+    expect(window.localStorage.getItem("micro-app:sales:continuous-scan:" + ORG)).toBe("true");
+    await act(async () => { toggles[0]!.click(); });
+    expect(container.querySelectorAll(".sales-auto-add-toggle input")).toHaveLength(1);
   });
 
 });

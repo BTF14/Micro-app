@@ -28,23 +28,6 @@ beforeEach(()=>{
  vi.stubGlobal("requestAnimationFrame",(callback:FrameRequestCallback)=>{nextFrame=callback;return 1;});
  vi.stubGlobal("cancelAnimationFrame",vi.fn());
  getUserMedia=vi.fn(async(_constraints?:MediaStreamConstraints)=>stream());
- it("keeps the camera open in continuous mode, displays session status, enforces cooldown and closes with Listo",async()=>{
-  vi.spyOn(Date,"now").mockReturnValue(10000);
-  await act(async()=>root.render(<BarcodeScanner onDetected={detected} onClose={closed} continuous scanCount={2} statusMessage="Producto agregado."/>));await settle();
-  const video=container.querySelector("video")!;Object.defineProperty(video,"readyState",{configurable:true,value:4});
-  await act(async()=>{nextFrame?.(0);await new Promise(resolve=>setTimeout(resolve,0));});
-  expect(detected).toHaveBeenCalledTimes(1);expect(closed).not.toHaveBeenCalled();expect(track.stop).not.toHaveBeenCalled();
-  expect(container.textContent).toContain("Agregados: 2");expect(container.textContent).toContain("Producto agregado.");
-  vi.mocked(Date.now).mockReturnValue(11000);
-  await act(async()=>{nextFrame?.(0);await new Promise(resolve=>setTimeout(resolve,0));});
-  expect(detected).toHaveBeenCalledTimes(1);
-  vi.mocked(Date.now).mockReturnValue(11501);
-  await act(async()=>{nextFrame?.(0);await new Promise(resolve=>setTimeout(resolve,0));});
-  expect(detected).toHaveBeenCalledTimes(2);expect(closed).not.toHaveBeenCalled();
-  await act(async()=>container.querySelector<HTMLButtonElement>(".barcode-scanner-manual")!.click());
-  expect(closed).toHaveBeenCalledTimes(1);expect(track.stop).toHaveBeenCalledTimes(1);expect(secondTrack.stop).toHaveBeenCalledTimes(1);
- });
-
 });
 afterEach(async()=>{
  await act(async()=>root.unmount());container.remove();document.body.innerHTML="";
@@ -112,6 +95,23 @@ describe("BarcodeScanner",()=>{
   expect(container.textContent).toContain("La cámara está siendo utilizada");
   expect(container.textContent).not.toContain("NotReadableError");
   expect(track.stop).toHaveBeenCalledTimes(2);expect(secondTrack.stop).toHaveBeenCalledTimes(2);
+ });
+
+ it("keeps the camera open in continuous mode, displays session status, enforces cooldown and closes with Listo",async()=>{
+  vi.spyOn(Date,"now").mockReturnValue(10000);
+  await act(async()=>root.render(<BarcodeScanner onDetected={detected} onClose={closed} continuous scanCount={2} statusMessage="Producto agregado."/>));await settle();
+  const video=container.querySelector("video")!;Object.defineProperty(video,"readyState",{configurable:true,value:4});
+  await act(async()=>{nextFrame?.(0);await new Promise(resolve=>setTimeout(resolve,0));});
+  expect(detected).toHaveBeenCalledTimes(1);expect(closed).not.toHaveBeenCalled();expect(track.stop).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("Agregados: 2");expect(container.textContent).toContain("Producto agregado.");
+  vi.mocked(Date.now).mockReturnValue(11000);
+  await act(async()=>{nextFrame?.(0);await new Promise(resolve=>setTimeout(resolve,0));});
+  expect(detected).toHaveBeenCalledTimes(1);
+  vi.mocked(Date.now).mockReturnValue(11501);
+  await act(async()=>{nextFrame?.(0);await new Promise(resolve=>setTimeout(resolve,0));});
+  expect(detected).toHaveBeenCalledTimes(2);expect(closed).not.toHaveBeenCalled();
+  await act(async()=>container.querySelector<HTMLButtonElement>(".barcode-scanner-manual")!.click());
+  expect(closed).toHaveBeenCalledTimes(1);expect(track.stop).toHaveBeenCalledTimes(1);expect(secondTrack.stop).toHaveBeenCalledTimes(1);
  });
 
 });

@@ -143,8 +143,6 @@ export default function QuickProductLookup({
     setBranches([]);
     setBranchId(lockedBranchId ?? "");
     setBranchesLoaded(false);
-    resetContinuousSession();
-    setScannerOpen(false);
     setWarehouses([]);
     setWarehouseId("");
     setWarehousesLoaded(false);

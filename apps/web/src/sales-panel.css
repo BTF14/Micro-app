@@ -141,9 +141,18 @@
   body:has(.sales-receipt) *{visibility:hidden!important}
   body:has(.sales-receipt) .sidebar,body:has(.sales-receipt) .topbar,body:has(.sales-receipt) .sales-heading,body:has(.sales-receipt) .sales-receipt-actions{display:none!important}
   body:has(.sales-receipt) .sales-receipt,body:has(.sales-receipt) .sales-receipt *{visibility:visible!important}
-  body:has(.sales-receipt) .sales-receipt{position:absolute!important;inset:0 auto auto 0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#111!important;break-inside:avoid}
+  body:has(.sales-receipt) .sales-receipt{position:static!important;inset:auto!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#111!important;break-inside:auto}
   body:has(.sales-receipt) .sales-receipt .sales-receipt-disclaimer{background:#fff!important;color:#111!important;border:1px solid #777!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body:has(.sales-receipt) .sales-receipt-number{background:#fff!important;border:1px solid #ddd}
+  body:has(.sales-receipt) .app-shell,
+  body:has(.sales-receipt) .main-panel,
+  body:has(.sales-receipt) .page-content,
+  body:has(.sales-receipt) .sales-panel{display:block!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important}
+  body:has(.sales-receipt) .main-footer,
+  body:has(.sales-receipt) .sales-mobile-summary{display:none!important}
+  body:has(.sales-receipt) .sales-receipt-lines>div,
+  body:has(.sales-receipt) .sales-receipt-payments>div,
+  body:has(.sales-receipt) .sales-receipt-totals>div{break-inside:avoid;page-break-inside:avoid}
 }
 
 .sales-auto-add-toggle{display:flex;align-items:center;gap:.55rem;margin:0 0 .8rem;padding:.65rem .8rem;border:1px solid var(--border-color, #d8dee8);border-radius:.65rem;font-size:.9rem;font-weight:600;color:var(--text-color, #243247)}.sales-auto-add-toggle input{width:1.05rem;height:1.05rem;accent-color:var(--accent, #2457a6)}
@@ -216,7 +225,7 @@
   body:has(.sales-receipt[data-print-format="80mm"]) .sales-receipt,
   body:has(.sales-receipt[data-print-format="58mm"]) .sales-receipt{position:static!important;inset:auto!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#000!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;break-inside:auto!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body:has(.sales-receipt[data-print-format="80mm"]) .sales-receipt{width:76mm!important;padding:0!important;gap:2mm!important;font-size:8.5pt!important;line-height:1.25!important;font-variant-numeric:tabular-nums}
-  body:has(.sales-receipt[data-print-format="58mm"]) .sales-receipt{width:54mm!important;padding:0!important;gap:1.5mm!important;font-size:7.5pt!important;line-height:1.2!important;font-variant-numeric:tabular-nums}
+  body:has(.sales-receipt[data-print-format="58mm"]) .sales-receipt{width:48mm!important;margin:0 auto!important;padding:0!important;gap:1.5mm!important;font-size:7.5pt!important;line-height:1.2!important;font-variant-numeric:tabular-nums}
 
   body:has(.sales-receipt[data-print-format="80mm"]) .sales-receipt *,
   body:has(.sales-receipt[data-print-format="58mm"]) .sales-receipt *{box-sizing:border-box!important;max-width:100%;overflow-wrap:anywhere!important;color:#000!important;background:#fff!important;box-shadow:none!important}

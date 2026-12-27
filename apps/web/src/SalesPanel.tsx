@@ -579,6 +579,7 @@ export default function SalesPanel({
           {exchangeRateStatus === "scheduled" ? <p className="sales-alert warning" role="status">La tasa BCV fue publicada para {formatEffectiveDate(exchangeRateEffectiveDate)}, pero aún no es aplicable a la operación de hoy. No se habilita el cobro con esa tasa.</p> : !canConvert && <p className="sales-alert warning" role="alert">El cobro se habilita cuando exista una tasa BCV vigente o una contingencia autorizada y habilitada.</p>}
 
           {warehouseId && !receipt && (
+            <>
             <div className="sales-workspace">
               <div className="sales-products">
               <label className="sales-auto-add-toggle"><input type="checkbox" checked={autoAddOnScan} onChange={(event) => setAutoAddOnScan(event.target.checked)} /> Agregar automático al escanear</label>
@@ -643,6 +644,7 @@ export default function SalesPanel({
                 target.focus({ preventScroll: true });
               }}>Ir a cobrar</button>
             </div>}
+            </>
           )}
         </>
       )}

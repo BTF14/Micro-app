@@ -86,7 +86,7 @@ describe("inventory import CSV parser", () => {
 });
 describe("inventory import snapshot token secret", () => {
   it("uses only GOOGLE_CLIENT_SECRET and never falls back to DATABASE_URL", () => {
-    const source = readFileSync(new URL("./inventory-import.ts", import.meta.url), "utf8");
+    const source = readFileSync(new URL("./inventory-import.ts", import.meta.url).pathname, "utf8");
     expect(source.match(/const secret = c\.env\.GOOGLE_CLIENT_SECRET\?\.trim\(\);/g)).toHaveLength(2);
     expect(source).not.toContain("GOOGLE_CLIENT_SECRET?.trim() || c.env.DATABASE_URL");
   });

@@ -219,6 +219,15 @@ jobs:
           shred -u "backup-${STAMP}.dump" 2>/dev/null || rm -f "backup-${STAMP}.dump"
           test -s "backup-${STAMP}.dump.age"
 
+      - name: Limpiar volcado temporal sin cifrar si existiera
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${STAMP:-}" && -f "backup-${STAMP}.dump" ]]; then
+            shred -u "backup-${STAMP}.dump" 2>/dev/null || rm -f "backup-${STAMP}.dump"
+          fi
+
       - name: Subir el respaldo cifrado y aplicar retención
         env:
           GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}

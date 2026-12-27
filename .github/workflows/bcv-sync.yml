@@ -25,6 +25,9 @@ concurrency:
 jobs:
   sync:
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      issues: write
     environment: production-bcv-sync
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -84,6 +87,13 @@ jobs:
           echo "::warning::BCV sync failed with a transient error; starting one bounded recovery attempt."
           sleep 5
           pnpm --filter @micro-app/api exec vitest run src/bcv-node-runner.manual.test.ts
+      - name: Create or update alert issue on BCV sync failure
+        if: failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BCV_SYNC_JOB_STATUS: ${{ job.status }}
+        run: bash scripts/bcv_sync_failure_alert.sh
       - name: Summarize failed BCV sync without credentials
         if: failure()
         shell: bash

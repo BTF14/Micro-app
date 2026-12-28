@@ -1,4 +1,12 @@
 const CACHE_NAME="micro-app-shell-v1";
+const MAX_HASHED_ASSETS=40;
+const pruneHashedAssets=async cache=>{
+ try{
+  const keys=await cache.keys();
+  const assetKeys=keys.filter(entry=>new URL(entry.url).pathname.startsWith("/assets/"));
+  if(assetKeys.length>MAX_HASHED_ASSETS)await Promise.all(assetKeys.slice(0,assetKeys.length-MAX_HASHED_ASSETS).map(entry=>cache.delete(entry)));
+ }catch{/* ignore quota/cleanup errors */}
+};
 self.addEventListener("install",event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE_NAME);try{const response=await fetch("/index.html",{cache:"no-cache"});if(response.ok)await cache.put("/index.html",response);}catch{/* fallback will be populated on next successful install */}await self.skipWaiting();})()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{const names=await caches.keys();await Promise.all(names.filter(n=>n.startsWith("micro-app-shell-")&&n!==CACHE_NAME).map(n=>caches.delete(n)));await self.clients.claim();})()));
 self.addEventListener("fetch",event=>{
@@ -14,7 +22,12 @@ self.addEventListener("fetch",event=>{
   event.respondWith(cachePromise.then(async cache=>{
    const hit=await cache.match(request);
    if(hit)return hit;
-   return update();
+   const response=await fetch(request);
+   if(response.ok&&response.type==="basic"){
+    await cache.put(request,response.clone());
+    event.waitUntil(pruneHashedAssets(cache).catch(()=>undefined));
+   }
+   return response;
   }).catch(()=>Response.error()));
   return;
  }

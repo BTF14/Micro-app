@@ -752,16 +752,26 @@ describe.skipIf(!isDisposableCheckoutDatabase || !isDisposableBcvProducerDatabas
     ]);
 
     const audit = await client.query(
-      `SELECT action,entity_type,entity_id,metadata->>'line_count' AS line_count,
-              metadata->>'total_usd' AS total_usd,metadata->>'total_ves' AS total_ves,
-              metadata->>'idempotency_key' AS idempotency_key
+      `SELECT action,entity_type,entity_id,metadata
          FROM public.audit_logs
         WHERE organization_id=$1 AND action='sale.completed' AND entity_id=$2`,
       [organizationId, sale.id],
     );
     expect(audit.rows).toEqual([{
-      action: "sale.completed", entity_type: "sale", entity_id: sale.id, line_count: "3",
-      total_usd: "6.0000", total_ves: convertUsdToVes("6.0000", "250.12345678"), idempotency_key: saleKey,
+      action: "sale.completed",
+      entity_type: "sale",
+      entity_id: sale.id,
+      metadata: {
+        branch_id: branchId,
+        warehouse_id: warehouseId,
+        register_shift_id: shiftId,
+        currency: "VES",
+        line_count: 3,
+        idempotency_key: saleKey,
+        request_hash: expect.any(String),
+        total_usd: "6.0000",
+        total_ves: convertUsdToVes("6.0000", "250.12345678"),
+      },
     }]);
   });
 

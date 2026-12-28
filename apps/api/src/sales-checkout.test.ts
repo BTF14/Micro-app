@@ -41,6 +41,50 @@ describe("sales checkout request contract", () => {
   });
 
 
+  it("enforces per-payment numeric bounds while allowing a valid aggregate VES total", () => {
+    const base = {
+      warehouse_id: warehouseId,
+      lines: [{ product_id: productA, quantity: "1.000" }],
+    };
+
+    const vesAtLimit = parseCheckoutInput({
+      ...base,
+      payments: [{ method: "cash", currency: "VES", amount: "9999999999.99" }],
+    });
+    expect(vesAtLimit?.payments).toEqual([
+      { method: "cash", currency: "VES", amount: "9999999999.99", reference: null },
+    ]);
+    expect(parseCheckoutInput({
+      ...base,
+      payments: [{ method: "cash", currency: "VES", amount: "10000000000.00" }],
+    })).toBeNull();
+
+    const usdAtLimit = parseCheckoutInput({
+      ...base,
+      payments: [{ method: "cash", currency: "USD", amount: "9999999999.9999" }],
+    });
+    expect(usdAtLimit?.payments).toEqual([
+      { method: "cash", currency: "USD", amount: "9999999999.9999", reference: null },
+    ]);
+    expect(parseCheckoutInput({
+      ...base,
+      payments: [{ method: "cash", currency: "USD", amount: "10000000000.0000" }],
+    })).toBeNull();
+
+    const multipleVesPayments = parseCheckoutInput({
+      ...base,
+      payments: [
+        { method: "cash", currency: "VES", amount: "6000000000.00" },
+        { method: "transfer", currency: "VES", amount: "6000000000.00" },
+      ],
+    });
+    expect(multipleVesPayments?.payments.map((payment) => payment.amount)).toEqual([
+      "6000000000.00",
+      "6000000000.00",
+    ]);
+    expect(multipleVesPayments?.currency).toBe("VES");
+  });
+
   it("binds the cashier disclosure acknowledgement into the canonical request", async () => {
     const base = {
       warehouse_id: warehouseId,

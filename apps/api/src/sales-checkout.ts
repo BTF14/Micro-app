@@ -713,73 +713,85 @@ export function registerSalesCheckoutRoutes(app: Hono<{ Bindings: Bindings }>): 
             return raced ?? { kind: "idempotency_conflict" };
           }
 
-          // Migration 0019 makes the append-only ledger the sole stock writer.
-          // Keep the legacy paired-write path only while that projection migration
-          // is not installed, so the checkout PR remains deployable before #262.
-          const projectionState = await tx.query<{ enabled: boolean }>(
-            `SELECT pg_catalog.to_regprocedure('public.project_inventory_movement_to_balance()') IS NOT NULL AS enabled`,
+          // The movement guard requires the draft sale's immutable lines to exist first.
+          // Sort by UUID for deterministic batching, while retaining decimal values as strings.
+          const orderedLines = [...computedLines].sort((left, right) => left.productId.localeCompare(right.productId));
+          const saleItemRows = orderedLines.map((line) => ({
+            product_id: line.productId,
+            product_name_snapshot: line.name,
+            sku_snapshot: line.sku,
+            unit_snapshot: line.unit,
+            quantity_mode_snapshot: line.quantityMode,
+            quantity: line.quantity,
+            unit_price_usd: line.unitPriceUsd,
+            unit_cost_usd: line.unitCostUsd,
+            line_total_usd: line.lineUsd,
+            line_total_ves: line.lineVes,
+          }));
+          await tx.query(
+            `INSERT INTO public.sale_items (
+               organization_id, sale_id, product_id, product_name_snapshot, sku_snapshot, unit_snapshot, quantity_mode_snapshot,
+               quantity, unit_price_usd, unit_cost_usd, line_total_usd, line_total_ves
+             )
+             SELECT $1, $2, line.product_id::uuid, line.product_name_snapshot, line.sku_snapshot,
+                    line.unit_snapshot, line.quantity_mode_snapshot, line.quantity::numeric,
+                    line.unit_price_usd::numeric, line.unit_cost_usd::numeric,
+                    line.line_total_usd::numeric, line.line_total_ves::numeric
+               FROM jsonb_to_recordset($3::jsonb) AS line(
+                 product_id text, product_name_snapshot text, sku_snapshot text, unit_snapshot text,
+                 quantity_mode_snapshot text, quantity text, unit_price_usd text, unit_cost_usd text,
+                 line_total_usd text, line_total_ves text
+               )
+              ORDER BY line.product_id::uuid ASC`,
+            [branch.organizationId, saleId, JSON.stringify(saleItemRows)],
           );
-          const ledgerProjectionEnabled = projectionState.rows[0]?.enabled === true;
 
-          // The database movement guard validates each sale movement against
-          // the draft sale line, so persist immutable line snapshots first.
-          for (const line of computedLines) {
-            await tx.query(
-              `INSERT INTO public.sale_items (
-                 organization_id, sale_id, product_id, product_name_snapshot, sku_snapshot, unit_snapshot, quantity_mode_snapshot,
-                 quantity, unit_price_usd, unit_cost_usd, line_total_usd, line_total_ves
-               ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::numeric, $10::numeric, $11::numeric, $12::numeric)`,
-              [
-                branch.organizationId, saleId, line.productId, line.name, line.sku, line.unit, line.quantityMode,
-                line.quantity, line.unitPriceUsd, line.unitCostUsd, line.lineUsd, line.lineVes,
-              ],
-            );
-          }
+          // Keep this ledger INSERT after sale_items: guard_sale_inventory_movement()
+          // validates each movement against its already-persisted draft sale line.
+          const movementRows = orderedLines.map((line) => ({
+            product_id: line.productId,
+            quantity: line.quantity,
+            unit_cost_usd: line.unitCostUsd,
+          }));
+          await tx.query(
+            `INSERT INTO public.warehouse_inventory_movements (
+               organization_id, branch_id, warehouse_id, product_id, movement_type,
+               quantity_delta, unit_cost_usd, reason, reference_type, reference_id, actor_user_id
+             )
+             SELECT $1, $2, $3, line.product_id::uuid, 'sale', -(line.quantity::numeric),
+                    line.unit_cost_usd::numeric, 'Sale checkout', 'sale', $4, $6
+               FROM jsonb_to_recordset($5::jsonb) AS line(
+                 product_id text, quantity text, unit_cost_usd text
+               )
+              ORDER BY line.product_id::uuid ASC`,
+            [branch.organizationId, branch.branchId, input.warehouseId, saleId, JSON.stringify(movementRows), branch.userId],
+          );
 
-          for (const line of computedLines) {
-            if (!ledgerProjectionEnabled) {
-              const updated = await tx.query<{ on_hand_quantity: string }>(
-                `UPDATE public.inventory_balances
-                    SET on_hand_quantity = on_hand_quantity - $5::numeric,
-                        updated_at = now()
-                  WHERE organization_id = $1 AND branch_id = $2
-                    AND warehouse_id = $3 AND product_id = $4
-                    AND on_hand_quantity - reserved_quantity >= $5::numeric
-                  RETURNING on_hand_quantity::text`,
-                [branch.organizationId, branch.branchId, input.warehouseId, line.productId, line.quantity],
-              );
-              if (!updated.rows[0]) throw new Error("INVENTORY_BALANCE_UPDATE_FAILED");
-            }
-
-            await tx.query(
-              `INSERT INTO public.warehouse_inventory_movements (
-                 organization_id, branch_id, warehouse_id, product_id, movement_type,
-                 quantity_delta, unit_cost_usd, reason, reference_type, reference_id, actor_user_id
-               ) VALUES ($1, $2, $3, $4, 'sale', -$5::numeric, $6::numeric,
-                         'Sale checkout', 'sale', $7, $8)`,
-              [
-                branch.organizationId, branch.branchId, input.warehouseId, line.productId,
-                line.quantity, line.unitCostUsd, saleId, branch.userId,
-              ],
-            );
-          }
-
-          for (let index = 0; index < input.payments.length; index += 1) {
-            const payment = input.payments[index]!;
-            const equivalent = equivalents[index]!;
-            await tx.query(
-              `INSERT INTO public.payments (
-                 organization_id, sale_id, method, currency, amount,
-                 usd_equivalent_snapshot, exchange_rate_snapshot, reference, received_by,
-                 allocation_position
-               ) VALUES ($1, $2, $3, $4, $5::numeric, $6::numeric, $7::numeric, $8, $9, $10)`,
-              [
-                branch.organizationId, saleId, payment.method, payment.currency,
-                payment.amount, equivalent.usdEquivalent, equivalent.rateSnapshot,
-                payment.reference, branch.userId, index + 1,
-              ],
-            );
-          }
+          const paymentRows = input.payments.map((payment, index) => ({
+            method: payment.method,
+            currency: payment.currency,
+            amount: payment.amount,
+            usd_equivalent_snapshot: equivalents[index]!.usdEquivalent,
+            exchange_rate_snapshot: equivalents[index]!.rateSnapshot,
+            reference: payment.reference,
+            allocation_position: index + 1,
+          }));
+          await tx.query(
+            `INSERT INTO public.payments (
+               organization_id, sale_id, method, currency, amount,
+               usd_equivalent_snapshot, exchange_rate_snapshot, reference, received_by,
+               allocation_position
+             )
+             SELECT $1, $2, p.method, p.currency, p.amount::numeric,
+                    p.usd_equivalent_snapshot::numeric, p.exchange_rate_snapshot::numeric,
+                    p.reference, $3, p.allocation_position
+               FROM jsonb_to_recordset($4::jsonb) AS p(
+                 method text, currency text, amount text, usd_equivalent_snapshot text,
+                 exchange_rate_snapshot text, reference text, allocation_position smallint
+               )
+              ORDER BY p.allocation_position ASC`,
+            [branch.organizationId, saleId, branch.userId, JSON.stringify(paymentRows)],
+          );
 
           await tx.query(
             `INSERT INTO public.audit_logs (

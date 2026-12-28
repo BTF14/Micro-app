@@ -747,8 +747,8 @@ describe.skipIf(!isDisposableCheckoutDatabase || !isDisposableBcvProducerDatabas
       [organizationId, sale.id],
     );
     expect(payments.rows).toEqual([
-      { method: "cash", currency: "VES", amount: "500.00", usd_equivalent_snapshot: "1.9990", exchange_rate_snapshot: "250.12345678", reference: "batch-cash-reference", received_by: userId, allocation_position: 1 },
-      { method: "transfer", currency: "VES", amount: "1000.74", usd_equivalent_snapshot: "4.0010", exchange_rate_snapshot: "250.12345678", reference: null, received_by: userId, allocation_position: 2 },
+      { method: "cash", currency: "VES", amount: "500.0000", usd_equivalent_snapshot: "1.9990", exchange_rate_snapshot: "250.12345678", reference: "batch-cash-reference", received_by: userId, allocation_position: 1 },
+      { method: "transfer", currency: "VES", amount: "1000.7400", usd_equivalent_snapshot: "4.0010", exchange_rate_snapshot: "250.12345678", reference: null, received_by: userId, allocation_position: 2 },
     ]);
 
     const audit = await client.query(

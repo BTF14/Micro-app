@@ -633,6 +633,148 @@ describe.skipIf(!isDisposableCheckoutDatabase || !isDisposableBcvProducerDatabas
     expect(legacyStock.rows[0].stock_quantity).toBe(legacyStockBefore);
   });
 
+  it("batches multi-line sale snapshots, ledger movements and ordered multi-payments", async () => {
+    const additionalProducts = await Promise.all([1, 2].map(async (index) => {
+      const created = await client.query<{ id: string }>(
+        `INSERT INTO public.products(organization_id,sku,name,price_usd,cost_usd,unit,quantity_mode)
+         VALUES($1,$2,$3,$4::numeric,$5::numeric,$6,'fractional') RETURNING id`,
+        [organizationId, "BATCH-" + index + "-" + suffix, "Batch product " + index,
+          (index + 1).toFixed(4), (index + 0.25).toFixed(4), index === 1 ? "kg" : "pack"],
+      );
+      return {
+        id: created.rows[0]!.id, sku: "BATCH-" + index + "-" + suffix,
+        name: "Batch product " + index, unit: index === 1 ? "kg" : "pack",
+        price: (index + 1).toFixed(4), cost: (index + 0.25).toFixed(4),
+      };
+    }));
+    const products = [
+      { id: productId, sku: "BATCH-BASE-" + suffix, name: "Batch base product", unit: "unidad", price: "1.0000", cost: "0.2500" },
+      ...additionalProducts,
+    ];
+    await client.query(
+      "UPDATE public.products SET price_usd=1.0000,cost_usd=0.2500,unit='unidad',quantity_mode='fractional',name=$3,sku=$4 WHERE organization_id=$1 AND id=$2",
+      [organizationId, productId, products[0]!.name, products[0]!.sku],
+    );
+    await seedBalance("5.000");
+
+    for (const product of additionalProducts) {
+      const count = await client.query<{ id: string }>(
+        `INSERT INTO public.inventory_counts
+          (organization_id,branch_id,warehouse_id,count_type,reason,created_by)
+         VALUES($1,$2,$3,'physical','Batch checkout fixture',$4) RETURNING id`,
+        [organizationId, branchId, warehouseId, inventoryUserId],
+      );
+      await client.query(
+        `INSERT INTO public.inventory_count_lines
+          (organization_id,branch_id,warehouse_id,count_id,product_id,counted_quantity,unit_cost_usd,
+           expected_on_hand_quantity,expected_balance_version)
+         VALUES($1,$2,$3,$4,$5,5.000,2.0000,0.000,0)`,
+        [organizationId, branchId, warehouseId, count.rows[0]!.id, product.id],
+      );
+      await client.query(
+        "UPDATE public.inventory_counts SET status='confirmed',confirmed_by=$2,confirmed_at=now() WHERE id=$1",
+        [count.rows[0]!.id, inventoryUserId],
+      );
+      await client.query(
+        `INSERT INTO public.warehouse_inventory_movements
+          (organization_id,branch_id,warehouse_id,product_id,movement_type,quantity_delta,unit_cost_usd,reason,count_id,actor_user_id)
+         VALUES($1,$2,$3,$4,'count_adjustment',5.000,2.0000,'Batch checkout fixture',$5,$6)`,
+        [organizationId, branchId, warehouseId, product.id, count.rows[0]!.id, inventoryUserId],
+      );
+    }
+
+    const requestOrder = [...products].sort((left, right) => right.id.localeCompare(left.id));
+    expect(requestOrder.map((product) => product.id)).toEqual(
+      [...requestOrder.map((product) => product.id)].sort((left, right) => right.localeCompare(left)),
+    );
+    const saleKey = "batch-checkout-" + crypto.randomUUID();
+    const response = await request({
+      warehouse_id: warehouseId,
+      lines: requestOrder.map((product) => ({ product_id: product.id, quantity: "1.000" })),
+      payments: [
+        { method: "cash", currency: "VES", amount: "500.00", reference: "batch-cash-reference" },
+        { method: "transfer", currency: "VES", amount: "1000.74", reference: null },
+      ],
+    }, saleKey);
+    expect(response.status, await response.clone().text()).toBe(201);
+    const sale = await response.json() as { id: string; lines: Array<Record<string, unknown>>; payments: Array<Record<string, unknown>> };
+    expect(sale.lines).toHaveLength(3);
+    expect(sale.payments).toHaveLength(2);
+
+    const saleItems = await client.query(
+      `SELECT product_id::text,product_name_snapshot,sku_snapshot,unit_snapshot,quantity_mode_snapshot,
+              quantity::text,unit_price_usd::text,unit_cost_usd::text,line_total_usd::text,line_total_ves::text
+         FROM public.sale_items WHERE organization_id=$1 AND sale_id=$2 ORDER BY product_id ASC`,
+      [organizationId, sale.id],
+    );
+    const expectedItems = [...products].sort((left, right) => left.id.localeCompare(right.id)).map((product) => ({
+      product_id: product.id, product_name_snapshot: product.name, sku_snapshot: product.sku,
+      unit_snapshot: product.unit, quantity_mode_snapshot: "fractional", quantity: "1.000",
+      unit_price_usd: product.price, unit_cost_usd: product.cost, line_total_usd: product.price,
+      line_total_ves: convertUsdToVes(product.price, "250.12345678"),
+    }));
+    expect(saleItems.rows).toEqual(expectedItems);
+
+    const movements = await client.query(
+      `SELECT product_id::text,movement_type,quantity_delta::text,unit_cost_usd::text,reason,
+              reference_type,reference_id::text,actor_user_id::text
+         FROM public.warehouse_inventory_movements
+        WHERE organization_id=$1 AND reference_type='sale' AND reference_id=$2
+        ORDER BY product_id ASC`,
+      [organizationId, sale.id],
+    );
+    expect(movements.rows).toEqual(expectedItems.map((item) => ({
+      product_id: item.product_id, movement_type: "sale", quantity_delta: "-1.000",
+      unit_cost_usd: item.unit_cost_usd, reason: "Sale checkout", reference_type: "sale",
+      reference_id: sale.id, actor_user_id: userId,
+    })));
+
+    const balances = await client.query(
+      `SELECT product_id::text,on_hand_quantity::text,reserved_quantity::text
+         FROM public.inventory_balances
+        WHERE organization_id=$1 AND warehouse_id=$2 AND product_id=ANY($3::uuid[])
+        ORDER BY product_id ASC`,
+      [organizationId, warehouseId, products.map((product) => product.id)],
+    );
+    expect(balances.rows).toEqual([...products].sort((left, right) => left.id.localeCompare(right.id)).map((product) => ({
+      product_id: product.id, on_hand_quantity: "4.000", reserved_quantity: "0.000",
+    })));
+
+    const payments = await client.query(
+      `SELECT method,currency,amount::text,usd_equivalent_snapshot::text,exchange_rate_snapshot::text,
+              reference,received_by::text,allocation_position::int
+         FROM public.payments WHERE organization_id=$1 AND sale_id=$2 ORDER BY allocation_position ASC`,
+      [organizationId, sale.id],
+    );
+    expect(payments.rows).toEqual([
+      { method: "cash", currency: "VES", amount: "500.0000", usd_equivalent_snapshot: "1.9990", exchange_rate_snapshot: "250.12345678", reference: "batch-cash-reference", received_by: userId, allocation_position: 1 },
+      { method: "transfer", currency: "VES", amount: "1000.7400", usd_equivalent_snapshot: "4.0010", exchange_rate_snapshot: "250.12345678", reference: null, received_by: userId, allocation_position: 2 },
+    ]);
+
+    const audit = await client.query(
+      `SELECT action,entity_type,entity_id,metadata
+         FROM public.audit_logs
+        WHERE organization_id=$1 AND action='sale.completed' AND entity_id=$2`,
+      [organizationId, sale.id],
+    );
+    expect(audit.rows).toEqual([{
+      action: "sale.completed",
+      entity_type: "sale",
+      entity_id: sale.id,
+      metadata: {
+        branch_id: branchId,
+        warehouse_id: warehouseId,
+        register_shift_id: shiftId,
+        currency: "VES",
+        line_count: 3,
+        idempotency_key: saleKey,
+        request_hash: expect.any(String),
+        total_usd: "6.0000",
+        total_ves: convertUsdToVes("6.0000", "250.12345678"),
+      },
+    }]);
+  });
+
   it("reads completed sale snapshots only for the originating cashier and authorized roles", async () => {
     await seedBalance("10.000");
     const checkout = await request(checkoutBody("1.250", "29.8125"), "sale-read-" + crypto.randomUUID());

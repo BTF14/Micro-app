@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+type MockResponse = { status: number; type: string; clone: () => MockResponse };
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8");
 describe("PWA shell security",()=>{
  it("validates manifest fields, references, and actual PNG dimensions",()=>{
@@ -47,26 +48,28 @@ describe("PWA shell security",()=>{
  });
  it("prunes the two oldest hashed assets on cache miss and keeps shell files",async()=>{
   const worker=read("../public/sw.js");
-  const entries=new Map<string,{status:number;type:string;clone:()=>{status:number;type:string}}>();
+  const entries=new Map<string,MockResponse>();
   for(let i=1;i<=41;i++){const path=`https://micro-app.test/assets/old-${String(i).padStart(2,"0")}.js`;entries.set(path,{status:200,type:"basic",clone(){return this;}});}
   entries.set("https://micro-app.test/index.html",{status:200,type:"basic",clone(){return this;}});
   entries.set("https://micro-app.test/manifest.webmanifest",{status:200,type:"basic",clone(){return this;}});
   const cache={
    async keys(){return [...entries.keys()].map(url=>({url}));},
    async match(request:{url:string}){return entries.get(request.url);},
-   async put(request:{url:string},response:{status:number;type:string}){entries.set(request.url,response);},
+   async put(request:{url:string},response:MockResponse){entries.set(request.url,response);},
    async delete(entry:{url:string}){return entries.delete(entry.url);}
   };
   const cachesMock={async open(){return cache;},async keys(){return ["micro-app-shell-v1"];},async delete(){return true;},async match(){return undefined;}};
   let fetchCalls=0;
-  const fetchMock=async()=>{fetchCalls++;return {ok:true,status:200,type:"basic",clone(){return this;}};};
+  const fetchMock=async():Promise<MockResponse & {ok:boolean}>=>{fetchCalls++;return {ok:true,status:200,type:"basic",clone(){return this;}};};
   const listeners=new Map<string,(event:any)=>void>();
   const selfMock={location:{origin:"https://micro-app.test"},addEventListener(type:string,listener:(event:any)=>void){listeners.set(type,listener);},skipWaiting:async()=>{},clients:{claim:async()=>{}}};
   runInNewContext(worker,{self:selfMock,caches:cachesMock,fetch:fetchMock,URL,Response,Promise});
   const dispatch=async()=>{
    let response:Promise<unknown>|undefined;
    const pending:Promise<unknown>[]=[];
-   listeners.get("fetch")!({request:{url:"https://micro-app.test/assets/new-42.js",method:"GET",mode:"no-cors"},respondWith(value:Promise<unknown>){response=value;},waitUntil(value:Promise<unknown>){pending.push(value);}});
+   let active=true;
+   listeners.get("fetch")!({request:{url:"https://micro-app.test/assets/new-42.js",method:"GET",mode:"no-cors"},respondWith(value:Promise<unknown>){response=value;},waitUntil(value:Promise<unknown>){if(!active)throw new Error("InvalidStateError");pending.push(value);}});
+   active=false;
    const result=await response!;
    await Promise.all(pending);
    return result;

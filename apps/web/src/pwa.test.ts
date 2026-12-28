@@ -60,7 +60,11 @@ describe("PWA shell security",()=>{
   };
   const cachesMock={async open(){return cache;},async keys(){return ["micro-app-shell-v1"];},async delete(){return true;},async match(){return undefined;}};
   let fetchCalls=0;
-  const fetchMock=async():Promise<MockResponse & {ok:boolean}>=>{fetchCalls++;return {ok:true,status:200,type:"basic",clone(){return this;}};};
+  const fetchMock=async():Promise<MockResponse & {ok:boolean}>=>{
+ fetchCalls++;
+ const res:MockResponse & {ok:boolean}={ok:true,status:200,type:"basic",clone():MockResponse{return res;}};
+ return res;
+};
   const listeners=new Map<string,(event:any)=>void>();
   const selfMock={location:{origin:"https://micro-app.test"},addEventListener(type:string,listener:(event:any)=>void){listeners.set(type,listener);},skipWaiting:async()=>{},clients:{claim:async()=>{}}};
   runInNewContext(worker,{self:selfMock,caches:cachesMock,fetch:fetchMock,URL,Response,Promise});

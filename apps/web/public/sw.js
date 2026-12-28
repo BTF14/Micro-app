@@ -19,16 +19,19 @@ self.addEventListener("fetch",event=>{
  const cachePromise=caches.open(CACHE_NAME);
  const update=()=>fetch(request).then(async response=>{if(response.ok&&response.type==="basic")await(await cachePromise).put(request,response.clone());return response;});
  if(hashedAsset){
-  event.respondWith(cachePromise.then(async cache=>{
+  let pruned;
+  const responsePromise=cachePromise.then(async cache=>{
    const hit=await cache.match(request);
    if(hit)return hit;
    const response=await fetch(request);
    if(response.ok&&response.type==="basic"){
     await cache.put(request,response.clone());
-    event.waitUntil(pruneHashedAssets(cache).catch(()=>undefined));
+    pruned=pruneHashedAssets(cache);
    }
    return response;
-  }).catch(()=>Response.error()));
+  });
+  event.waitUntil(responsePromise.then(()=>pruned).catch(()=>undefined));
+  event.respondWith(responsePromise.catch(()=>Response.error()));
   return;
  }
  const refresh=update();

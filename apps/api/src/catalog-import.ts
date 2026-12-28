@@ -169,10 +169,18 @@ async function buildPlan(
       ORDER BY id ASC${lockProducts ? " FOR UPDATE" : ""}`,
     [organizationId, normalizedSkus],
   );
-  const barcodeResult = await tx.query<{ id: string; barcode: string | null }>(
-    "SELECT id, barcode FROM public.products WHERE organization_id=$1 AND barcode IS NOT NULL ORDER BY id ASC",
-    [organizationId],
-  );
+  const candidateBarcodes = headers.includes("barcode")
+    ? [...new Set(rows.map((row) => row.barcode).filter((barcode): barcode is string => typeof barcode === "string" && barcode.length > 0))]
+    : [];
+  const barcodeResult = candidateBarcodes.length > 0
+    ? await tx.query<{ id: string; barcode: string | null }>(
+      `SELECT id, barcode
+         FROM public.products
+        WHERE organization_id=$1 AND barcode = ANY($2::text[])
+        ORDER BY id ASC`,
+      [organizationId, candidateBarcodes],
+    )
+    : { rows: [] as Array<{ id: string; barcode: string | null }> };
   const productsBySku = new Map<string, Product[]>();
   for (const product of productsResult.rows) {
     const key = product.sku.toLocaleLowerCase("en-US");

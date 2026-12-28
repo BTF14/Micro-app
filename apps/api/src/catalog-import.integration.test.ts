@@ -330,6 +330,47 @@ describe.skipIf(!databaseUrl)("catalog CSV import endpoints against PostgreSQL 1
     expect(after.rows[0]!.first).toBe("0");
   });
 
+  it("reassigns a barcode within one batch and preserves barcodes when the column is absent", async () => {
+    await client!.query(
+      `INSERT INTO products (organization_id,sku,barcode,name,price_usd,cost_usd,minimum_stock,unit,quantity_mode)
+       VALUES ($1,'SKU-A','BC-MOVE','Barcode source',2,0,0,'unidad','integer')`,
+      [organizationA],
+    );
+    const reassignment = await request(
+      fixtures.ownerA,
+      organizationA,
+      "apply",
+      csv([
+        ["SKU-A", "Barcode source updated", "2", ""],
+        ["SKU-B", "Barcode destination", "3", "BC-MOVE"],
+      ], ["sku", "name", "price_usd", "barcode"]),
+      "barcode-reassignment-" + crypto.randomUUID(),
+    );
+    expect(reassignment.status, await reassignment.clone().text()).toBe(200);
+    const reassigned = await client!.query<{ sku: string; barcode: string | null }>(
+      "SELECT sku,barcode FROM products WHERE organization_id=$1 AND sku IN ('SKU-A','SKU-B') ORDER BY sku ASC",
+      [organizationA],
+    );
+    expect(reassigned.rows).toEqual([
+      { sku: "SKU-A", barcode: null },
+      { sku: "SKU-B", barcode: "BC-MOVE" },
+    ]);
+
+    const withoutBarcodeColumn = await request(
+      fixtures.ownerA,
+      organizationA,
+      "apply",
+      csv([["IMPORT-EXISTING", "Existing product", "11"]]),
+      "price-only-import-" + crypto.randomUUID(),
+    );
+    expect(withoutBarcodeColumn.status, await withoutBarcodeColumn.clone().text()).toBe(200);
+    const preserved = await client!.query<{ price_usd: string; barcode: string | null }>(
+      "SELECT price_usd::text,barcode FROM products WHERE organization_id=$1 AND id=$2",
+      [organizationA, existingProductId],
+    );
+    expect(preserved.rows[0]).toEqual({ price_usd: "11.0000", barcode: "BARCODE-EXISTING" });
+  });
+
   it("rolls back earlier inserts when a late PostgreSQL 23505 occurs", async () => {
     const suffix = crypto.randomUUID().replace(/-/g, "");
     const functionName = "catalog_import_fail_late_" + suffix;

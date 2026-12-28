@@ -238,8 +238,9 @@ export function parseCheckoutInput(value: unknown): CheckoutInput | null {
     if (Object.keys(payment).some((key) => !["method", "currency", "amount", "reference"].includes(key))) return null;
     if (typeof payment.method !== "string" || !PAYMENT_METHODS.includes(payment.method as PaymentMethod)) return null;
     if (payment.currency !== "USD" && payment.currency !== "VES") return null;
+    const precision = payment.currency === "USD" ? 14 : 12;
     const scale = payment.currency === "USD" ? 4 : 2;
-    const amount = normalizeDecimal(payment.amount, 14, scale, true);
+    const amount = normalizeDecimal(payment.amount, precision, scale, true);
     if (amount === null) return null;
     const reference = payment.reference === undefined || payment.reference === null
       ? null : boundedText(payment.reference, 128);
@@ -847,6 +848,8 @@ export function registerSalesCheckoutRoutes(app: Hono<{ Bindings: Bindings }>): 
       }
     } catch (error) {
       const code = postgresCode(error);
+      if (code === "40P01") return c.json({ error: "CHECKOUT_DEADLOCK", message: "Otra operación modificó los mismos registros al mismo tiempo. Vuelve a intentar la venta." }, 409);
+      if (code === "22003") return c.json({ error: "CHECKOUT_NUMERIC_OUT_OF_RANGE", message: "Uno de los montos o cantidades excede el límite numérico permitido." }, 400);
       if (code === "55P03") return c.json({ error: "CHECKOUT_LOCK_TIMEOUT", message: "El inventario o la caja están siendo actualizados por otra operación. Espera unos segundos e inténtalo de nuevo." }, 409);
       if (code === "23514" && postgresMessage(error).includes("MANUAL_FX_CONTINGENCY_BCV_RESTORED")) {
         // The checkout transaction has rolled back. Recheck in a separate

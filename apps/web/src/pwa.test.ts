@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8");
 describe("PWA shell security",()=>{
@@ -43,6 +44,44 @@ describe("PWA shell security",()=>{
   expect(w).toContain("const refresh=update();");
   expect(w).toContain('url.pathname==="/manifest.webmanifest"');
   expect(w).toContain('url.pathname==="/favicon.svg"');
+ });
+ it("prunes the two oldest hashed assets on cache miss and keeps shell files",async()=>{
+  const worker=read("../public/sw.js");
+  const entries=new Map<string,{status:number;type:string;clone:()=>{status:number;type:string}}>();
+  for(let i=1;i<=41;i++){const path=`https://micro-app.test/assets/old-${String(i).padStart(2,"0")}.js`;entries.set(path,{status:200,type:"basic",clone(){return this;}});}
+  entries.set("https://micro-app.test/index.html",{status:200,type:"basic",clone(){return this;}});
+  entries.set("https://micro-app.test/manifest.webmanifest",{status:200,type:"basic",clone(){return this;}});
+  const cache={
+   async keys(){return [...entries.keys()].map(url=>({url}));},
+   async match(request:{url:string}){return entries.get(request.url);},
+   async put(request:{url:string},response:{status:number;type:string}){entries.set(request.url,response);},
+   async delete(entry:{url:string}){return entries.delete(entry.url);}
+  };
+  const cachesMock={async open(){return cache;},async keys(){return ["micro-app-shell-v1"];},async delete(){return true;},async match(){return undefined;}};
+  let fetchCalls=0;
+  const fetchMock=async()=>{fetchCalls++;return {ok:true,status:200,type:"basic",clone(){return this;}};};
+  const listeners=new Map<string,(event:any)=>void>();
+  const selfMock={location:{origin:"https://micro-app.test"},addEventListener(type:string,listener:(event:any)=>void){listeners.set(type,listener);},skipWaiting:async()=>{},clients:{claim:async()=>{}}};
+  runInNewContext(worker,{self:selfMock,caches:cachesMock,fetch:fetchMock,URL,Response,Promise});
+  const dispatch=async()=>{
+   let response:Promise<unknown>|undefined;
+   const pending:Promise<unknown>[]=[];
+   listeners.get("fetch")!({request:{url:"https://micro-app.test/assets/new-42.js",method:"GET",mode:"no-cors"},respondWith(value:Promise<unknown>){response=value;},waitUntil(value:Promise<unknown>){pending.push(value);}});
+   const result=await response!;
+   await Promise.all(pending);
+   return result;
+  };
+  await dispatch();
+  expect(entries.has("https://micro-app.test/assets/new-42.js")).toBe(true);
+  const assets=[...entries.keys()].filter(key=>new URL(key).pathname.startsWith("/assets/"));
+  expect(assets).toHaveLength(40);
+  expect(entries.has("https://micro-app.test/assets/old-01.js")).toBe(false);
+  expect(entries.has("https://micro-app.test/assets/old-02.js")).toBe(false);
+  expect(entries.has("https://micro-app.test/index.html")).toBe(true);
+  expect(entries.has("https://micro-app.test/manifest.webmanifest")).toBe(true);
+  expect(fetchCalls).toBe(1);
+  await dispatch();
+  expect(fetchCalls).toBe(1);
  });
  it("excludes private and external requests from service worker interception",()=>{
   const w=read("../public/sw.js");

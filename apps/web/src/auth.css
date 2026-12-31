@@ -49,7 +49,6 @@
 :root[data-theme="dark"] .auth-brand-foot { color: #b9ae98; }
 :root[data-theme="dark"] .logout-button { border-color: #4a4439; color: #d6cfc2; }
 :root[data-theme="dark"] .logout-button:hover:not(:disabled) { background: #2b2822; }
-.logout-button:hover:not(:disabled) { background: #2b2822; }
 .dashboard-alert { margin-top: 0; }
 @media (max-width: 760px) {
   .auth-page { display: block; background: #fff; }

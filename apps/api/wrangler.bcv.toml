@@ -2,6 +2,7 @@ name = "micro-app-bcv-sync"
 main = "src/index.ts"
 compatibility_date = "2026-10-17"
 workers_dev = false
+preview_urls = false
 
 # Isolated Cron-only Worker. No workers.dev endpoint and no route bindings.
 # BCV ingestion is temporarily paused here: the dedicated Node.js GitHub Actions

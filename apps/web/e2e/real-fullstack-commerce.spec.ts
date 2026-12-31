@@ -169,6 +169,9 @@ test("real catalog → inventory receipt → register → USD/VES POS → close 
   await expect(googleLink).toBeVisible();
   await expect(googleLink).toHaveAttribute("href", /\/auth\/google$/);
   await loginPage.keyboard.press("Tab");
+  const themeToggle = loginPage.getByRole("button", { name: "Cambiar a modo oscuro" });
+  await expect(themeToggle).toBeFocused();
+  await loginPage.keyboard.press("Tab");
   await expect(googleLink).toBeFocused();
   const focusOutline = await googleLink.evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(focusOutline).not.toBe("none");

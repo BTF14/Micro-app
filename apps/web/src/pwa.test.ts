@@ -7,7 +7,7 @@ const read=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8");
 describe("PWA shell security",()=>{
  it("validates manifest fields, references, and actual PNG dimensions",()=>{
   const m=JSON.parse(read("../public/manifest.webmanifest"));
-  expect(m).toMatchObject({name:"Micro app",short_name:"Micro app",description:"Punto de venta e inventario independiente",start_url:"/",scope:"/",display:"standalone",background_color:"#f7f5f0",theme_color:"#11110f",lang:"es"});
+  expect(m).toMatchObject({name:"Abasto 7 de Oro",short_name:"7 de Oro",description:"Punto de venta e inventario independiente",start_url:"/",scope:"/",display:"standalone",background_color:"#f7f5f0",theme_color:"#11110f",lang:"es"});
   expect(m.icons.map((i:{src:string})=>i.src)).toEqual(expect.arrayContaining(["/icon-192.png","/icon-512.png","/icon-maskable-512.png","/apple-touch-icon.png","/favicon.svg"]));
   for(const [name,size] of [["icon-192.png",192],["icon-512.png",512],["icon-maskable-512.png",512],["apple-touch-icon.png",180]] as const){const png=readFileSync(new URL("../public/"+name,import.meta.url));expect(png.subarray(1,4).toString()).toBe("PNG");expect(png.readUInt32BE(16)).toBe(size);expect(png.readUInt32BE(20)).toBe(size);}
  });

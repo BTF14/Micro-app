@@ -4,6 +4,12 @@ import App from "./App";
 import ErrorBoundary from "./ErrorBoundary";
 import "./styles.css";
 
+try {
+  document.documentElement.dataset.theme = window.localStorage.getItem("micro-app:theme") === "dark" ? "dark" : "light";
+} catch {
+  document.documentElement.dataset.theme = "light";
+}
+
 const root = document.getElementById("root");
 
 if (!root) {

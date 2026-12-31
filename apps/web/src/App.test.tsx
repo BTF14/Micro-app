@@ -64,6 +64,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
   window.history.replaceState({}, "", "/");
   window.sessionStorage.clear();
+  window.localStorage.clear();
+  document.documentElement.dataset.theme = "light";
 });
 
 afterEach(async () => {
@@ -75,6 +77,26 @@ afterEach(async () => {
 });
 
 describe("Micro app authentication flow", () => {
+  it("toggles the theme and persists the selection in localStorage on the login screen", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ message: "No hay sesión activa" }, 401));
+    await renderApp();
+    await settle();
+
+    const toggle = container.querySelector<HTMLButtonElement>(".auth-form-panel .theme-toggle");
+    expect(toggle?.getAttribute("aria-label")).toBe("Cambiar a modo oscuro");
+    expect(toggle?.getAttribute("aria-pressed")).toBe("false");
+
+    await act(async () => { toggle?.click(); });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem("micro-app:theme")).toBe("dark");
+    expect(toggle?.getAttribute("aria-label")).toBe("Cambiar a modo claro");
+    expect(toggle?.getAttribute("aria-pressed")).toBe("true");
+
+    await act(async () => { toggle?.click(); });
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem("micro-app:theme")).toBe("light");
+  });
+
   it("checks the cookie session before showing protected workspace data", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ message: "No hay sesión activa" }, 401));
     await renderApp();

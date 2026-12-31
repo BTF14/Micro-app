@@ -560,7 +560,7 @@ export default function App() {
   }
 
   if (checkingSession) {
-    return <main className="auth-loading" aria-live="polite"><span className="brand-mark">m</span><p>Comprobando tu sesión…</p></main>;
+    return <main className="auth-loading" aria-live="polite"><img className="brand-mark" src="/icon-192.png" alt="Abasto 7 de Oro" /><p>Comprobando tu sesión…</p></main>;
   }
 
   if (!session) {
@@ -569,7 +569,7 @@ export default function App() {
       <main className="auth-page">
         <section className="auth-brand-panel" aria-label="Micro app">
           <a className="brand auth-brand" href="#resumen">
-            <span className="brand-mark" aria-hidden="true">m</span>
+            <img className="brand-mark" src="/icon-192.png" alt="" aria-hidden="true" />
             <span><strong>micro app</strong><small>GESTIÓN COMERCIAL</small></span>
           </a>
           <div className="auth-brand-copy">
@@ -582,7 +582,7 @@ export default function App() {
         <section className="auth-form-panel">
           <button className="theme-toggle auth-theme-toggle" type="button" aria-label={theme === "light" ? "Cambiar a modo oscuro" : "Cambiar a modo claro"} aria-pressed={theme === "dark"} onClick={toggleTheme}><span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span> {theme === "light" ? "Oscuro" : "Claro"}</button>
           <div className="auth-form-wrap">
-            <div className="auth-mobile-brand"><span className="brand-mark">m</span><strong>micro app</strong></div>
+            <div className="auth-mobile-brand"><img className="brand-mark" src="/icon-192.png" alt="" aria-hidden="true" /><strong>micro app</strong></div>
             <p className="eyebrow auth-eyebrow">QUÉ BUENO TENERTE DE VUELTA</p>
             <h2>Inicia sesión</h2>
             <p className="auth-subtitle">Accede con la cuenta de Google autorizada para tu negocio.</p>
@@ -641,7 +641,7 @@ export default function App() {
     <main className="app-shell">
       <aside className="sidebar" aria-label="Navegación principal">
         <a className="brand" href="#resumen" aria-label="Micro app, inicio">
-          <span className="brand-mark" aria-hidden="true">m</span>
+          <img className="brand-mark" src="/icon-192.png" alt="" aria-hidden="true" />
           <span><strong>micro app</strong><small>GESTIÓN COMERCIAL</small></span>
         </a>
         <div className="workspace-label">ESPACIO DE TRABAJO</div>

@@ -56,7 +56,8 @@ a { color: inherit; text-decoration: none; }
   max-height: 100vh;
   overflow-y: auto;
   color: #f5f1e8;
-  background: var(--petrol-dark);
+  background: linear-gradient(180deg, #211c16 0%, #171410 100%);
+  border-right: 1px solid rgba(212, 175, 99, 0.16);
 }
 
 .brand {
@@ -138,9 +139,11 @@ a { color: inherit; text-decoration: none; }
 
 .nav-item.active {
   color: #fff;
-  background: #2b2822;
+  background: #2e271d;
   box-shadow: inset 3px 0 0 var(--gold);
 }
+
+.nav-item.active .nav-symbol { color: var(--gold); }
 
 .nav-symbol { width: 1.15rem; color: #d6cfc2; font-size: 1.1rem; text-align: center; }
 .nav-lock { margin-left: auto; color: #d6cfc2; font-size: 0.62rem; }
@@ -217,13 +220,14 @@ a { color: inherit; text-decoration: none; }
   padding: clamp(1.5rem, 3vw, 2.5rem);
   border-radius: 1.35rem;
   color: #f5f1e8;
-  background: var(--petrol);
+  background: radial-gradient(circle at 88% 22%, rgba(212, 175, 99, 0.18), transparent 46%), linear-gradient(135deg, #262018 0%, #181511 100%);
+  border: 1px solid rgba(212, 175, 99, 0.30);
 }
 .welcome > div:first-child { position: relative; z-index: 1; max-width: 37rem; }
-.eyebrow { margin: 0 0 0.9rem; color: #a6c2b5; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.15em; }
+.eyebrow { margin: 0 0 0.9rem; color: var(--gold); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.15em; }
 h1 { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.6rem); font-weight: 550; letter-spacing: -0.065em; line-height: 1.05; }
 .welcome h1 { overflow-wrap: anywhere; }
-.welcome-copy { max-width: 35rem; margin: 1rem 0 0; color: #d0ded7; font-size: 0.92rem; line-height: 1.7; }
+.welcome-copy { max-width: 35rem; margin: 1rem 0 0; color: #dfd8ca; font-size: 0.92rem; line-height: 1.7; }
 
 .welcome-art { position: relative; width: 245px; height: 190px; flex: 0 0 245px; }
 .art-ring { position: absolute; border: 1px solid rgba(215,174,112,0.4); border-radius: 50%; }
@@ -257,7 +261,7 @@ h1 { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.6rem); font-weight: 550; lette
   border-radius: 1rem; background: #fff;
 }
 .exchange-rate-main { min-width: 0; }
-.exchange-rate-main .eyebrow { margin-bottom: 0.45rem; color: #7a8a80; }
+.exchange-rate-main .eyebrow { margin-bottom: 0.45rem; color: #8a6420; }
 .exchange-rate-main h2 { margin: 0; color: var(--petrol-dark); font-size: clamp(1.25rem, 2.2vw, 1.7rem); font-weight: 650; letter-spacing: -0.04em; }
 .exchange-rate-main h2 span { color: #8b9c91; font-weight: 400; }
 .exchange-rate-meta { margin: 0.45rem 0 0; color: #78837c; font-size: 0.72rem; }
@@ -285,7 +289,7 @@ h1 { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.6rem); font-weight: 550; lette
 
 .modules-section { margin-top: 2.6rem; }
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
-.section-heading .eyebrow { margin-bottom: 0.55rem; color: #7a8a80; }
+.section-heading .eyebrow { margin-bottom: 0.55rem; color: #8a6420; }
 .section-heading h2 { margin: 0; color: var(--petrol-dark); font-size: clamp(1.25rem, 2.2vw, 1.65rem); font-weight: 600; letter-spacing: -0.045em; }
 .module-count { color: #7e8982; font-size: 0.7rem; white-space: nowrap; }
 .module-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -410,9 +414,9 @@ h1 { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.6rem); font-weight: 550; lette
 /* Owner/admin-only, read-only operational BCV status panel. */
 .bcv-admin-panel { margin-top: 1rem; padding: 1.2rem 1.3rem; border: 1px solid #e5e0d6; border-radius: 1rem; background: #fbfcfa; }
 .bcv-admin-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-.bcv-admin-heading .eyebrow { margin: 0 0 0.4rem; color: #7a8a80; }
+.bcv-admin-heading .eyebrow { margin: 0 0 0.4rem; color: #8a6420; }
 .bcv-admin-heading h2 { margin: 0; color: var(--petrol-dark); font-size: 1rem; font-weight: 650; }
-.bcv-admin-heading p:not(.eyebrow) { margin: 0.35rem 0 0; color: #78837c; font-size: 0.72rem; line-height: 1.5; }
+.bcv-admin-heading p:not(.eyebrow) { margin: 0.35rem 0 0; color: #635d53; font-size: 0.72rem; line-height: 1.5; }
 .bcv-refresh-button { flex: 0 0 auto; padding: 0.5rem 0.75rem; border: 1px solid #e5e0d6; border-radius: 0.65rem; color: #1f1e1a; background: #fff; font: inherit; font-size: 0.7rem; font-weight: 650; cursor: pointer; }
 .bcv-refresh-button:disabled { cursor: wait; opacity: 0.6; }
 .bcv-admin-status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.7rem; margin-top: 1rem; }

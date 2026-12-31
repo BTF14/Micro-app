@@ -1,13 +1,12 @@
-name: CORS verification (public Worker)
+name: CORS verification via Pages proxy (/api/health)
 
 # Read-only verification for issue #78: confirms the deployed Worker's CORS
-# behaviour against real HTTP preflights, from a runner with full internet
-# egress (unlike some sandboxed AI dev environments, which cannot reach
-# micro-app-api.btfcasheb.workers.dev at all — see the issue history).
+# behaviour through the Pages proxy at /api/health, using real HTTP preflights
+# from a runner with full internet egress.
 #
 # This workflow never sends secrets, tokens or cookies, and never modifies
 # Cloudflare configuration, DNS, traffic or deployments. It only issues
-# anonymous OPTIONS preflight requests against the public health endpoint
+# anonymous OPTIONS preflight requests against the Pages proxy health endpoint
 # and reports the exact status/headers observed.
 
 on:
@@ -28,7 +27,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  WORKER_HEALTH_URL: https://micro-app-api.btfcasheb.workers.dev/health
+  WORKER_HEALTH_URL: https://micro-app-63i.pages.dev/api/health
   ALLOWED_ORIGIN: https://micro-app-63i.pages.dev
   DISALLOWED_ORIGIN: https://attacker.example
   # Mirrors the real preflight a browser sends before calling an
@@ -39,7 +38,7 @@ env:
 
 jobs:
   cors-preflight:
-    name: Real CORS preflight (allowed + disallowed origin)
+    name: CORS via Pages proxy (allowed + disallowed origin)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -181,7 +180,7 @@ jobs:
           done
 
           {
-            printf '## CORS verification — micro-app-api (public, read-only)\n\n'
+            printf '## CORS verification via Pages proxy — /api/health (read-only)\n\n'
             printf -- '- Target: `%s`\n' "$WORKER_HEALTH_URL"
             printf -- '- Commit: `%s`\n' "$GITHUB_SHA"
             printf -- '- Run time (UTC): `%s`\n\n' "$(date -u +%FT%TZ)"

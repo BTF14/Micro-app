@@ -567,10 +567,10 @@ export default function App() {
     return (
       <>
       <main className="auth-page">
-        <section className="auth-brand-panel" aria-label="Micro app">
+        <section className="auth-brand-panel" aria-label="Abasto 7 de Oro">
           <a className="brand auth-brand" href="#resumen">
             <img className="brand-mark" src="/icon-192.png" alt="" aria-hidden="true" />
-            <span><strong>micro app</strong><small>GESTIÓN COMERCIAL</small></span>
+            <span><strong>Abasto 7 de Oro</strong><small>GESTIÓN COMERCIAL</small></span>
           </a>
           <div className="auth-brand-copy">
             <p className="eyebrow">CLARIDAD PARA TU NEGOCIO</p>
@@ -582,7 +582,7 @@ export default function App() {
         <section className="auth-form-panel">
           <button className="theme-toggle auth-theme-toggle" type="button" aria-label={theme === "light" ? "Cambiar a modo oscuro" : "Cambiar a modo claro"} aria-pressed={theme === "dark"} onClick={toggleTheme}><span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span> {theme === "light" ? "Oscuro" : "Claro"}</button>
           <div className="auth-form-wrap">
-            <div className="auth-mobile-brand"><img className="brand-mark" src="/icon-192.png" alt="" aria-hidden="true" /><strong>micro app</strong></div>
+            <div className="auth-mobile-brand"><img className="brand-mark" src="/icon-192.png" alt="" aria-hidden="true" /><strong>Abasto 7 de Oro</strong></div>
             <p className="eyebrow auth-eyebrow">QUÉ BUENO TENERTE DE VUELTA</p>
             <h2>Inicia sesión</h2>
             <p className="auth-subtitle">Accede con la cuenta de Google autorizada para tu negocio.</p>
@@ -640,9 +640,9 @@ export default function App() {
     <>
     <main className="app-shell">
       <aside className="sidebar" aria-label="Navegación principal">
-        <a className="brand" href="#resumen" aria-label="Micro app, inicio">
+        <a className="brand" href="#resumen" aria-label="Abasto 7 de Oro, inicio">
           <img className="brand-mark" src="/icon-192.png" alt="" aria-hidden="true" />
-          <span><strong>micro app</strong><small>GESTIÓN COMERCIAL</small></span>
+          <span><strong>Abasto 7 de Oro</strong><small>GESTIÓN COMERCIAL</small></span>
         </a>
         <div className="workspace-label">ESPACIO DE TRABAJO</div>
         <div className="workspace">
@@ -683,7 +683,7 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="connection-indicator"><span className="connection-dot" aria-hidden="true" /><span><strong>Sesión activa</strong><small>{user.email}</small></span></div>
           <button className="logout-button" type="button" onClick={handleLogout} disabled={busy}>Cerrar sesión</button>
-          <small className="sidebar-version">MICRO APP · VERSIÓN INICIAL</small>
+          <small className="sidebar-version">ABASTO 7 DE ORO · CONTROL INTERNO</small>
         </div>
       </aside>
       <section className="main-panel" id="inicio">
@@ -712,7 +712,7 @@ export default function App() {
             <PlatformAdminPanel onOrganizationsChanged={refreshSession} />
           ) : renderedView === "overview" ? (
           <>
-          <section className="welcome"><div><p className="eyebrow">TU NEGOCIO, EN UN SOLO LUGAR</p><h1>Hola, {greetingName}.</h1><p className="welcome-copy">Tu espacio de trabajo está listo para operar: administra el catálogo, controla el inventario por sucursal, gestiona la caja, registra ventas y consulta los reportes disponibles.</p></div><div className="welcome-art" aria-hidden="true"><div className="art-ring ring-one" /><div className="art-ring ring-two" /><div className="art-card"><span className="art-card-label">MICRO APP</span><span className="art-card-line" /><span className="art-card-line short" /><span className="art-card-foot">GESTIÓN · CONTROL · CLARIDAD</span></div></div></section>
+          <section className="welcome"><div><p className="eyebrow">TU NEGOCIO, EN UN SOLO LUGAR</p><h1>Hola, {greetingName}.</h1><p className="welcome-copy">Tu espacio de trabajo está listo para operar: administra el catálogo, controla el inventario por sucursal, gestiona la caja, registra ventas y consulta los reportes disponibles.</p></div><div className="welcome-art" aria-hidden="true"><div className="art-ring ring-one" /><div className="art-ring ring-two" /><div className="art-card"><span className="art-card-label">ABASTO 7 DE ORO</span><span className="art-card-line" /><span className="art-card-line short" /><span className="art-card-foot">GESTIÓN · CONTROL · CLARIDAD</span></div></div></section>
           <section className="setup-banner"><div className="setup-icon" aria-hidden="true">↗</div><div className="setup-text"><h2>Cuenta conectada</h2><p>Tu sesión está activa. Desde aquí puedes gestionar el catálogo, inventario, caja y ventas, y dar seguimiento a la operación mediante los reportes disponibles.</p></div><span className="setup-status">Acceso seguro</span></section>
           <section className="exchange-rate-panel" aria-live="polite" aria-label="Tasa oficial del Banco Central de Venezuela">
             <div className="exchange-rate-main">
@@ -734,7 +734,7 @@ export default function App() {
           <section className="modules-section" aria-labelledby="modules-title"><div className="section-heading"><div><p className="eyebrow">MÓDULOS DEL SISTEMA</p><h2 id="modules-title">Herramientas de tu negocio</h2></div><span className="module-count">{visibleShortcuts.length} accesos disponibles</span></div><div className="module-grid">{visibleShortcuts.map((item) => <a className="module-card module-card-button" href={`#${VIEW_HASHES[item.view]}`} aria-label={item.ariaLabel} key={item.view} onClick={(event) => { if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); selectView(item.view); }}><div className="module-card-top"><span className="module-number">{item.number}</span><span className="module-indicator" aria-hidden="true">↗</span></div><h3>{item.title}</h3><p>{item.description}</p><div className="module-card-bottom"><span className="module-status-dot" aria-hidden="true" /><span>Acceso disponible</span></div></a>)}</div></section>
           <footer className="main-footer">
             <div className="main-footer-row">
-              <span>Micro app · Punto de venta e inventario</span>
+              <span>Abasto 7 de Oro · Punto de venta e inventario</span>
               <span>Control interno comercial</span>
             </div>
             <HelpLinks onOpen={setHelpModal} />

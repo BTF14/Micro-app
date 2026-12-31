@@ -1,11 +1,11 @@
 .auth-page { display: grid; min-height: 100vh; grid-template-columns: minmax(300px, 0.9fr) minmax(360px, 1.1fr); background: #fff; }
-.auth-brand-panel { position: relative; display: flex; min-height: 100vh; flex-direction: column; justify-content: space-between; overflow: hidden; padding: clamp(2rem, 5vw, 4.5rem); color: #f5f7f2; background: var(--petrol-dark); }
+.auth-brand-panel { position: relative; display: flex; min-height: 100vh; flex-direction: column; justify-content: space-between; overflow: hidden; padding: clamp(2rem, 5vw, 4.5rem); color: #f5f1e8; background: radial-gradient(circle at 20% 18%, rgba(212, 175, 99, 0.15), transparent 48%), linear-gradient(175deg, #231d16 0%, #16130f 100%); border-right: 1px solid rgba(212, 175, 99, 0.25); }
 .auth-brand-panel::after { position: absolute; right: -10rem; bottom: 9%; width: 27rem; height: 27rem; border: 1px solid rgba(215,174,112,.28); border-radius: 50%; content: ""; }
 .auth-brand { position: relative; z-index: 1; align-self: flex-start; padding: 0; }
 .auth-brand-copy { position: relative; z-index: 1; max-width: 36rem; margin: 4rem 0; }
 .auth-brand-copy h1 { max-width: 34rem; font-size: clamp(2.6rem, 4.5vw, 4.6rem); }
-.auth-brand-copy > p:last-child { max-width: 29rem; color: #c6d8cf; font-size: 1rem; line-height: 1.8; }
-.auth-brand-foot { position: relative; z-index: 1; margin: 0; color: #9fb7ae; font-size: .7rem; letter-spacing: .1em; }
+.auth-brand-copy > p:last-child { max-width: 29rem; color: #dfd8ca; font-size: 1rem; line-height: 1.8; }
+.auth-brand-foot { position: relative; z-index: 1; margin: 0; color: #b9ae98; font-size: .7rem; letter-spacing: .1em; }
 .auth-form-panel { display: grid; place-items: center; padding: 3rem clamp(1.5rem, 6vw, 6rem); }
 .auth-form-wrap { width: min(100%, 420px); }
 .auth-eyebrow { margin-bottom: .8rem; color: #7b8d82; }

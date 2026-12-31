@@ -1,6 +1,8 @@
 name = "micro-app-api"
 main = "src/index.ts"
 compatibility_date = "2026-10-17"
+workers_dev = false
+preview_urls = false
 
 # Capture only explicit structured logs (not every request invocation).
 # Query strings are redacted; this keeps operational diagnostics low-volume.

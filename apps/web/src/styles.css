@@ -33,6 +33,10 @@ button, a { font: inherit; }
   outline-offset: 2px;
 }
 
+.sidebar :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--gold);
+}
+
 a { color: inherit; text-decoration: none; }
 
 .app-shell {

@@ -404,12 +404,12 @@ h1 { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.6rem); font-weight: 550; lette
 
 
 /* Owner/admin-only, read-only operational BCV status panel. */
-.bcv-admin-panel { margin-top: 1rem; padding: 1.2rem 1.3rem; border: 1px solid #e1e8e2; border-radius: 1rem; background: #fbfcfa; }
+.bcv-admin-panel { margin-top: 1rem; padding: 1.2rem 1.3rem; border: 1px solid #e5e0d6; border-radius: 1rem; background: #fbfcfa; }
 .bcv-admin-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .bcv-admin-heading .eyebrow { margin: 0 0 0.4rem; color: #7a8a80; }
 .bcv-admin-heading h2 { margin: 0; color: var(--petrol-dark); font-size: 1rem; font-weight: 650; }
 .bcv-admin-heading p:not(.eyebrow) { margin: 0.35rem 0 0; color: #78837c; font-size: 0.72rem; line-height: 1.5; }
-.bcv-refresh-button { flex: 0 0 auto; padding: 0.5rem 0.75rem; border: 1px solid #d6e0d8; border-radius: 0.65rem; color: #365b4c; background: #fff; font: inherit; font-size: 0.7rem; font-weight: 650; cursor: pointer; }
+.bcv-refresh-button { flex: 0 0 auto; padding: 0.5rem 0.75rem; border: 1px solid #e5e0d6; border-radius: 0.65rem; color: #1f1e1a; background: #fff; font: inherit; font-size: 0.7rem; font-weight: 650; cursor: pointer; }
 .bcv-refresh-button:disabled { cursor: wait; opacity: 0.6; }
 .bcv-admin-status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.7rem; margin-top: 1rem; }
 .bcv-admin-status { padding: 0.35rem 0.65rem; border-radius: 999px; font-size: 0.68rem; font-weight: 700; }
@@ -523,9 +523,9 @@ h1 { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.6rem); font-weight: 550; lette
 
 .pending-invitations-toggle {
   padding: 0.5rem 0.85rem;
-  border: 1px solid #d6e0d8;
+  border: 1px solid #e5e0d6;
   border-radius: 0.65rem;
-  color: #365b4c;
+  color: #1f1e1a;
   background: #fff;
   font: inherit;
   font-size: 0.78rem;
